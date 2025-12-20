@@ -1,7 +1,7 @@
 const axios = require('axios');
 
-const REGISTER_URL = 'http://localhost:5000/api/auth/register';
-const PROFILE_URL = 'http://localhost:5000/api/users/profile';
+const REGISTER_URL = 'https://fuelsync-q1m3.onrender.com/api/auth/register';
+const PROFILE_URL = 'https://fuelsync-q1m3.onrender.com/api/users/profile';
 
 const testUser = {
     name: 'Test Profile',

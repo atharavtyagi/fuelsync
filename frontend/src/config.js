@@ -1,5 +1,5 @@
 const config = {
-    API_URL: 'http://localhost:5000/api',
+    API_URL: 'https://fuelsync-q1m3.onrender.com/api',
 };
 
 export default config;

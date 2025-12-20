@@ -1,6 +1,6 @@
 const axios = require('axios');
 
-const LOGIN_URL = 'http://localhost:5000/api/auth/login';
+const LOGIN_URL = 'https://fuelsync-q1m3.onrender.com/api/auth/login';
 
 // Use a user known to exist or create one first. 
 // Since verify_referral.js just ran, we can use that user if we stored the creds.
@@ -15,7 +15,7 @@ const testUser = {
     role: 'customer'
 };
 
-const REGISTER_URL = 'http://localhost:5000/api/auth/register';
+const REGISTER_URL = 'https://fuelsync-q1m3.onrender.com/api/auth/register';
 
 async function verifyLogin() {
     try {

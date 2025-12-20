@@ -1,9 +1,9 @@
 const axios = require('axios');
 
-const REGISTER_URL = 'http://localhost:5000/api/auth/register';
-const LOGIN_URL = 'http://localhost:5000/api/auth/login';
-const TRANSACTION_URL = 'http://localhost:5000/api/transactions';
-const PROFILE_URL = 'http://localhost:5000/api/users/profile';
+const REGISTER_URL = 'https://fuelsync-q1m3.onrender.com/api/auth/register';
+const LOGIN_URL = 'https://fuelsync-q1m3.onrender.com/api/auth/login';
+const TRANSACTION_URL = 'https://fuelsync-q1m3.onrender.com/api/transactions';
+const PROFILE_URL = 'https://fuelsync-q1m3.onrender.com/api/users/profile';
 
 const timestamp = Date.now();
 const referrerUser = {
