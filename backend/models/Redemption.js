@@ -6,6 +6,7 @@ const redemptionSchema = new mongoose.Schema({
     status: { type: String, enum: ['pending', 'approved', 'rejected'], default: 'pending' },
     requestDate: { type: Date, default: Date.now },
     processedDate: { type: Date },
+    remainingAmount: { type: Number } // Track unused portion of approved redemption
 });
 
 module.exports = mongoose.model('Redemption', redemptionSchema);

@@ -1,23 +1,69 @@
 const Transaction = require('../models/Transaction');
 const User = require('../models/User');
 const Notification = require('../models/Notification');
+const Redemption = require('../models/Redemption');
 
 // @desc    Add new transaction
 // @route   POST /api/transactions
 const addTransaction = async (req, res) => {
-    const { userId, fuelType, liters, amount } = req.body;
-    const pointsEarned = Math.floor(amount / 100);
+    const { userId, fuelType, liters, amount, isDoublePoints, redeemedPoints } = req.body;
+    console.log("AddTransaction Payload:", JSON.stringify(req.body, null, 2));
 
     try {
+        const user = await User.findById(userId);
+        if (!user) {
+            return res.status(404).json({ message: 'User not found' });
+        }
+
+        // Validate Redemption
+
+        // Validate Redemption
+        if (redeemedPoints > 0) {
+            // Find approved redemptions with remaining amount
+            const approvedRedemptions = await Redemption.find({
+                userId,
+                status: 'approved',
+                remainingAmount: { $gt: 0 }
+            }).sort({ requestDate: 1 }); // FIFO
+
+            let availableBalance = approvedRedemptions.reduce((sum, item) => sum + (item.remainingAmount || 0), 0);
+
+            if (availableBalance < redeemedPoints) {
+                return res.status(400).json({ message: 'Insufficient approved redemption credit' });
+            }
+
+            // Deduct from redemption records
+            let remainingToDeduct = redeemedPoints;
+            for (const redemption of approvedRedemptions) {
+                if (remainingToDeduct <= 0) break;
+
+                const deduction = Math.min(redemption.remainingAmount, remainingToDeduct);
+                redemption.remainingAmount -= deduction;
+                remainingToDeduct -= deduction;
+                await redemption.save();
+            }
+
+            // NOTE: We do NOT deduct from user.points here, as that happened upon approval.
+        }
+
+        // Calculate Points Earned (Base: 1 point per 100 Rs)
+        // Bonus: Double Points if selected
+        let pointsEarned = Math.floor(amount / 100);
+        if (isDoublePoints === true || isDoublePoints === 'true') {
+            pointsEarned *= 2;
+        }
+
         const transaction = await Transaction.create({
             userId,
             fuelType,
             liters,
             amount,
             pointsEarned,
+            isDoublePoints: isDoublePoints || false,
+            redeemedPoints: redeemedPoints || 0
         });
 
-        const user = await User.findById(userId);
+        // Add earned points
         user.points += pointsEarned;
 
         // Check for Referral Reward (First Transaction Only)
@@ -39,9 +85,15 @@ const addTransaction = async (req, res) => {
 
         await user.save();
 
+        // Create notification for transaction
+        let notifMessage = `You spent ₹${amount} and earned ${pointsEarned} points!`;
+        if (redeemedPoints > 0) {
+            notifMessage += ` (Redeemed: ${redeemedPoints})`;
+        }
+
         await Notification.create({
             userId,
-            message: `You earned ${pointsEarned} points for your fuel purchase!`,
+            message: notifMessage,
             type: 'success'
         });
 
@@ -121,7 +173,8 @@ const getAnalytics = async (req, res) => {
             { $match: { date: { $gte: lastWeekStart } } },
             {
                 $group: {
-                    _id: { $dateToString: { format: "%Y-%m-%d", date: "$date" } },
+                    // Use IST Timezone for correct daily bucketing
+                    _id: { $dateToString: { format: "%Y-%m-%d", date: "$date", timezone: "Asia/Kolkata" } },
                     sales: { $sum: "$amount" }
                 }
             },
@@ -134,7 +187,14 @@ const getAnalytics = async (req, res) => {
         for (let i = 0; i <= 6; i++) {
             const d = new Date(lastWeekStart);
             d.setDate(lastWeekStart.getDate() + i);
-            const dateStr = d.toISOString().split('T')[0]; // YYYY-MM-DD
+
+            // Format to YYYY-MM-DD in Local Time (matching the inputs effectively)
+            // Note: Since server is running locally in IST, d is IST.
+            const year = d.getFullYear();
+            const month = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            const dateStr = `${year}-${month}-${day}`;
+
             const dayName = days[d.getDay()];
 
             const found = salesByDay.find(s => s._id === dateStr);
@@ -180,6 +240,10 @@ const updateTransaction = async (req, res) => {
             const user = await User.findById(transaction.userId);
             if (user) {
                 user.points -= transaction.pointsEarned;
+                // Reverse redemption if any
+                if (transaction.redeemedPoints) {
+                    user.points += transaction.redeemedPoints;
+                }
             }
 
             // Update transaction details
@@ -187,12 +251,30 @@ const updateTransaction = async (req, res) => {
             transaction.liters = req.body.liters || transaction.liters;
             transaction.amount = req.body.amount || transaction.amount;
 
+            // Update flags
+            if (req.body.isDoublePoints !== undefined) transaction.isDoublePoints = req.body.isDoublePoints;
+            if (req.body.redeemedPoints !== undefined) {
+                // Handle complex redemption change logic if needed, 
+                // for simplicity assume we just update the record and user balance adjustment is handled by reversion + re-application
+                transaction.redeemedPoints = req.body.redeemedPoints;
+            }
+
             // Calculate new points
-            const newPoints = Math.floor(transaction.amount / 100);
+            let newPoints = Math.floor(transaction.amount / 100);
+            if (transaction.isDoublePoints) {
+                newPoints *= 2;
+            }
             transaction.pointsEarned = newPoints;
 
-            // Add new points to user
+            // Re-apply to user
             if (user) {
+                // Check redemption balance
+                if (transaction.redeemedPoints > 0) {
+                    if (user.points < transaction.redeemedPoints) {
+                        return res.status(400).json({ message: "Insufficient points for this update" });
+                    }
+                    user.points -= transaction.redeemedPoints;
+                }
                 user.points += newPoints;
                 await user.save();
             }
@@ -203,6 +285,7 @@ const updateTransaction = async (req, res) => {
             res.status(404).json({ message: 'Transaction not found' });
         }
     } catch (error) {
+        console.error("Update Transaction Error:", error);
         res.status(500).json({ message: error.message });
     }
 };

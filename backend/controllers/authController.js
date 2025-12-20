@@ -24,7 +24,7 @@ const registerUser = async (req, res) => {
         // Handle Referral
         let referredBy = null;
         if (req.body.referCode) {
-            const normalizedCode = req.body.referCode.trim();
+            const normalizedCode = req.body.referCode.trim().toUpperCase();
             const referrer = await User.findOne({ referralCode: normalizedCode });
             if (referrer) {
                 referredBy = referrer._id;

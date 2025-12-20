@@ -1,6 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Fuel, MapPin, Award, TrendingUp, ArrowRight, ShieldCheck, Star } from 'lucide-react';
+import imgs from '../pp.jpg'
 
 const Landing = () => {
     const { user } = useAuth();
@@ -81,12 +82,17 @@ const Landing = () => {
                     {/* Dashboard Preview Mockup */}
                     <div className="mt-20 relative mx-auto max-w-5xl">
                         <div className="rounded-2xl #bg-gray-900 p-2 shadow-2xl ring-1 ring-gray-900/10">
-                            <div className="rounded-xl overflow-hidden bg-gray-800 aspect-[16/9] relative flex items-center justify-center border border-gray-700">
+                            <div className="rounded-xl overflow-hidden bg-gray-800 aspect-[16/9] relative border border-gray-700">
                                 {/* Abstract Dashboard Representation */}
-                                <div className="text-gray-500 text-lg font-medium flex flex-col items-center">
-                                    <TrendingUp className="w-16 h-16 mb-4 text-indigo-500 opacity-80" />
-                                    <span>Interactive Dashboard Preview</span>
-                                </div>
+                                {/* <div className="text-gray-500 text-lg font-medium flex flex-col items-center"> */}
+                                {/* <TrendingUp className="w-16 h-16 mb-4 text-indigo-500 opacity-80" />
+                                    <span>Interactive Dashboard Preview</span> */}
+                                {/* </div> */}
+                                <img
+                                    src={imgs}  // change path
+                                    alt="Dashboard Preview"
+                                    className="absolute inset-0 w-full h-full object-cover"
+                                />
                             </div>
                         </div>
                     </div>
@@ -142,7 +148,7 @@ const Landing = () => {
             {/* Social Proof */}
             <div className="py-20 bg-white border-t border-gray-100">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-                    <h2 className="text-2xl font-bold text-gray-900 mb-12">Trusted by 10,000+ Smart Drivers</h2>
+                    <h2 className="text-2xl font-bold text-gray-900 mb-12">Trusted by 100+ Smart Drivers</h2>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
                         {[1, 2, 3].map((i) => (
                             <div key={i} className="bg-gray-50 p-6 rounded-2xl">
@@ -153,8 +159,8 @@ const Landing = () => {
                                 <div className="flex items-center">
                                     <div className="w-10 h-10 bg-indigo-200 rounded-full mr-3"></div>
                                     <div className="text-left">
-                                        <p className="font-bold text-gray-900 text-sm">Verified User</p>
-                                        <p className="text-xs text-gray-500">Member since 2024</p>
+                                        <p className="font-bold text-gray-900 text-sm">Rishab</p>
+                                        <p className="text-xs text-gray-500">Member since 2025</p>
                                     </div>
                                 </div>
                             </div>

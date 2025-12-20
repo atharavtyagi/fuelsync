@@ -6,6 +6,8 @@ const transactionSchema = new mongoose.Schema({
     liters: { type: Number, required: true },
     amount: { type: Number, required: true },
     pointsEarned: { type: Number, required: true },
+    isDoublePoints: { type: Boolean, default: false },
+    redeemedPoints: { type: Number, default: 0 },
     date: { type: Date, default: Date.now },
 });
 

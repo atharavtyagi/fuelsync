@@ -32,9 +32,16 @@ const StationPerformanceChart = ({ data }) => {
                             tick={{ fill: '#9CA3AF', fontSize: 12 }}
                             dy={10}
                         />
+                        <YAxis
+                            axisLine={false}
+                            tickLine={false}
+                            tick={{ fill: '#9CA3AF', fontSize: 12 }}
+                            tickFormatter={(value) => `₹${value}`}
+                        />
                         <Tooltip
-                            cursor={{ fill: 'transparent' }}
-                            contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)' }}
+                            cursor={{ fill: 'rgba(59, 130, 246, 0.1)' }}
+                            contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1)' }}
+                            formatter={(value) => [`₹${value}`, 'Total Sales']}
                         />
                         <Bar dataKey="sales" radius={[4, 4, 0, 0]}>
                             {chartData.map((entry, index) => (

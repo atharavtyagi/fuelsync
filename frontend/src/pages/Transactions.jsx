@@ -4,22 +4,68 @@ import { useAuth } from '../context/AuthContext';
 import { useSearch } from '../context/SearchContext';
 import config from '../config';
 import TransactionTable from '../components/TransactionTable';
-import { Plus, Filter, Download, User, Droplet, CreditCard, ChevronRight } from 'lucide-react';
+import { Plus, User, Droplet, CreditCard, Gift, Star, CheckCircle, Zap } from 'lucide-react';
 
 const Transactions = () => {
     const { user } = useAuth();
     const { searchQuery } = useSearch();
     const [transactions, setTransactions] = useState([]);
     const [view, setView] = useState('list');
-    const [formData, setFormData] = useState({ userId: '', fuelType: 'Petrol', liters: '', amount: '' });
+    const [formData, setFormData] = useState({
+        userId: '',
+        fuelType: 'Petrol',
+        liters: '',
+        amount: '',
+        isDoublePoints: false,
+        redeemedPoints: ''
+    });
     const [customers, setCustomers] = useState([]);
+    const [prices, setPrices] = useState({});
+    const [approvedBalance, setApprovedBalance] = useState(0);
 
+    // Fetch prices and customers on mount
     useEffect(() => {
         fetchTransactions();
         if (user.role === 'admin') {
             fetchCustomers();
+            fetchPrices();
         }
     }, [user]);
+
+    // Auto-calculate amount when liters or fuelType changes
+    useEffect(() => {
+        if (formData.liters && prices[formData.fuelType]) {
+            const price = prices[formData.fuelType];
+            const calculatedAmount = (parseFloat(formData.liters) * price).toFixed(2);
+            setFormData(prev => ({ ...prev, amount: calculatedAmount }));
+        }
+    }, [formData.liters, formData.fuelType, prices]);
+
+    // Fetch available approved balance when user is selected
+    useEffect(() => {
+        if (formData.userId) {
+            const fetchBalance = async () => {
+                try {
+                    const configHeaders = { headers: { Authorization: `Bearer ${user.token}` } };
+                    // alert(`Fetching balance for ${formData.userId}`); // Debug
+                    console.log("Fetching balance...");
+                    const { data } = await axios.get(`${config.API_URL}/rewards/available/${formData.userId}`, configHeaders);
+
+                    console.log("Balance Data:", data);
+                    // alert(`API returned: ${JSON.stringify(data)}`); // Debug
+
+                    setApprovedBalance(data.available || 0);
+                } catch (error) {
+                    console.error("Error fetching available balance", error);
+                    alert(`Error fetching balance: ${error.message}`);
+                    setApprovedBalance(0);
+                }
+            };
+            fetchBalance();
+        } else {
+            setApprovedBalance(0);
+        }
+    }, [formData.userId, user.token]);
 
     const fetchTransactions = async () => {
         try {
@@ -44,29 +90,61 @@ const Transactions = () => {
         }
     };
 
+    const fetchPrices = async () => {
+        try {
+            const { data } = await axios.get(`${config.API_URL}/prices`);
+            const priceMap = {};
+            data.forEach(p => priceMap[p.fuelType] = p.price);
+            setPrices(priceMap);
+        } catch (error) {
+            console.error("Error fetching prices", error);
+        }
+    };
+
     const handleAddTransaction = async (e) => {
         e.preventDefault();
         try {
             const configHeaders = { headers: { Authorization: `Bearer ${user.token}` } };
 
+            // Calculate final payable amount (after redemption)
+            // Note: Currently backend handles redemption deduction from points, 
+            // but for record keeping, 'amount' is usually the paid amount.
+            // If redemption is a discount, we might want to store original amount vs paid amount.
+            // For this implementation, we send the calculated amount as the transaction value.
+
+            let finalPayload = { ...formData };
+            if (formData.redeemedPoints) {
+                // Assuming 1 Point = ₹1 Rupee discount
+                const discount = parseInt(formData.redeemedPoints);
+                // Ensure amount doesn't go negative
+                const originalAmount = parseFloat(formData.amount);
+                const finalAmount = Math.max(0, originalAmount - discount);
+                finalPayload.amount = finalAmount; // Update amount to be the paid amount
+            }
+
             if (formData._id) {
-                // Update existing
-                await axios.put(`${config.API_URL}/transactions/${formData._id}`, formData, configHeaders);
+                await axios.put(`${config.API_URL}/transactions/${formData._id}`, finalPayload, configHeaders);
             } else {
-                // Create new
-                await axios.post(`${config.API_URL}/transactions`, formData, configHeaders);
+                await axios.post(`${config.API_URL}/transactions`, finalPayload, configHeaders);
             }
 
             setView('list');
-            setFormData({ userId: '', fuelType: 'Petrol', liters: '', amount: '' }); // Clear form including _id
+            setFormData({
+                userId: '',
+                fuelType: 'Petrol',
+                liters: '',
+                amount: '',
+                isDoublePoints: false,
+                redeemedPoints: ''
+            });
             fetchTransactions();
         } catch (error) {
             console.error("Error saving transaction", error);
-            alert("Failed to save transaction");
+            alert(error.response?.data?.message || "Failed to save transaction");
         }
     };
 
-    // Filter transactions based on search query
+    // Filter transactions
     const filteredTransactions = transactions.filter(transaction => {
         const lowerQuery = searchQuery.toLowerCase();
         return (
@@ -77,168 +155,218 @@ const Transactions = () => {
         );
     });
 
-    // Calculate dynamic values for preview
+    // Dynamic calculations
     const selectedCustomer = customers.find(c => c._id === formData.userId);
-    const estimatedPoints = formData.amount ? Math.floor(parseInt(formData.amount) / 100) : 0;
+    let calculatedPoints = formData.amount ? Math.floor(parseFloat(formData.amount) / 100) : 0;
+    if (formData.isDoublePoints) calculatedPoints *= 2;
+
+    const discountValue = formData.redeemedPoints ? parseInt(formData.redeemedPoints) : 0;
+    const finalPayable = formData.amount ? (parseFloat(formData.amount) - discountValue).toFixed(2) : '0.00';
 
     return (
-        <div className="space-y-6">
+        <div className="space-y-8 animate-fade-in">
             <div className="flex justify-between items-center">
                 <div>
-                    <h2 className="text-2xl font-bold text-gray-900">Transactions</h2>
-                    <p className="text-gray-500 text-sm">Monitor recent fuel purchases and activity</p>
+                    <h2 className="text-3xl font-extrabold text-gray-900 tracking-tight">Transactions</h2>
+                    <p className="text-gray-500 mt-1">Manage sales, rewards, and customer activity.</p>
                 </div>
-                <div className="flex gap-2">
-                    {user.role === 'admin' && (
-                        <button
-                            onClick={() => setView(view === 'list' ? 'add' : 'list')}
-                            className="btn-primary flex items-center"
-                        >
-                            {view === 'list' ? <><Plus className="w-4 h-4 mr-2" /> Add Transaction</> : 'View List'}
-                        </button>
-                    )}
-                </div>
+                {user.role === 'admin' && (
+                    <button
+                        onClick={() => setView(view === 'list' ? 'add' : 'list')}
+                        className="btn-primary flex items-center gap-2 px-6 py-3 text-sm"
+                    >
+                        {view === 'list' ? <><Plus size={18} /> New Transaction</> : 'View History'}
+                    </button>
+                )}
             </div>
 
             {view === 'add' && user.role === 'admin' ? (
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                    {/* Left: Form Area */}
-                    <div className="lg:col-span-2 space-y-6">
-                        <div className="card">
-                            <h3 className="text-lg font-bold mb-6 text-gray-900 flex items-center gap-2">
-                                <span className="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 text-sm">1</span>
-                                {formData._id ? 'Update Transaction' : 'Transaction Details'}
-                            </h3>
-                            <form onSubmit={handleAddTransaction} className="space-y-6">
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">Select Customer</label>
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                    {/* Main Form */}
+                    <div className="lg:col-span-8">
+                        <div className="card border-0 shadow-lg ring-1 ring-black/5">
+                            <form onSubmit={handleAddTransaction} className="space-y-8 p-2">
+                                {/* Customer Section */}
+                                <section>
+                                    <h3 className="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
+                                        <User className="text-blue-600" size={20} /> Customer Details
+                                    </h3>
                                     <div className="relative">
-                                        <User className="absolute left-4 top-3.5 h-5 w-5 text-gray-400" />
                                         <select
                                             required
-                                            className="input-field pl-12 h-12 text-base"
+                                            className="input-field pl-4 h-14 text-lg bg-gray-50 border-gray-200 focus:bg-white transition-colors"
                                             value={formData.userId}
                                             onChange={(e) => setFormData({ ...formData, userId: e.target.value })}
                                         >
-                                            <option value="">Search or select customer...</option>
+                                            <option value="">Select a customer...</option>
                                             {customers.map(c => (
-                                                <option key={c._id} value={c._id}>{c.name} ({c.email})</option>
+                                                <option key={c._id} value={c._id}>{c.name} — Points: {c.points}</option>
                                             ))}
                                         </select>
                                     </div>
-                                </div>
+                                    {selectedCustomer && (
+                                        <div className="mt-2 flex gap-4 text-sm text-gray-600 px-1">
+                                            <span><span className="font-semibold text-gray-900">Email:</span> {selectedCustomer.email}</span>
+                                            <span><span className="font-semibold text-green-600">Balance:</span> {selectedCustomer.points} Pts</span>
+                                        </div>
+                                    )}
+                                </section>
 
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                    <div>
-                                        <label className="block text-sm font-medium text-gray-700 mb-2">Fuel Type</label>
-                                        <div className="grid grid-cols-3 gap-2">
-                                            {['Petrol', 'Diesel', 'CNG'].map((type) => (
-                                                <button
-                                                    key={type}
-                                                    type="button"
-                                                    onClick={() => setFormData({ ...formData, fuelType: type })}
-                                                    className={`py-3 rounded-xl border text-sm font-semibold transition-all ${formData.fuelType === type
-                                                        ? 'border-blue-500 bg-blue-50 text-blue-700 ring-2 ring-blue-200'
-                                                        : 'border-gray-200 hover:border-blue-300 text-gray-600'
-                                                        }`}
-                                                >
-                                                    {type}
-                                                </button>
-                                            ))}
+                                <hr className="border-gray-100" />
+
+                                {/* Fuel Section */}
+                                <section>
+                                    <h3 className="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
+                                        <Droplet className="text-blue-600" size={20} /> Fuel & Quantity
+                                    </h3>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                        <div>
+                                            <label className="block text-xs font-semibold uppercase text-gray-400 mb-2">Fuel Type</label>
+                                            <div className="grid grid-cols-3 gap-3">
+                                                {['Petrol', 'Diesel', 'CNG'].map((type) => (
+                                                    <button
+                                                        key={type}
+                                                        type="button"
+                                                        onClick={() => setFormData({ ...formData, fuelType: type })}
+                                                        className={`relative py-3 rounded-xl border text-sm font-bold transition-all ${formData.fuelType === type
+                                                            ? 'border-blue-500 bg-blue-600 text-white shadow-md shadow-blue-200'
+                                                            : 'border-gray-200 bg-white hover:border-blue-300 text-gray-600'
+                                                            }`}
+                                                    >
+                                                        {type}
+                                                        {prices[type] && (
+                                                            <span className={`absolute -top-2 -right-2 text-[10px] px-2 py-0.5 rounded-full ${formData.fuelType === type ? 'bg-white text-blue-600' : 'bg-gray-100 text-gray-500'}`}>
+                                                                ₹{prices[type]}
+                                                            </span>
+                                                        )}
+                                                    </button>
+                                                ))}
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <label className="block text-xs font-semibold uppercase text-gray-400 mb-2">Quantity</label>
+                                            <div className="relative">
+                                                <input
+                                                    type="number" step="0.01" required
+                                                    className="input-field h-12 text-lg font-medium"
+                                                    value={formData.liters}
+                                                    onChange={(e) => setFormData({ ...formData, liters: e.target.value })}
+                                                    placeholder="0.00"
+                                                />
+                                                <span className="absolute right-4 top-3 text-gray-400 font-medium">Liters/Kg</span>
+                                            </div>
                                         </div>
                                     </div>
-                                    <div>
-                                        <label className="block text-sm font-medium text-gray-700 mb-2">Quantity (Liters/Kg)</label>
-                                        <div className="relative">
-                                            <Droplet className="absolute left-4 top-3.5 h-5 w-5 text-gray-400" />
-                                            <input
-                                                type="number" step="0.01" required
-                                                className="input-field pl-12 h-12 text-base"
-                                                value={formData.liters}
-                                                onChange={(e) => setFormData({ ...formData, liters: e.target.value })}
-                                                placeholder="0.00"
-                                            />
+                                </section>
+
+                                <hr className="border-gray-100" />
+
+                                {/* Payment & Rewards Section */}
+                                <section>
+                                    <h3 className="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
+                                        <Gift className="text-purple-600" size={20} /> Rewards & Payment
+                                    </h3>
+
+                                    <div className="flex flex-col md:flex-row gap-6 mb-6">
+                                        {/* Double Points Toggle */}
+                                        <div
+                                            onClick={() => setFormData(prev => ({ ...prev, isDoublePoints: !prev.isDoublePoints }))}
+                                            className={`flex-1 cursor-pointer border rounded-xl p-4 flex items-center gap-4 transition-all ${formData.isDoublePoints ? 'border-purple-500 bg-purple-50' : 'border-gray-200 hover:border-purple-200'}`}
+                                        >
+                                            <div className={`w-10 h-10 rounded-full flex items-center justify-center ${formData.isDoublePoints ? 'bg-purple-500 text-white' : 'bg-gray-100 text-gray-400'}`}>
+                                                <Zap size={20} fill={formData.isDoublePoints ? "currentColor" : "none"} />
+                                            </div>
+                                            <div>
+                                                <p className={`font-bold ${formData.isDoublePoints ? 'text-purple-700' : 'text-gray-700'}`}>Double Points</p>
+                                                <p className="text-xs text-gray-500">Apply 2x multiplier</p>
+                                            </div>
+                                            <div className={`ml-auto w-6 h-6 rounded-full border-2 flex items-center justify-center ${formData.isDoublePoints ? 'border-purple-500 bg-purple-500' : 'border-gray-300'}`}>
+                                                {formData.isDoublePoints && <CheckCircle size={14} className="text-white" />}
+                                            </div>
+                                        </div>
+
+                                        {/* Redeem Input */}
+                                        <div className="flex-1">
+                                            <div className="flex justify-between items-center mb-2">
+                                                <label className="block text-xs font-semibold uppercase text-gray-400">Redeem Credit</label>
+                                                <span className="text-xs font-bold text-green-600 bg-green-50 px-2 py-0.5 rounded-full">
+                                                    Available: ₹{approvedBalance}
+                                                </span>
+                                            </div>
+                                            <div className="relative">
+                                                <input
+                                                    type="number"
+                                                    max={approvedBalance}
+                                                    className="input-field h-14"
+                                                    value={formData.redeemedPoints}
+                                                    onChange={(e) => {
+                                                        const val = parseInt(e.target.value) || '';
+                                                        if (val > approvedBalance) return;
+                                                        setFormData({ ...formData, redeemedPoints: val });
+                                                    }}
+                                                    placeholder="Amount to redeem"
+                                                    disabled={!selectedCustomer || approvedBalance <= 0}
+                                                />
+                                                <div className="absolute right-4 top-4 text-xs font-bold text-gray-400">
+                                                    Max: ₹{approvedBalance}
+                                                </div>
+                                            </div>
+                                            <p className="text-[10px] text-gray-400 mt-1">
+                                                Only approved redemption requests can be used.
+                                            </p>
                                         </div>
                                     </div>
-                                </div>
 
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-2">Total Amount (₹)</label>
-                                    <div className="relative">
-                                        <CreditCard className="absolute left-4 top-3.5 h-5 w-5 text-gray-400" />
-                                        <input
-                                            type="number" required
-                                            className="input-field pl-12 h-12 text-lg font-bold text-gray-900"
-                                            value={formData.amount}
-                                            onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
-                                            placeholder="₹ 0.00"
-                                        />
+                                    {/* Final Amount Display */}
+                                    <div className="bg-gray-900 rounded-2xl p-6 text-white flex justify-between items-center relative overflow-hidden">
+                                        <div className="absolute top-0 right-0 w-64 h-64 bg-blue-600 rounded-full filter blur-3xl opacity-10 -mr-16 -mt-16"></div>
+                                        <div>
+                                            <p className="text-gray-400 text-sm mb-1">Total Payable Amount</p>
+                                            <h2 className="text-4xl font-bold">₹ {finalPayable}</h2>
+                                            {formData.amount && formData.amount !== finalPayable && (
+                                                <p className="text-sm text-gray-400 line-through mt-1">₹ {formData.amount}</p>
+                                            )}
+                                        </div>
+                                        <button type="submit" className="relative z-10 bg-white text-gray-900 px-8 py-3 rounded-xl font-bold hover:bg-blue-50 transition-colors shadow-lg">
+                                            Complete
+                                        </button>
                                     </div>
-                                </div>
-
-                                <div className="pt-4 flex gap-4">
-                                    <button
-                                        type="button"
-                                        onClick={() => setView('list')}
-                                        className="w-1/3 py-3 rounded-xl border border-gray-200 font-semibold text-gray-600 hover:bg-gray-50"
-                                    >
-                                        Cancel
-                                    </button>
-                                    <button type="submit" className="flex-1 btn-primary py-3 text-lg shadow-xl shadow-blue-500/20">
-                                        {formData._id ? 'Update Transaction' : 'Complete Transaction'}
-                                    </button>
-                                </div>
+                                </section>
                             </form>
                         </div>
                     </div>
 
-                    {/* Right: Preview Card */}
-                    <div className="space-y-6">
-                        <div className="card bg-gradient-to-br from-gray-900 to-gray-800 text-white border-0">
-                            <h4 className="text-gray-400 uppercase text-xs font-bold tracking-wider mb-4">Transaction Summary</h4>
+                    {/* Summary Card */}
+                    <div className="lg:col-span-4 space-y-6">
+                        <div className="card bg-white border-none shadow-xl ring-1 ring-black/5 sticky top-6">
+                            <h4 className="text-gray-900 font-bold mb-6 flex items-center gap-2">
+                                <Star className="text-yellow-500" /> Transaction Summary
+                            </h4>
 
-                            <div className="space-y-4 mb-8">
-                                <div className="flex justify-between items-center border-b border-gray-700 pb-3">
-                                    <span className="text-gray-400">Customer</span>
-                                    <span className="font-semibold">{selectedCustomer?.name || '---'}</span>
+                            <dl className="space-y-4 text-sm">
+                                <div className="flex justify-between">
+                                    <dt className="text-gray-500">Base Amount</dt>
+                                    <dd className="font-semibold text-gray-900">₹ {formData.amount || '0.00'}</dd>
                                 </div>
-                                <div className="flex justify-between items-center border-b border-gray-700 pb-3">
-                                    <span className="text-gray-400">Fuel Type</span>
-                                    <span className="font-semibold">{formData.fuelType}</span>
+                                <div className="flex justify-between">
+                                    <dt className="text-gray-500">Discount (Redeemed)</dt>
+                                    <dd className="font-semibold text-green-600">- ₹ {discountValue}</dd>
                                 </div>
-                                <div className="flex justify-between items-center border-b border-gray-700 pb-3">
-                                    <span className="text-gray-400">Quantity</span>
-                                    <span className="font-semibold">{formData.liters || '0'} L/Kg</span>
+                                <div className="pt-4 border-t border-gray-100 flex justify-between items-center">
+                                    <dt className="font-bold text-gray-900">Points to Earn</dt>
+                                    <dd className="flex items-center gap-2">
+                                        <span className="text-2xl font-bold text-purple-600">+{calculatedPoints}</span>
+                                        {formData.isDoublePoints && (
+                                            <span className="bg-purple-100 text-purple-700 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase">2x Applied</span>
+                                        )}
+                                    </dd>
                                 </div>
-                                <div className="flex justify-between items-center pt-2">
-                                    <span className="text-gray-300 text-lg">Total</span>
-                                    <span className="text-2xl font-bold text-green-400">₹ {formData.amount || '0'}</span>
-                                </div>
-                            </div>
-
-                            <div className="bg-white/10 rounded-xl p-4 backdrop-blur-sm">
-                                <div className="flex items-center gap-3">
-                                    <div className="p-2 bg-yellow-500/20 text-yellow-500 rounded-lg">
-                                        <Plus size={20} />
-                                    </div>
-                                    <div>
-                                        <p className="text-xs text-gray-400">Estimated Points</p>
-                                        <p className="text-lg font-bold text-white">+{estimatedPoints} Pts</p>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div className="bg-blue-50 p-4 rounded-xl border border-blue-100">
-                            <h4 className="font-bold text-blue-900 mb-2 text-sm">Pro Tip</h4>
-                            <p className="text-xs text-blue-700 leading-relaxed">
-                                Ensure the liters match the dispenser reading exactly. Points will be automatically calculated and credited to the user's account immediately.
-                            </p>
+                            </dl>
                         </div>
                     </div>
                 </div>
             ) : (
-                <div className="card p-0 overflow-hidden">
+                <div className="card p-0 overflow-hidden border-0 shadow-lg ring-1 ring-black/5">
                     <TransactionTable
                         transactions={filteredTransactions}
                         showUser={user.role === 'admin'}
@@ -248,12 +376,14 @@ const Transactions = () => {
                                 fuelType: t.fuelType,
                                 liters: t.liters,
                                 amount: t.amount,
+                                isDoublePoints: t.isDoublePoints || false,
+                                redeemedPoints: t.redeemedPoints || '',
                                 _id: t._id
                             });
                             setView('add');
                         }}
                         onDelete={async (id) => {
-                            if (window.confirm("Delete this transaction? Points will be deducted from user.")) {
+                            if (window.confirm("Delete this transaction? Points will be reversed.")) {
                                 try {
                                     await axios.delete(`${config.API_URL}/transactions/${id}`, {
                                         headers: { Authorization: `Bearer ${user.token}` }
@@ -268,7 +398,7 @@ const Transactions = () => {
                     />
                 </div>
             )}
-        </div >
+        </div>
     );
 };
 

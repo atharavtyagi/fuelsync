@@ -48,15 +48,16 @@ const updateRedemptionStatus = async (req, res) => {
             return res.status(400).json({ message: 'Request already processed' });
         }
 
-        redemption.status = status;
-        redemption.processedDate = Date.now();
-        await redemption.save();
-
         if (status === 'approved') {
             const user = await User.findById(redemption.userId);
             user.points -= redemption.points;
+            redemption.remainingAmount = redemption.points; // Initialize remaining amount
             await user.save();
         }
+
+        redemption.status = status;
+        redemption.processedDate = Date.now();
+        await redemption.save();
 
         await Notification.create({
             userId: redemption.userId,
@@ -81,4 +82,50 @@ const getUserRedemptions = async (req, res) => {
     }
 }
 
-module.exports = { requestRedemption, getRedemptions, updateRedemptionStatus, getUserRedemptions };
+// @desc Get available approved redemption balance
+// @route GET /api/rewards/available/:userId
+const getAvailableRedemptions = async (req, res) => {
+    try {
+        console.log(`Checking available redemptions for UserID: ${req.params.userId}`);
+
+        // Find ALL approved redemptions to check for missing remainingAmount
+        const approvedRedemptions = await Redemption.find({
+            userId: req.params.userId,
+            status: 'approved'
+        });
+
+        console.log(`Found ${approvedRedemptions.length} approved redemptions.`);
+
+        let totalAvailable = 0;
+        const validRedemptions = [];
+
+        for (const redemption of approvedRedemptions) {
+            let currentAmount = redemption.remainingAmount;
+
+            // Robust check: If remainingAmount is missing, assume it's the full points amount
+            if (currentAmount === undefined || currentAmount === null) {
+                currentAmount = redemption.points;
+
+                // Fix DB in background
+                redemption.remainingAmount = currentAmount;
+                await redemption.save();
+            }
+
+            if (currentAmount > 0) {
+                totalAvailable += currentAmount;
+                validRedemptions.push({
+                    ...redemption.toObject(),
+                    remainingAmount: currentAmount
+                });
+            }
+        }
+
+        console.log(`Total Available: ${totalAvailable}`);
+        res.json({ available: totalAvailable, redemptions: validRedemptions });
+    } catch (error) {
+        console.error("Error in getAvailableRedemptions:", error);
+        res.status(500).json({ message: error.message });
+    }
+}
+
+module.exports = { requestRedemption, getRedemptions, updateRedemptionStatus, getUserRedemptions, getAvailableRedemptions };
