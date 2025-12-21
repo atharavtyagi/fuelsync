@@ -55,6 +55,7 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen }) => {
                             <Link
                                 key={link.path}
                                 to={link.path}
+                                onClick={() => setSidebarOpen(false)}
                                 className={clsx(
                                     "flex items-center px-6 py-3 text-sm font-medium transition-colors relative",
                                     isActive
@@ -84,6 +85,7 @@ const Sidebar = ({ sidebarOpen, setSidebarOpen }) => {
                                     <Link
                                         key={link.path}
                                         to={link.path}
+                                        onClick={() => setSidebarOpen(false)}
                                         className={clsx(
                                             "flex items-center px-6 py-3 text-sm font-medium transition-colors relative",
                                             isActive
