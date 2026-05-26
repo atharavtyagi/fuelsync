@@ -1,95 +1,151 @@
 const User = require('../models/User');
+const generateToken = require('../utils/generateToken');
 
-// @desc    Get user profile
+// ─── GET USER PROFILE ──────────────────────────────────────────────────────────
 // @route   GET /api/users/profile
 const getUserProfile = async (req, res) => {
     try {
-        const user = await User.findById(req.user._id);
+        const user = await User.findById(req.user._id).select('-password');
+        if (!user) return res.status(404).json({ message: 'User not found' });
 
-        if (user) {
-            // Lazy generation of referral code for old users
-            if (!user.referralCode) {
-                const baseCode = user.name.substring(0, 3).toUpperCase();
-                const randomNum = Math.floor(1000 + Math.random() * 9000);
-                user.referralCode = `${baseCode}${randomNum}`;
-                await user.save();
-            }
-
-            res.json({
-                _id: user._id,
-                name: user.name,
-                email: user.email,
-                role: user.role,
-                points: user.points,
-                phone: user.phone,
-                address: user.address,
-                bio: user.bio,
-                avatar: user.avatar,
-                referralCode: user.referralCode // Ensure this is returned
-            });
-        } else {
-            res.status(404).json({ message: 'User not found' });
+        if (!user.referralCode) {
+            const base = user.name.substring(0, 3).toUpperCase();
+            user.referralCode = `${base}${Math.floor(1000 + Math.random() * 9000)}`;
+            await user.save();
         }
+
+        res.json({
+            _id: user._id,
+            name: user.name,
+            email: user.email,
+            role: user.role,
+            pumpId: user.pumpId,
+            points: user.points,
+            phone: user.phone,
+            address: user.address,
+            bio: user.bio,
+            avatar: user.avatar,
+            referralCode: user.referralCode,
+            isActive: user.isActive,
+            createdAt: user.createdAt
+        });
     } catch (error) {
         res.status(500).json({ message: error.message });
     }
 };
 
-// @desc    Update user profile
+// ─── UPDATE USER PROFILE ───────────────────────────────────────────────────────
 // @route   PUT /api/users/profile
 const updateUserProfile = async (req, res) => {
     try {
         const user = await User.findById(req.user._id);
+        if (!user) return res.status(404).json({ message: 'User not found' });
 
-        if (user) {
-            user.name = req.body.name || user.name;
-            user.email = req.body.email || user.email;
-            user.phone = req.body.phone || user.phone;
-            user.address = req.body.address || user.address;
-            user.bio = req.body.bio || user.bio;
-            user.avatar = req.body.avatar || user.avatar;
+        user.name = req.body.name || user.name;
+        user.email = req.body.email || user.email;
+        user.phone = req.body.phone !== undefined ? req.body.phone : user.phone;
+        user.address = req.body.address !== undefined ? req.body.address : user.address;
+        user.bio = req.body.bio !== undefined ? req.body.bio : user.bio;
+        user.avatar = req.body.avatar !== undefined ? req.body.avatar : user.avatar;
 
-            if (req.body.password) {
-                user.password = req.body.password;
-            }
-
-            const updatedUser = await user.save();
-
-            res.json({
-                _id: updatedUser._id,
-                name: updatedUser.name,
-                email: updatedUser.email,
-                role: updatedUser.role,
-                points: updatedUser.points,
-                phone: updatedUser.phone,
-                address: updatedUser.address,
-                bio: updatedUser.bio,
-                avatar: updatedUser.avatar,
-                token: req.token // Keep existing token or generate new if needed
-            });
-        } else {
-            res.status(404).json({ message: 'User not found' });
+        if (req.body.password) {
+            user.password = req.body.password;
         }
+
+        const updatedUser = await user.save();
+
+        res.json({
+            _id: updatedUser._id,
+            name: updatedUser.name,
+            email: updatedUser.email,
+            role: updatedUser.role,
+            pumpId: updatedUser.pumpId,
+            points: updatedUser.points,
+            phone: updatedUser.phone,
+            address: updatedUser.address,
+            bio: updatedUser.bio,
+            avatar: updatedUser.avatar,
+            referralCode: updatedUser.referralCode,
+            token: generateToken(updatedUser._id, updatedUser.role, updatedUser.pumpId)
+        });
     } catch (error) {
         res.status(500).json({ message: error.message });
     }
 };
 
-// @desc    Delete user
+// ─── GET PUMP CUSTOMERS (Owner/Staff) ─────────────────────────────────────────
+// @route   GET /api/users/customers
+const getPumpCustomers = async (req, res) => {
+    const pumpId = req.user.pumpId;
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 20;
+    const skip = (page - 1) * limit;
+    const search = req.query.search || '';
+
+    try {
+        const query = {
+            pumpId,
+            role: 'customer',
+            ...(search ? { $or: [
+                { name: { $regex: search, $options: 'i' } },
+                { email: { $regex: search, $options: 'i' } }
+            ]} : {})
+        };
+
+        const total = await User.countDocuments(query);
+        const customers = await User.find(query)
+            .select('-password')
+            .sort({ createdAt: -1 })
+            .skip(skip)
+            .limit(limit);
+
+        res.json({ customers, total, page, pages: Math.ceil(total / limit) });
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};
+
+// ─── GET PUMP STAFF ────────────────────────────────────────────────────────────
+// @route   GET /api/users/staff
+const getPumpStaff = async (req, res) => {
+    const pumpId = req.user.pumpId;
+    try {
+        const staff = await User.find({ pumpId, role: 'staff' }).select('-password');
+        res.json(staff);
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};
+
+// ─── DELETE USER ───────────────────────────────────────────────────────────────
 // @route   DELETE /api/users/:id
 const deleteUser = async (req, res) => {
+    const pumpId = req.user.pumpId;
     try {
-        const user = await User.findById(req.params.id);
+        const user = await User.findOne({ _id: req.params.id, pumpId });
+        if (!user) return res.status(404).json({ message: 'User not found' });
 
-        if (user) {
-            await user.deleteOne();
-            res.json({ message: 'User removed' });
-        } else {
-            res.status(404).json({ message: 'User not found' });
-        }
+        await user.deleteOne();
+        res.json({ message: 'User removed' });
     } catch (error) {
         res.status(500).json({ message: error.message });
     }
 };
 
-module.exports = { getUserProfile, updateUserProfile, deleteUser };
+// ─── TOGGLE USER ACTIVE STATUS ─────────────────────────────────────────────────
+// @route   PUT /api/users/:id/toggle-active
+const toggleUserActive = async (req, res) => {
+    const pumpId = req.user.pumpId;
+    try {
+        const user = await User.findOne({ _id: req.params.id, pumpId });
+        if (!user) return res.status(404).json({ message: 'User not found' });
+
+        user.isActive = !user.isActive;
+        await user.save();
+        res.json({ message: `User ${user.isActive ? 'activated' : 'deactivated'}`, isActive: user.isActive });
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};
+
+module.exports = { getUserProfile, updateUserProfile, getPumpCustomers, getPumpStaff, deleteUser, toggleUserActive };

@@ -6,7 +6,17 @@ const userSchema = new mongoose.Schema({
     name: { type: String, required: true },
     email: { type: String, required: true, unique: true },
     password: { type: String, required: true },
-    role: { type: String, enum: ['admin', 'customer'], default: 'customer' },
+    role: {
+        type: String,
+        enum: ['superadmin', 'owner', 'staff', 'customer'],
+        default: 'customer'
+    },
+    pumpId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Pump',
+        // Required for all except superadmin (validated in controller)
+        index: true
+    },
     points: { type: Number, default: 0 },
     phone: { type: String },
     address: { type: String },
@@ -15,10 +25,17 @@ const userSchema = new mongoose.Schema({
     referralCode: { type: String, unique: true, sparse: true },
     referredBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
     isReferralRewardClaimed: { type: Boolean, default: false },
+    isActive: { type: Boolean, default: true },
     resetPasswordToken: String,
     resetPasswordExpire: Date,
     createdAt: { type: Date, default: Date.now },
+}, {
+    timestamps: true
 });
+
+// Compound index for pump-scoped user queries
+userSchema.index({ pumpId: 1, role: 1 });
+userSchema.index({ pumpId: 1, email: 1 });
 
 // Hash password before saving
 userSchema.pre('save', async function () {
@@ -34,16 +51,13 @@ userSchema.methods.matchPassword = async function (enteredPassword) {
 
 // Generate and hash password token
 userSchema.methods.getResetPasswordToken = function () {
-    // Generate token
     const resetToken = crypto.randomBytes(20).toString('hex');
 
-    // Hash token and set to resetPasswordToken field
     this.resetPasswordToken = crypto
         .createHash('sha256')
         .update(resetToken)
         .digest('hex');
 
-    // Set expire (e.g. 10 minutes)
     this.resetPasswordExpire = Date.now() + 10 * 60 * 1000;
 
     return resetToken;

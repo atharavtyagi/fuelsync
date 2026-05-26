@@ -1,0 +1,48 @@
+import api from './index';
+
+export const getAnalytics = () => api.get('/transactions/analytics');
+export const getAllTransactions = (params) => api.get('/transactions', { params });
+export const getUserTransactions = (userId) => api.get(`/transactions/user/${userId}`);
+export const addTransaction = (data) => api.post('/transactions', data);
+export const updateTransaction = (id, data) => api.put(`/transactions/${id}`, data);
+export const deleteTransaction = (id) => api.delete(`/transactions/${id}`);
+
+export const getRedemptions = () => api.get('/rewards');
+export const requestRedemption = (data) => api.post('/rewards/redeem', data);
+export const updateRedemptionStatus = (id, status) => api.put(`/rewards/${id}`, { status });
+export const getUserRedemptions = (userId) => api.get(`/rewards/user/${userId}`);
+export const getAvailableRedemptions = (userId) => api.get(`/rewards/available/${userId}`);
+
+export const getPromotions = () => api.get('/promotions');
+export const createPromotion = (data) => api.post('/promotions', data);
+export const updatePromotion = (id, data) => api.put(`/promotions/${id}`, data);
+export const deletePromotion = (id) => api.delete(`/promotions/${id}`);
+
+export const getPrices = () => api.get('/prices');
+export const updatePrice = (data) => api.post('/prices', data);
+
+export const getNotifications = () => api.get('/notifications');
+export const markNotificationRead = (id) => api.put(`/notifications/${id}/read`);
+export const markAllNotificationsRead = () => api.put('/notifications/read-all');
+
+export const getFeedback = () => api.get('/feedback');
+export const createFeedback = (data) => api.post('/feedback', data);
+export const deleteFeedback = (id) => api.delete(`/feedback/${id}`);
+export const markFeedbackRead = (id) => api.put(`/feedback/${id}/read`);
+
+export const getSettings = () => api.get('/settings');
+export const updateSettings = (data) => api.put('/settings', data);
+
+export const getCustomers = (params) => api.get('/users/customers', { params });
+export const getStaff = () => api.get('/users/staff');
+export const getUserProfile = () => api.get('/users/profile');
+export const updateUserProfile = (data) => api.put('/users/profile', data);
+export const deleteUser = (id) => api.delete(`/users/${id}`);
+export const toggleUserActive = (id) => api.put(`/users/${id}/toggle-active`);
+
+// ── Platform Feedback (FuelSync app itself → super admin) ──────
+export const submitPlatformFeedback = (data) => api.post('/platform-feedback', data);
+export const getAllPlatformFeedback = (params) => api.get('/platform-feedback', { params });
+export const markPlatformFeedbackRead = (id) => api.put(`/platform-feedback/${id}/read`);
+export const markAllPlatformFeedbackRead = () => api.put('/platform-feedback/read-all');
+export const deletePlatformFeedback = (id) => api.delete(`/platform-feedback/${id}`);

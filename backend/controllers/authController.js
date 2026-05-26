@@ -1,62 +1,222 @@
 const User = require('../models/User');
-const jwt = require('jsonwebtoken');
+const Pump = require('../models/Pump');
+const generateToken = require('../utils/generateToken');
+const crypto = require('crypto');
+const sendEmail = require('../utils/sendEmail');
 
-const generateToken = (id) => {
-    return jwt.sign({ id }, process.env.JWT_SECRET, { expiresIn: '30d' });
+// ─── HELPERS ─────────────────────────────────────────────────────────────────
+
+const generateReferralCode = (name) => {
+    const base = name.substring(0, 3).toUpperCase();
+    const num = Math.floor(1000 + Math.random() * 9000);
+    return `${base}${num}`;
 };
 
-// @desc    Register new user
-// @route   POST /api/auth/register
-const registerUser = async (req, res) => {
-    const { name, email, password, role } = req.body;
+const generateSlug = (name) => {
+    const base = name
+        .toLowerCase()
+        .trim()
+        .replace(/[^a-z0-9\s-]/g, '')
+        .replace(/\s+/g, '-')
+        .replace(/-+/g, '-');
+    const suffix = Math.floor(100 + Math.random() * 900);
+    return `${base}-${suffix}`;
+};
+
+// ─── REGISTER PUMP (Owner creates their Pump + Account) ──────────────────────
+// @route   POST /api/auth/register-pump
+const registerPump = async (req, res) => {
+    const {
+        name, email, password,
+        pumpName, companyName, phone, address, state, pincode,
+        subscriptionPlan,
+        gstNumber, licenseNumber, dealershipType, fuelTypes, numNozzles,
+        openingTime, closingTime, is24Hours
+    } = req.body;
 
     try {
+        // Check email uniqueness
         const userExists = await User.findOne({ email });
         if (userExists) {
-            return res.status(400).json({ message: 'User already exists' });
+            return res.status(400).json({ message: 'An account with this email already exists' });
         }
 
-        // Generate Referral Code
-        const baseCode = name.substring(0, 3).toUpperCase();
-        const randomNum = Math.floor(1000 + Math.random() * 9000);
-        const referralCode = `${baseCode}${randomNum}`;
+        // Generate unique slug for the pump
+        let slug = generateSlug(pumpName);
+        let slugTaken = await Pump.findOne({ slug });
+        let attempts = 0;
+        while (slugTaken && attempts < 10) {
+            slug = generateSlug(pumpName);
+            slugTaken = await Pump.findOne({ slug });
+            attempts++;
+        }
 
-        // Handle Referral
+        // Create pump first
+        const pump = await Pump.create({
+            name: pumpName,
+            slug,
+            ownerName: name,
+            companyName: companyName || '',
+            businessEmail: email,
+            phone: phone || '',
+            address: address || '',
+            state: state || '',
+            pincode: pincode || '',
+            gstNumber: gstNumber || '',
+            licenseNumber: licenseNumber || '',
+            dealershipType: dealershipType || '',
+            fuelTypes: fuelTypes || [],
+            numNozzles: numNozzles || '',
+            operatingHours: {
+                opening: openingTime || '06:00',
+                closing: closingTime || '22:00',
+                is24Hours: is24Hours || false
+            },
+            subscriptionPlan: subscriptionPlan || 'Starter',
+            subscriptionStatus: 'trial',
+            trialEndDate: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000)
+        });
+
+        // Create owner user
+        const referralCode = generateReferralCode(name);
+        const user = await User.create({
+            name,
+            email,
+            password,
+            role: 'owner',
+            pumpId: pump._id,
+            referralCode
+        });
+
+        res.status(201).json({
+            _id: user._id,
+            name: user.name,
+            email: user.email,
+            role: user.role,
+            pumpId: pump._id,
+            pumpSlug: pump.slug,
+            pumpName: pump.name,
+            token: generateToken(user._id, user.role, pump._id),
+        });
+    } catch (error) {
+        console.error('Register pump error:', error);
+        res.status(500).json({ message: error.message });
+    }
+};
+
+// ─── REGISTER CUSTOMER (under a specific pump via slug) ───────────────────────
+// @route   POST /api/auth/register-customer
+const registerCustomer = async (req, res) => {
+    const { name, email, password, pumpSlug, referCode } = req.body;
+
+    try {
+        // Resolve pump by slug
+        const pump = await Pump.findOne({ slug: pumpSlug, isActive: true });
+        if (!pump) {
+            return res.status(404).json({ message: 'Pump not found. Check your registration link.' });
+        }
+
+        if (pump.subscriptionStatus === 'suspended' || pump.subscriptionStatus === 'cancelled') {
+            return res.status(403).json({ message: 'This pump is currently unavailable.' });
+        }
+
+        // Check email uniqueness within pump
+        const userExists = await User.findOne({ email, pumpId: pump._id });
+        if (userExists) {
+            return res.status(400).json({ message: 'An account with this email already exists at this pump' });
+        }
+
+        // Also check global email uniqueness to avoid JWT conflicts
+        const globalExists = await User.findOne({ email });
+        if (globalExists) {
+            return res.status(400).json({ message: 'This email is already registered. Please login instead.' });
+        }
+
+        // Handle referral
         let referredBy = null;
-        if (req.body.referCode) {
-            const normalizedCode = req.body.referCode.trim().toUpperCase();
-            const referrer = await User.findOne({ referralCode: normalizedCode });
-            if (referrer) {
-                referredBy = referrer._id;
-            }
+        if (referCode) {
+            const normalizedCode = referCode.trim().toUpperCase();
+            const referrer = await User.findOne({ referralCode: normalizedCode, pumpId: pump._id });
+            if (referrer) referredBy = referrer._id;
+        }
+
+        const referralCode = generateReferralCode(name);
+        const user = await User.create({
+            name,
+            email,
+            password,
+            role: 'customer',
+            pumpId: pump._id,
+            referralCode,
+            referredBy
+        });
+
+        res.status(201).json({
+            _id: user._id,
+            name: user.name,
+            email: user.email,
+            role: user.role,
+            pumpId: pump._id,
+            pumpSlug: pump.slug,
+            pumpName: pump.name,
+            points: user.points,
+            referralCode: user.referralCode,
+            token: generateToken(user._id, user.role, pump._id),
+        });
+    } catch (error) {
+        console.error('Register customer error:', error);
+        res.status(500).json({ message: error.message });
+    }
+};
+
+// ─── REGISTER STAFF (Owner registers staff under their pump) ─────────────────
+// @route   POST /api/auth/register-staff
+const registerStaff = async (req, res) => {
+    const { name, email, password } = req.body;
+    const pumpId = req.user.pumpId;
+
+    try {
+        const pump = await Pump.findById(pumpId);
+        if (!pump) {
+            return res.status(404).json({ message: 'Pump not found' });
+        }
+
+        // Check staff limit based on plan
+        const staffCount = await User.countDocuments({ pumpId, role: 'staff' });
+        const limits = pump.getPlanLimits();
+        if (limits.maxStaff !== -1 && staffCount >= limits.maxStaff) {
+            return res.status(403).json({
+                message: `Your ${pump.subscriptionPlan} plan allows a maximum of ${limits.maxStaff} staff members. Upgrade to add more.`
+            });
+        }
+
+        const userExists = await User.findOne({ email });
+        if (userExists) {
+            return res.status(400).json({ message: 'An account with this email already exists' });
         }
 
         const user = await User.create({
             name,
             email,
             password,
-            role,
-            referralCode,
-            referredBy
+            role: 'staff',
+            pumpId,
         });
 
-        if (user) {
-            res.status(201).json({
-                _id: user.id,
-                name: user.name,
-                email: user.email,
-                role: user.role,
-                token: generateToken(user.id),
-            });
-        } else {
-            res.status(400).json({ message: 'Invalid user data' });
-        }
+        res.status(201).json({
+            _id: user._id,
+            name: user.name,
+            email: user.email,
+            role: user.role,
+            pumpId,
+            token: generateToken(user._id, user.role, pumpId),
+        });
     } catch (error) {
         res.status(500).json({ message: error.message });
     }
 };
 
-// @desc    Authenticate a user
+// ─── LOGIN ─────────────────────────────────────────────────────────────────────
 // @route   POST /api/auth/login
 const loginUser = async (req, res) => {
     const { email, password } = req.body;
@@ -64,36 +224,73 @@ const loginUser = async (req, res) => {
     try {
         const user = await User.findOne({ email });
 
-        if (user && (await user.matchPassword(password))) {
-            // Lazy generation of referral code for old users
-            if (!user.referralCode) {
-                const baseCode = user.name.substring(0, 3).toUpperCase();
-                const randomNum = Math.floor(1000 + Math.random() * 9000);
-                user.referralCode = `${baseCode}${randomNum}`;
-                await user.save();
-            }
-
-            res.json({
-                _id: user.id,
-                name: user.name,
-                email: user.email,
-                role: user.role,
-                points: user.points,
-                referralCode: user.referralCode,
-                token: generateToken(user.id),
-            });
-        } else {
-            res.status(401).json({ message: 'Invalid email or password' });
+        if (!user || !(await user.matchPassword(password))) {
+            return res.status(401).json({ message: 'Invalid email or password' });
         }
+
+        if (!user.isActive) {
+            return res.status(403).json({ message: 'Your account has been deactivated. Contact support.' });
+        }
+
+        // Lazy generate referral code for old users
+        if (!user.referralCode) {
+            user.referralCode = generateReferralCode(user.name);
+            await user.save();
+        }
+
+        let pumpData = null;
+        if (user.pumpId) {
+            pumpData = await Pump.findById(user.pumpId).select('name slug themeColor logo subscriptionPlan subscriptionStatus isActive');
+            if (pumpData && (pumpData.subscriptionStatus === 'suspended' || !pumpData.isActive)) {
+                // Only block non-superadmin users
+                if (user.role !== 'superadmin') {
+                    return res.status(403).json({
+                        message: 'This pump account has been suspended. Please contact FuelSync support.'
+                    });
+                }
+            }
+        }
+
+        res.json({
+            _id: user._id,
+            name: user.name,
+            email: user.email,
+            role: user.role,
+            pumpId: user.pumpId,
+            pumpName: pumpData?.name || null,
+            pumpSlug: pumpData?.slug || null,
+            themeColor: pumpData?.themeColor || null,
+            logo: pumpData?.logo || null,
+            subscriptionPlan: pumpData?.subscriptionPlan || null,
+            subscriptionStatus: pumpData?.subscriptionStatus || null,
+            points: user.points,
+            referralCode: user.referralCode,
+            token: generateToken(user._id, user.role, user.pumpId),
+        });
+    } catch (error) {
+        console.error('Login error:', error);
+        res.status(500).json({ message: error.message });
+    }
+};
+
+// ─── GET PUMP BY SLUG (Public - for customer registration page) ───────────────
+// @route   GET /api/auth/pump-info/:slug
+const getPumpBySlug = async (req, res) => {
+    try {
+        const pump = await Pump.findOne({ slug: req.params.slug, isActive: true })
+            .select('name slug logo themeColor address');
+
+        if (!pump) {
+            return res.status(404).json({ message: 'Pump not found' });
+        }
+
+        res.json(pump);
     } catch (error) {
         res.status(500).json({ message: error.message });
     }
 };
 
-const crypto = require('crypto');
-const sendEmail = require('../utils/sendEmail');
-
-// @desc    Forgot Password
+// ─── FORGOT PASSWORD ──────────────────────────────────────────────────────────
 // @route   POST /api/auth/forgotpassword
 const forgotPassword = async (req, res) => {
     const { email } = req.body;
@@ -105,21 +302,15 @@ const forgotPassword = async (req, res) => {
             return res.status(404).json({ message: 'User not found' });
         }
 
-        // Get Reset Token
         const resetToken = user.getResetPasswordToken();
-
         await user.save({ validateBeforeSave: false });
 
-        // Create Reset URL
-        // req.protocol + '://' + req.get('host') + ... (Server side URL) -> Frontend URL
-        // We want to point to Frontend Reset Page
-        // Assuming Frontend runs on port 5173 or similar, but in prod it might be same domain.
-        // For local dev, let's assume localhost:5173
-        const resetUrl = `http://localhost:5173/reset-password/${resetToken}`;
+        const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
+        const resetUrl = `${frontendUrl}/reset-password/${resetToken}`;
 
-        console.log('RESET URL (Copy this to test):', resetUrl);
+        console.log('RESET URL:', resetUrl);
 
-        const message = `You have requested a password reset. Please make a PUT request to: \n\n ${resetUrl}`;
+        const message = `You requested a password reset for your FuelSync account.\n\nReset link: ${resetUrl}\n\nThis link expires in 10 minutes.`;
 
         try {
             await sendEmail({
@@ -127,15 +318,11 @@ const forgotPassword = async (req, res) => {
                 subject: 'FuelSync Password Reset',
                 message
             });
-
-            res.status(200).json({ success: true, data: 'Email sent' });
+            res.status(200).json({ success: true, data: 'Password reset email sent' });
         } catch (error) {
-            console.error(error);
             user.resetPasswordToken = undefined;
             user.resetPasswordExpire = undefined;
-
             await user.save({ validateBeforeSave: false });
-
             return res.status(500).json({ message: 'Email could not be sent' });
         }
     } catch (error) {
@@ -143,7 +330,7 @@ const forgotPassword = async (req, res) => {
     }
 };
 
-// @desc    Reset Password
+// ─── RESET PASSWORD ───────────────────────────────────────────────────────────
 // @route   PUT /api/auth/resetpassword/:resettoken
 const resetPassword = async (req, res) => {
     const resetPasswordToken = crypto
@@ -158,23 +345,30 @@ const resetPassword = async (req, res) => {
         });
 
         if (!user) {
-            return res.status(400).json({ message: 'Invalid token' });
+            return res.status(400).json({ message: 'Invalid or expired reset token' });
         }
 
-        // Set new password
         user.password = req.body.password;
         user.resetPasswordToken = undefined;
         user.resetPasswordExpire = undefined;
 
         await user.save();
 
-        res.status(201).json({
+        res.status(200).json({
             success: true,
-            token: generateToken(user.id),
+            token: generateToken(user._id, user.role, user.pumpId),
         });
     } catch (error) {
         res.status(500).json({ message: error.message });
     }
 };
 
-module.exports = { registerUser, loginUser, forgotPassword, resetPassword };
+module.exports = {
+    registerPump,
+    registerCustomer,
+    registerStaff,
+    loginUser,
+    getPumpBySlug,
+    forgotPassword,
+    resetPassword
+};
