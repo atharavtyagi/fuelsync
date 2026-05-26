@@ -1,6 +1,10 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
+const Pump = require('../models/Pump');
 
+/**
+ * Protect middleware: verifies JWT and attaches user + pumpId to req
+ */
 const protect = async (req, res, next) => {
     let token;
 
@@ -10,29 +14,95 @@ const protect = async (req, res, next) => {
     ) {
         try {
             token = req.headers.authorization.split(' ')[1];
-
             const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
             req.user = await User.findById(decoded.id).select('-password');
+            if (!req.user) {
+                return res.status(401).json({ message: 'User not found' });
+            }
 
-            next();
+            // Attach pumpId from JWT (more reliable than DB lookup on every request)
+            req.user.pumpId = decoded.pumpId || req.user.pumpId;
+
+            return next();
         } catch (error) {
-            console.error(error);
-            res.status(401).json({ message: 'Not authorized, token failed' });
+            console.error('Auth error:', error.message);
+            return res.status(401).json({ message: 'Not authorized, token failed' });
         }
     }
 
-    if (!token) {
-        res.status(401).json({ message: 'Not authorized, no token' });
-    }
+    return res.status(401).json({ message: 'Not authorized, no token' });
 };
 
-const admin = (req, res, next) => {
-    if (req.user && req.user.role === 'admin') {
+/**
+ * Role-based access control middleware
+ * Usage: requireRoles('owner', 'staff')
+ */
+const requireRoles = (...roles) => {
+    return (req, res, next) => {
+        if (!req.user) {
+            return res.status(401).json({ message: 'Not authenticated' });
+        }
+        if (!roles.includes(req.user.role)) {
+            return res.status(403).json({
+                message: `Access denied. Required roles: ${roles.join(', ')}. Your role: ${req.user.role}`
+            });
+        }
         next();
-    } else {
-        res.status(401).json({ message: 'Not authorized as an admin' });
+    };
+};
+
+/**
+ * Super Admin only middleware
+ */
+const superAdminOnly = (req, res, next) => {
+    if (req.user && req.user.role === 'superadmin') {
+        return next();
+    }
+    return res.status(403).json({ message: 'Super Admin access required' });
+};
+
+/**
+ * Check that pump subscription is active (not suspended/cancelled)
+ */
+const checkSubscription = async (req, res, next) => {
+    // Superadmin bypasses subscription check
+    if (req.user && req.user.role === 'superadmin') return next();
+
+    try {
+        const pumpId = req.user?.pumpId;
+        if (!pumpId) {
+            return res.status(403).json({ message: 'No pump associated with this account' });
+        }
+
+        const pump = await Pump.findById(pumpId);
+        if (!pump) {
+            return res.status(404).json({ message: 'Pump not found' });
+        }
+
+        if (!pump.isActive || pump.subscriptionStatus === 'suspended') {
+            return res.status(403).json({
+                message: 'Your pump account has been suspended. Please contact support.'
+            });
+        }
+
+        if (pump.subscriptionStatus === 'cancelled') {
+            return res.status(403).json({
+                message: 'Your subscription has been cancelled. Please renew to continue.'
+            });
+        }
+
+        // Attach pump to request for downstream use
+        req.pump = pump;
+        next();
+    } catch (error) {
+        res.status(500).json({ message: error.message });
     }
 };
 
-module.exports = { protect, admin };
+/**
+ * Legacy admin middleware alias (backwards compatibility)
+ */
+const admin = requireRoles('owner', 'superadmin');
+
+module.exports = { protect, requireRoles, superAdminOnly, checkSubscription, admin };

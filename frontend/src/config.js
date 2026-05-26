@@ -1,5 +1,2 @@
-const config = {
-    API_URL: 'https://fuelsync-q1m3.onrender.com/api',
-};
-
-export default config;
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+export default { API_URL };
