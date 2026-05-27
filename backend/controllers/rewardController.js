@@ -1,45 +1,52 @@
 const Redemption = require('../models/Redemption');
 const User = require('../models/User');
-const Notification = require('../models/Notification');
+const notify = require('../utils/notifyUser');
 
-// @desc    Request redemption
+// ─── REQUEST REDEMPTION ────────────────────────────────────────────────────────
 // @route   POST /api/rewards/redeem
 const requestRedemption = async (req, res) => {
     const { userId, points } = req.body;
+    const pumpId = req.user.pumpId;
 
     try {
-        const user = await User.findById(userId);
+        const user = await User.findOne({ _id: userId, pumpId });
+        if (!user) {
+            return res.status(404).json({ message: 'Customer not found' });
+        }
 
         if (user.points < points) {
             return res.status(400).json({ message: 'Insufficient points' });
         }
 
-        const redemption = await Redemption.create({ userId, points });
+        const redemption = await Redemption.create({ pumpId, userId, points });
         res.status(201).json(redemption);
     } catch (error) {
         res.status(500).json({ message: error.message });
     }
 };
 
-// @desc    Get redemption requests (Admin)
+// ─── GET REDEMPTIONS (Admin/Owner) ────────────────────────────────────────────
 // @route   GET /api/rewards
 const getRedemptions = async (req, res) => {
+    const pumpId = req.user.pumpId;
     try {
-        const redemptions = await Redemption.find().populate('userId', 'name email').sort({ requestDate: -1 });
+        const redemptions = await Redemption.find({ pumpId })
+            .populate('userId', 'name email')
+            .sort({ requestDate: -1 });
         res.json(redemptions);
     } catch (error) {
         res.status(500).json({ message: error.message });
     }
 };
 
-// @desc    Approve/Reject redemption
+// ─── APPROVE/REJECT REDEMPTION ─────────────────────────────────────────────────
 // @route   PUT /api/rewards/:id
 const updateRedemptionStatus = async (req, res) => {
     const { status } = req.body;
+    const pumpId = req.user.pumpId;
 
     try {
-        const redemption = await Redemption.findById(req.params.id);
-
+        const redemption = await Redemption.findOne({ _id: req.params.id, pumpId });
         if (!redemption) {
             return res.status(404).json({ message: 'Redemption request not found' });
         }
@@ -51,7 +58,7 @@ const updateRedemptionStatus = async (req, res) => {
         if (status === 'approved') {
             const user = await User.findById(redemption.userId);
             user.points -= redemption.points;
-            redemption.remainingAmount = redemption.points; // Initialize remaining amount
+            redemption.remainingAmount = redemption.points;
             await user.save();
         }
 
@@ -59,10 +66,16 @@ const updateRedemptionStatus = async (req, res) => {
         redemption.processedDate = Date.now();
         await redemption.save();
 
-        await Notification.create({
+        await notify({
+            pumpId,
             userId: redemption.userId,
-            message: `Your redemption request for ${redemption.points} points has been ${status}.`,
-            type: status === 'approved' ? 'success' : 'error'
+            title: status === 'approved' ? '🎉 Reward Redeemed!' : 'Redemption Rejected',
+            message: status === 'approved'
+                ? `Your ${redemption.points} points have been approved for redemption. Use them on your next visit!`
+                : `Your redemption request for ${redemption.points} points was rejected. Please contact the pump owner.`,
+            type: status === 'approved' ? 'success' : 'error',
+            category: 'reward',
+            link: '/customer/rewards'
         });
 
         res.json(redemption);
@@ -71,61 +84,56 @@ const updateRedemptionStatus = async (req, res) => {
     }
 };
 
-// @desc Get user redemption history
-// @route GET /api/rewards/user/:userId
+// ─── GET USER REDEMPTIONS ─────────────────────────────────────────────────────
+// @route   GET /api/rewards/user/:userId
 const getUserRedemptions = async (req, res) => {
+    const pumpId = req.user.pumpId;
     try {
-        const redemptions = await Redemption.find({ userId: req.params.userId }).sort({ requestDate: -1 });
+        const redemptions = await Redemption.find({ userId: req.params.userId, pumpId })
+            .sort({ requestDate: -1 });
         res.json(redemptions);
     } catch (error) {
         res.status(500).json({ message: error.message });
     }
-}
+};
 
-// @desc Get available approved redemption balance
-// @route GET /api/rewards/available/:userId
+// ─── GET AVAILABLE REDEMPTION BALANCE ─────────────────────────────────────────
+// @route   GET /api/rewards/available/:userId
 const getAvailableRedemptions = async (req, res) => {
+    const pumpId = req.user.pumpId;
     try {
-        console.log(`Checking available redemptions for UserID: ${req.params.userId}`);
-
-        // Find ALL approved redemptions to check for missing remainingAmount
         const approvedRedemptions = await Redemption.find({
             userId: req.params.userId,
+            pumpId,
             status: 'approved'
         });
-
-        console.log(`Found ${approvedRedemptions.length} approved redemptions.`);
 
         let totalAvailable = 0;
         const validRedemptions = [];
 
         for (const redemption of approvedRedemptions) {
             let currentAmount = redemption.remainingAmount;
-
-            // Robust check: If remainingAmount is missing, assume it's the full points amount
             if (currentAmount === undefined || currentAmount === null) {
                 currentAmount = redemption.points;
-
-                // Fix DB in background
                 redemption.remainingAmount = currentAmount;
                 await redemption.save();
             }
-
             if (currentAmount > 0) {
                 totalAvailable += currentAmount;
-                validRedemptions.push({
-                    ...redemption.toObject(),
-                    remainingAmount: currentAmount
-                });
+                validRedemptions.push({ ...redemption.toObject(), remainingAmount: currentAmount });
             }
         }
 
-        console.log(`Total Available: ${totalAvailable}`);
         res.json({ available: totalAvailable, redemptions: validRedemptions });
     } catch (error) {
-        console.error("Error in getAvailableRedemptions:", error);
         res.status(500).json({ message: error.message });
     }
-}
+};
 
-module.exports = { requestRedemption, getRedemptions, updateRedemptionStatus, getUserRedemptions, getAvailableRedemptions };
+module.exports = {
+    requestRedemption,
+    getRedemptions,
+    updateRedemptionStatus,
+    getUserRedemptions,
+    getAvailableRedemptions
+};

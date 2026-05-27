@@ -24,6 +24,8 @@ export const updatePrice = (data) => api.post('/prices', data);
 export const getNotifications = () => api.get('/notifications');
 export const markNotificationRead = (id) => api.put(`/notifications/${id}/read`);
 export const markAllNotificationsRead = () => api.put('/notifications/read-all');
+export const deleteNotification = (id) => api.delete(`/notifications/${id}`);
+export const clearReadNotifications = () => api.delete('/notifications/clear-read');
 
 export const getFeedback = () => api.get('/feedback');
 export const createFeedback = (data) => api.post('/feedback', data);
@@ -46,3 +48,10 @@ export const getAllPlatformFeedback = (params) => api.get('/platform-feedback', 
 export const markPlatformFeedbackRead = (id) => api.put(`/platform-feedback/${id}/read`);
 export const markAllPlatformFeedbackRead = () => api.put('/platform-feedback/read-all');
 export const deletePlatformFeedback = (id) => api.delete(`/platform-feedback/${id}`);
+
+// ── Profile Change Requests ────────────────────────────────────
+export const submitProfileChangeRequest = (data) => api.post('/profile-requests', data);
+export const getMyProfileRequest        = ()     => api.get('/profile-requests/my');
+export const getPumpProfileRequests     = (status) => api.get('/profile-requests', { params: { status } });
+export const approveProfileRequest      = (id)   => api.put(`/profile-requests/${id}/approve`);
+export const rejectProfileRequest       = (id, reason) => api.put(`/profile-requests/${id}/reject`, { reason });

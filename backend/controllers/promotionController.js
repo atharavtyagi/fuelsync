@@ -1,21 +1,22 @@
 const Promotion = require('../models/Promotion');
+const User = require('../models/User');
+const notify = require('../utils/notifyUser');
 
-// @desc    Get all promotions (Admin sees all, Customer sees active only)
+// ─── GET ALL PROMOTIONS ────────────────────────────────────────────────────────
 // @route   GET /api/promotions
-// @access  Private
 const getPromotions = async (req, res) => {
+    const pumpId = req.user.pumpId;
     try {
-        let query = {};
-        // If user is not admin, only show active and valid dates
-        if (req.user.role !== 'admin') {
+        let query = { pumpId };
+        if (req.user.role === 'customer') {
             const today = new Date();
             query = {
+                pumpId,
                 isActive: true,
                 startDate: { $lte: today },
                 endDate: { $gte: today }
             };
         }
-
         const promotions = await Promotion.find(query).sort({ createdAt: -1 });
         res.json(promotions);
     } catch (error) {
@@ -23,19 +24,20 @@ const getPromotions = async (req, res) => {
     }
 };
 
-// @desc    Create a promotion
+// ─── CREATE PROMOTION ──────────────────────────────────────────────────────────
 // @route   POST /api/promotions
-// @access  Private/Admin
 const createPromotion = async (req, res) => {
+    const pumpId = req.user.pumpId;
     try {
         const { title, description, code, discountType, discountValue, startDate, endDate, applicableFuelTypes, minTransactionAmount } = req.body;
 
-        const promotionExists = await Promotion.findOne({ code });
+        const promotionExists = await Promotion.findOne({ code, pumpId });
         if (promotionExists) {
-            return res.status(400).json({ message: 'Promotion code already exists' });
+            return res.status(400).json({ message: 'Promotion code already exists for this pump' });
         }
 
         const promotion = await Promotion.create({
+            pumpId,
             title,
             description,
             code,
@@ -48,21 +50,37 @@ const createPromotion = async (req, res) => {
         });
 
         res.status(201).json(promotion);
+
+        // Notify all active customers of this pump about the new promotion (fire-and-forget)
+        setImmediate(async () => {
+            try {
+                const customers = await User.find({ pumpId, role: 'customer', isActive: { $ne: false } }).select('_id').lean();
+                for (const c of customers) {
+                    await notify({
+                        pumpId,
+                        userId: c._id,
+                        title: '🎉 New Promotion!',
+                        message: `${title}: ${description || 'Check out the latest offer at your pump!'}`,
+                        type: 'info',
+                        category: 'promotion',
+                        link: '/customer/dashboard'
+                    });
+                }
+            } catch { /**/ }
+        });
     } catch (error) {
         res.status(400).json({ message: error.message });
     }
 };
 
-// @desc    Update a promotion
+// ─── UPDATE PROMOTION ──────────────────────────────────────────────────────────
 // @route   PUT /api/promotions/:id
-// @access  Private/Admin
 const updatePromotion = async (req, res) => {
+    const pumpId = req.user.pumpId;
     try {
-        const promotion = await Promotion.findById(req.params.id);
-
+        const promotion = await Promotion.findOne({ _id: req.params.id, pumpId });
         if (!promotion) {
-            res.status(404);
-            throw new Error('Promotion not found');
+            return res.status(404).json({ message: 'Promotion not found' });
         }
 
         const updatedPromotion = await Promotion.findByIdAndUpdate(
@@ -77,18 +95,15 @@ const updatePromotion = async (req, res) => {
     }
 };
 
-// @desc    Delete a promotion
+// ─── DELETE PROMOTION ──────────────────────────────────────────────────────────
 // @route   DELETE /api/promotions/:id
-// @access  Private/Admin
 const deletePromotion = async (req, res) => {
+    const pumpId = req.user.pumpId;
     try {
-        const promotion = await Promotion.findById(req.params.id);
-
+        const promotion = await Promotion.findOne({ _id: req.params.id, pumpId });
         if (!promotion) {
-            res.status(404);
-            throw new Error('Promotion not found');
+            return res.status(404).json({ message: 'Promotion not found' });
         }
-
         await promotion.deleteOne();
         res.json({ message: 'Promotion removed' });
     } catch (error) {
@@ -96,9 +111,4 @@ const deletePromotion = async (req, res) => {
     }
 };
 
-module.exports = {
-    getPromotions,
-    createPromotion,
-    updatePromotion,
-    deletePromotion
-};
+module.exports = { getPromotions, createPromotion, updatePromotion, deletePromotion };

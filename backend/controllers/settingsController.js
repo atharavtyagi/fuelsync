@@ -1,35 +1,35 @@
 const Settings = require('../models/Settings');
 
-// @desc    Get system settings (creates default if not exists)
+// ─── GET SETTINGS ──────────────────────────────────────────────────────────────
 // @route   GET /api/settings
-// @access  Private/Admin
 const getSettings = async (req, res) => {
+    const pumpId = req.user.pumpId;
     try {
-        let settings = await Settings.findOne();
-
+        let settings = await Settings.findOne({ pumpId });
         if (!settings) {
-            settings = await Settings.create({});
+            settings = await Settings.create({ pumpId });
         }
-
         res.json(settings);
     } catch (error) {
         res.status(500).json({ message: error.message });
     }
 };
 
-// @desc    Update system settings
+// ─── UPDATE SETTINGS ───────────────────────────────────────────────────────────
 // @route   PUT /api/settings
-// @access  Private/Admin
 const updateSettings = async (req, res) => {
+    const pumpId = req.user.pumpId;
     try {
-        let settings = await Settings.findOne();
+        let settings = await Settings.findOne({ pumpId });
 
         if (!settings) {
-            settings = await Settings.create(req.body);
+            settings = await Settings.create({ pumpId, ...req.body });
         } else {
-            settings.general = { ...settings.general, ...req.body.general };
-            settings.security = { ...settings.security, ...req.body.security };
-            settings.notifications = { ...settings.notifications, ...req.body.notifications };
+            if (req.body.general) settings.general = { ...settings.general.toObject(), ...req.body.general };
+            if (req.body.branding) settings.branding = { ...settings.branding.toObject(), ...req.body.branding };
+            if (req.body.security) settings.security = { ...settings.security.toObject(), ...req.body.security };
+            if (req.body.notifications) settings.notifications = { ...settings.notifications.toObject(), ...req.body.notifications };
+            if (req.body.loyalty) settings.loyalty = { ...(settings.loyalty?.toObject?.() || {}), ...req.body.loyalty };
             await settings.save();
         }
 
@@ -39,7 +39,4 @@ const updateSettings = async (req, res) => {
     }
 };
 
-module.exports = {
-    getSettings,
-    updateSettings
-};
+module.exports = { getSettings, updateSettings };

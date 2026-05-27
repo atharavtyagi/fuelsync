@@ -1,11 +1,24 @@
 const mongoose = require('mongoose');
 
 const settingsSchema = mongoose.Schema({
+    pumpId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Pump',
+        required: true,
+        unique: true,
+        index: true
+    },
     general: {
         appName: { type: String, default: 'FuelSync' },
         currency: { type: String, default: '₹' },
         pointsPerUnit: { type: Number, default: 1 },
         timezone: { type: String, default: 'Asia/Kolkata (IST)' }
+    },
+    branding: {
+        businessName: { type: String, default: '' },
+        logo: { type: String, default: '' },
+        themeColor: { type: String, default: '#f97316' },
+        tagline: { type: String, default: '' }
     },
     security: {
         require2FA: { type: Boolean, default: false },
@@ -16,6 +29,15 @@ const settingsSchema = mongoose.Schema({
         emailAlerts: { type: Boolean, default: true },
         mobilePush: { type: Boolean, default: true },
         adminDigests: { type: Boolean, default: true }
+    },
+    // Loyalty / Points configuration
+    loyalty: {
+        // Master switch — if false, no points earned on any transaction
+        enabled: { type: Boolean, default: true },
+        // Which fuel types earn points. Empty array = ALL fuel types earn points.
+        eligibleFuelTypes: { type: [String], default: [] },
+        // Points per ₹ unit (mirrors general.pointsPerUnit for quick access)
+        pointsPerUnit: { type: Number, default: 100 }
     }
 }, {
     timestamps: true

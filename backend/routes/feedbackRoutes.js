@@ -1,17 +1,17 @@
 const express = require('express');
 const router = express.Router();
-const {
-    createFeedback,
-    getAllFeedback,
-    deleteFeedback
-} = require('../controllers/feedbackController');
-const { protect, admin } = require('../middleware/authMiddleware');
+const { createFeedback, getAllFeedback, deleteFeedback, markFeedbackRead } = require('../controllers/feedbackController');
+const { protect, requireRoles, checkSubscription } = require('../middleware/authMiddleware');
+
+router.use(protect, checkSubscription);
 
 router.route('/')
-    .post(protect, createFeedback)
-    .get(protect, admin, getAllFeedback);
+    .post(createFeedback)
+    .get(requireRoles('owner', 'staff'), getAllFeedback);
 
 router.route('/:id')
-    .delete(protect, admin, deleteFeedback);
+    .delete(requireRoles('owner'), deleteFeedback);
+
+router.put('/:id/read', requireRoles('owner', 'staff'), markFeedbackRead);
 
 module.exports = router;

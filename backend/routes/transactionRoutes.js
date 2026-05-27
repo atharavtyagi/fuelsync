@@ -8,20 +8,19 @@ const {
     updateTransaction,
     deleteTransaction
 } = require('../controllers/transactionController');
-const { protect, admin } = require('../middleware/authMiddleware');
+const { protect, requireRoles, checkSubscription } = require('../middleware/authMiddleware');
+
+router.use(protect, checkSubscription);
 
 router.route('/')
-    .post(protect, admin, addTransaction)
-    .get(protect, admin, getAllTransactions);
+    .post(requireRoles('owner', 'staff'), addTransaction)
+    .get(requireRoles('owner', 'staff'), getAllTransactions);
 
-router.get('/analytics', protect, admin, getAnalytics);
+router.get('/analytics', requireRoles('owner', 'staff'), getAnalytics);
+router.get('/user/:userId', getUserTransactions);
 
-// Specific routes first
-router.get('/user/:userId', protect, getUserTransactions);
-
-// Generic ID routes last
 router.route('/:id')
-    .put(protect, admin, updateTransaction)
-    .delete(protect, admin, deleteTransaction);
+    .put(requireRoles('owner', 'staff'), updateTransaction)
+    .delete(requireRoles('owner'), deleteTransaction);
 
 module.exports = router;

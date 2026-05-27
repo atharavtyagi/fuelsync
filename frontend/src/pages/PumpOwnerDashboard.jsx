@@ -16,7 +16,16 @@ import { getAnalytics, getPrices } from '../api/transactions';
 import { getJoinLink } from '../api/pump';
 import RateFuelSyncWidget from '../components/RateFuelSyncWidget';
 
-const FUEL_COLORS = { Petrol: '#f97316', Diesel: '#6366f1', CNG: '#10b981' };
+// All possible fuel type configs (colour, bg, border)
+const FUEL_CONFIG = {
+    Petrol:          { color: '#f97316', bg: 'bg-orange-500/10',  border: 'border-orange-500/20'  },
+    'Premium Petrol':{ color: '#a855f7', bg: 'bg-purple-500/10',  border: 'border-purple-500/20'  },
+    Diesel:          { color: '#6366f1', bg: 'bg-indigo-500/10',  border: 'border-indigo-500/20'  },
+    CNG:             { color: '#10b981', bg: 'bg-emerald-500/10', border: 'border-emerald-500/20' },
+    LPG:             { color: '#f59e0b', bg: 'bg-yellow-500/10',  border: 'border-yellow-500/20'  },
+    'EV Charging':   { color: '#3b82f6', bg: 'bg-blue-500/10',    border: 'border-blue-500/20'    },
+};
+const FUEL_COLORS = Object.fromEntries(Object.entries(FUEL_CONFIG).map(([k, v]) => [k, v.color]));
 
 const StatCard = ({ icon: Icon, label, value, sub, trend, color = '#f97316' }) => (
     <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
@@ -266,25 +275,30 @@ const PumpOwnerDashboard = () => {
                             Update prices →
                         </Link>
                     </div>
-                    <div className="grid grid-cols-3 gap-3">
-                        {[{ fuelType: 'Petrol', color: '#f97316', bg: 'bg-orange-500/10', border: 'border-orange-500/20' },
-                          { fuelType: 'Diesel', color: '#6366f1', bg: 'bg-indigo-500/10', border: 'border-indigo-500/20' },
-                          { fuelType: 'CNG',    color: '#10b981', bg: 'bg-emerald-500/10', border: 'border-emerald-500/20' }]
-                          .map(cfg => {
-                            const p = fuelPrices.find(f => f.fuelType === cfg.fuelType);
+                    {/* Dynamic grid: columns depend on how many fuel types the pump has */}
+                    <div className={`grid gap-3 ${
+                        (pump?.fuelTypes?.length || 3) <= 2 ? 'grid-cols-2' :
+                        (pump?.fuelTypes?.length || 3) === 3 ? 'grid-cols-3' :
+                        (pump?.fuelTypes?.length || 3) === 4 ? 'grid-cols-4' : 'grid-cols-5'
+                    }`}>
+                        {(pump?.fuelTypes?.length > 0 ? pump.fuelTypes : ['Petrol', 'Diesel', 'CNG']).map(fuelType => {
+                            const cfg = FUEL_CONFIG[fuelType] || { color: '#f97316', bg: 'bg-orange-500/10', border: 'border-orange-500/20' };
+                            const p = fuelPrices.find(f => f.fuelType === fuelType);
                             return (
-                                <div key={cfg.fuelType} className={`${cfg.bg} border ${cfg.border} rounded-xl p-4 text-center`}>
+                                <div key={fuelType} className={`${cfg.bg} border ${cfg.border} rounded-xl p-4 text-center`}>
                                     <div className="flex items-center justify-center gap-1.5 mb-2">
                                         <span className="w-2 h-2 rounded-full" style={{ backgroundColor: cfg.color }} />
-                                        <p className="text-slate-300 text-xs font-medium">{cfg.fuelType}</p>
+                                        <p className="text-slate-300 text-xs font-medium">{fuelType}</p>
                                     </div>
                                     <p className="text-white font-extrabold text-2xl">
                                         {p?.price != null ? `₹${Number(p.price).toFixed(2)}` : '—'}
                                     </p>
-                                    <p className="text-slate-500 text-[10px] mt-1">per litre</p>
+                                    <p className="text-slate-500 text-[10px] mt-1">
+                                        {p?.price != null ? 'per litre' : 'price not set'}
+                                    </p>
                                 </div>
                             );
-                          })}
+                        })}
                     </div>
                 </div>
             )}

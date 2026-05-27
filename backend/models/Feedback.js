@@ -1,6 +1,12 @@
 const mongoose = require('mongoose');
 
 const feedbackSchema = mongoose.Schema({
+    pumpId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Pump',
+        required: true,
+        index: true
+    },
     user: {
         type: mongoose.Schema.Types.ObjectId,
         required: true,
@@ -28,5 +34,7 @@ const feedbackSchema = mongoose.Schema({
 }, {
     timestamps: true
 });
+
+feedbackSchema.index({ pumpId: 1, createdAt: -1 });
 
 module.exports = mongoose.model('Feedback', feedbackSchema);

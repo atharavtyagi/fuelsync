@@ -1,19 +1,30 @@
 const FuelPrice = require('../models/FuelPrice');
+const Pump = require('../models/Pump');
 
-// @desc    Get latest fuel prices
+// ─── GET PRICES ────────────────────────────────────────────────────────────────
 // @route   GET /api/prices
+// Returns prices only for the fuel types this pump actually sells.
 const getPrices = async (req, res) => {
+    const pumpId = req.user.pumpId;
     try {
-        // Get the latest price for each fuel type
-        const petrol = await FuelPrice.findOne({ fuelType: 'Petrol' }).sort({ createdAt: -1 });
-        const diesel = await FuelPrice.findOne({ fuelType: 'Diesel' }).sort({ createdAt: -1 });
-        const cng = await FuelPrice.findOne({ fuelType: 'CNG' }).sort({ createdAt: -1 });
+        // Get the pump to know its fuel types
+        const pump = await Pump.findById(pumpId).select('fuelTypes');
+        const fuelTypes = pump?.fuelTypes?.length > 0
+            ? pump.fuelTypes
+            : ['Petrol', 'Diesel', 'CNG']; // sensible default
 
-        const prices = [
-            { _id: petrol?._id || 'p1', fuelType: 'Petrol', price: petrol ? petrol.price : 0, updatedAt: petrol?.updatedAt },
-            { _id: diesel?._id || 'd1', fuelType: 'Diesel', price: diesel ? diesel.price : 0, updatedAt: diesel?.updatedAt },
-            { _id: cng?._id || 'c1', fuelType: 'CNG', price: cng ? cng.price : 0, updatedAt: cng?.updatedAt }
-        ];
+        // Fetch latest price for each fuel type this pump sells
+        const prices = await Promise.all(
+            fuelTypes.map(async (fuelType) => {
+                const record = await FuelPrice.findOne({ pumpId, fuelType }).sort({ createdAt: -1 });
+                return {
+                    _id:       record?._id  || `${fuelType.toLowerCase().replace(' ', '_')}_default`,
+                    fuelType,
+                    price:     record?.price ?? null,   // null = "not set yet"
+                    updatedAt: record?.updatedAt || null,
+                };
+            })
+        );
 
         res.json(prices);
     } catch (error) {
@@ -21,17 +32,25 @@ const getPrices = async (req, res) => {
     }
 };
 
-// @desc    Update fuel prices
+// ─── UPDATE PRICE ──────────────────────────────────────────────────────────────
 // @route   POST /api/prices
+// Only allows updating a fuel type that the pump has registered.
 const updatePrice = async (req, res) => {
     const { fuelType, price } = req.body;
-    console.log("Update Price Request:", req.body);
-    console.log("User:", req.user);
+    const pumpId = req.user.pumpId;
 
     try {
+        // Validate fuel type belongs to this pump
+        const pump = await Pump.findById(pumpId).select('fuelTypes');
+        if (pump?.fuelTypes?.length > 0 && !pump.fuelTypes.includes(fuelType)) {
+            return res.status(400).json({
+                message: `${fuelType} is not a registered fuel type for this pump.`
+            });
+        }
+
         const newPrice = await FuelPrice.findOneAndUpdate(
-            { fuelType },
-            { price, updatedBy: req.user._id, date: Date.now() },
+            { fuelType, pumpId },
+            { price, updatedBy: req.user._id, date: Date.now(), pumpId },
             { new: true, upsert: true }
         );
 

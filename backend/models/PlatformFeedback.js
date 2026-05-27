@@ -1,0 +1,45 @@
+const mongoose = require('mongoose');
+
+const platformFeedbackSchema = new mongoose.Schema({
+    // Who submitted it
+    userId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'User',
+        required: true
+    },
+    // Which pump they belong to (null for super-admin themselves)
+    pumpId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Pump',
+        default: null
+    },
+    // customer | owner | staff
+    userRole: {
+        type: String,
+        enum: ['customer', 'owner', 'staff'],
+        required: true
+    },
+    rating: {
+        type: Number,
+        min: 1,
+        max: 5,
+        required: true
+    },
+    category: {
+        type: String,
+        enum: ['UI/UX', 'Performance', 'Features', 'Pricing', 'Support', 'Bug Report', 'Other'],
+        default: 'Other'
+    },
+    comment: {
+        type: String,
+        required: true,
+        trim: true,
+        maxlength: 1000
+    },
+    isRead: {
+        type: Boolean,
+        default: false
+    }
+}, { timestamps: true });
+
+module.exports = mongoose.model('PlatformFeedback', platformFeedbackSchema);

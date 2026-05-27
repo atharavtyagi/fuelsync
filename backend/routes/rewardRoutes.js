@@ -1,15 +1,17 @@
 const express = require('express');
 const router = express.Router();
-const { requestRedemption, getRedemptions, updateRedemptionStatus,
-    getUserRedemptions,
-    getAvailableRedemptions
+const {
+    requestRedemption, getRedemptions, updateRedemptionStatus,
+    getUserRedemptions, getAvailableRedemptions
 } = require('../controllers/rewardController');
-const { protect, admin } = require('../middleware/authMiddleware');
+const { protect, requireRoles, checkSubscription } = require('../middleware/authMiddleware');
 
-router.post('/redeem', protect, requestRedemption);
-router.get('/', protect, admin, getRedemptions);
-router.put('/:id', protect, admin, updateRedemptionStatus);
-router.get('/user/:userId', protect, getUserRedemptions);
-router.get('/available/:userId', protect, getAvailableRedemptions);
+router.use(protect, checkSubscription);
+
+router.post('/redeem', requestRedemption);
+router.get('/', requireRoles('owner', 'staff'), getRedemptions);
+router.put('/:id', requireRoles('owner', 'staff'), updateRedemptionStatus);
+router.get('/user/:userId', getUserRedemptions);
+router.get('/available/:userId', getAvailableRedemptions);
 
 module.exports = router;

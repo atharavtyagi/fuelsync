@@ -2,58 +2,66 @@ const Transaction = require('../models/Transaction');
 const User = require('../models/User');
 const Notification = require('../models/Notification');
 const Redemption = require('../models/Redemption');
+const Settings = require('../models/Settings');
+const notify = require('../utils/notifyUser');
 
-// @desc    Add new transaction
+// ─── ADD TRANSACTION ──────────────────────────────────────────────────────────
 // @route   POST /api/transactions
 const addTransaction = async (req, res) => {
     const { userId, fuelType, liters, amount, isDoublePoints, redeemedPoints } = req.body;
-    console.log("AddTransaction Payload:", JSON.stringify(req.body, null, 2));
+    const pumpId = req.user.pumpId;
 
     try {
-        const user = await User.findById(userId);
+        const user = await User.findOne({ _id: userId, pumpId });
         if (!user) {
-            return res.status(404).json({ message: 'User not found' });
+            return res.status(404).json({ message: 'Customer not found in this pump' });
         }
 
         // Validate Redemption
-
-        // Validate Redemption
         if (redeemedPoints > 0) {
-            // Find approved redemptions with remaining amount
             const approvedRedemptions = await Redemption.find({
                 userId,
+                pumpId,
                 status: 'approved',
                 remainingAmount: { $gt: 0 }
-            }).sort({ requestDate: 1 }); // FIFO
+            }).sort({ requestDate: 1 });
 
-            let availableBalance = approvedRedemptions.reduce((sum, item) => sum + (item.remainingAmount || 0), 0);
+            const availableBalance = approvedRedemptions.reduce((sum, item) => sum + (item.remainingAmount || 0), 0);
 
             if (availableBalance < redeemedPoints) {
                 return res.status(400).json({ message: 'Insufficient approved redemption credit' });
             }
 
-            // Deduct from redemption records
             let remainingToDeduct = redeemedPoints;
             for (const redemption of approvedRedemptions) {
                 if (remainingToDeduct <= 0) break;
-
                 const deduction = Math.min(redemption.remainingAmount, remainingToDeduct);
                 redemption.remainingAmount -= deduction;
                 remainingToDeduct -= deduction;
                 await redemption.save();
             }
-
-            // NOTE: We do NOT deduct from user.points here, as that happened upon approval.
         }
 
-        // Calculate Points Earned (Base: 1 point per 100 Rs)
-        // Bonus: Double Points if selected
-        let pointsEarned = Math.floor(amount / 100);
-        if (isDoublePoints === true || isDoublePoints === 'true') {
+        // ── Loyalty Config ────────────────────────────────────────────────
+        // Load pump settings to check if this fuel type is eligible for points
+        const settings = await Settings.findOne({ pumpId });
+        const loyalty = settings?.loyalty;
+        const loyaltyEnabled = loyalty?.enabled !== false; // default true
+        const eligibleFuels  = loyalty?.eligibleFuelTypes || []; // empty = all eligible
+        const fuelEligible   = loyaltyEnabled && (
+            eligibleFuels.length === 0 || eligibleFuels.includes(fuelType)
+        );
+
+        // Calculate Points Earned
+        // Use the pointsPerUnit from loyalty config or general settings (fallback 100)
+        const pointsUnit = loyalty?.pointsPerUnit || settings?.general?.pointsPerUnit || 100;
+        let pointsEarned = fuelEligible ? Math.floor(amount / pointsUnit) : 0;
+        if (fuelEligible && (isDoublePoints === true || isDoublePoints === 'true')) {
             pointsEarned *= 2;
         }
 
         const transaction = await Transaction.create({
+            pumpId,
             userId,
             fuelType,
             liters,
@@ -63,20 +71,23 @@ const addTransaction = async (req, res) => {
             redeemedPoints: redeemedPoints || 0
         });
 
-        // Add earned points
         user.points += pointsEarned;
 
-        // Check for Referral Reward (First Transaction Only)
+        // Referral Reward (First Transaction Only)
         if (user.referredBy && !user.isReferralRewardClaimed) {
             const referrer = await User.findById(user.referredBy);
             if (referrer) {
-                referrer.points += 500; // Bonus Points
+                referrer.points += 500;
                 await referrer.save();
 
-                await Notification.create({
+                await notify({
+                    pumpId,
                     userId: referrer._id,
-                    message: `You earned 500 Bonus Points for referring ${user.name}!`,
-                    type: 'success'
+                    title: '🎉 Referral Bonus!',
+                    message: `You earned 500 bonus points for referring ${user.name}!`,
+                    type: 'success',
+                    category: 'points',
+                    link: '/customer/rewards'
                 });
 
                 user.isReferralRewardClaimed = true;
@@ -85,17 +96,34 @@ const addTransaction = async (req, res) => {
 
         await user.save();
 
-        // Create notification for transaction
-        let notifMessage = `You spent ₹${amount} and earned ${pointsEarned} points!`;
-        if (redeemedPoints > 0) {
-            notifMessage += ` (Redeemed: ${redeemedPoints})`;
-        }
+        // Notify customer — tailor message based on whether they earned points
+        const notifMsg = fuelEligible
+            ? `You spent ₹${amount.toLocaleString('en-IN')} on ${fuelType} and earned ${pointsEarned} pts!${ redeemedPoints > 0 ? ` (Redeemed: ${redeemedPoints} pts)` : '' }`
+            : `You spent ₹${amount.toLocaleString('en-IN')} on ${fuelType}. Loyalty points are not enabled for ${fuelType} at this pump.`;
 
-        await Notification.create({
+        await notify({
+            pumpId,
             userId,
-            message: notifMessage,
-            type: 'success'
+            title: fuelEligible ? 'Transaction Recorded' : 'Transaction Recorded (No Points)',
+            message: notifMsg,
+            type: 'success',
+            category: 'transaction',
+            link: '/customer/transactions'
         });
+
+        // Notify owner about the transaction
+        const owner = await User.findOne({ pumpId, role: 'owner' });
+        if (owner) {
+            await notify({
+                pumpId,
+                userId: owner._id,
+                title: 'New Transaction',
+                message: `${user.name} refuelled ₹${amount.toLocaleString('en-IN')} of ${fuelType} (${liters}L).`,
+                type: 'info',
+                category: 'transaction',
+                link: '/transactions'
+            });
+        }
 
         res.status(201).json(transaction);
     } catch (error) {
@@ -104,33 +132,49 @@ const addTransaction = async (req, res) => {
     }
 };
 
-// @desc    Get user transactions
-// @route   GET /api/transactions/:userId
+// ─── GET USER TRANSACTIONS ────────────────────────────────────────────────────
+// @route   GET /api/transactions/user/:userId
 const getUserTransactions = async (req, res) => {
+    const pumpId = req.user.pumpId;
     try {
-        const transactions = await Transaction.find({ userId: req.params.userId }).sort({ date: -1 });
+        const transactions = await Transaction.find({ userId: req.params.userId, pumpId }).sort({ date: -1 });
         res.json(transactions);
     } catch (error) {
         res.status(500).json({ message: error.message });
     }
 };
 
-// @desc    Get all transactions (Admin)
+// ─── GET ALL TRANSACTIONS (Admin/Owner/Staff) ─────────────────────────────────
 // @route   GET /api/transactions
 const getAllTransactions = async (req, res) => {
+    const pumpId = req.user.pumpId;
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 20;
+    const skip = (page - 1) * limit;
+
     try {
-        const transactions = await Transaction.find().populate('userId', 'name email').sort({ date: -1 });
-        res.json(transactions);
+        const total = await Transaction.countDocuments({ pumpId });
+        const transactions = await Transaction.find({ pumpId })
+            .populate('userId', 'name email')
+            .sort({ date: -1 })
+            .skip(skip)
+            .limit(limit);
+
+        res.json({
+            transactions,
+            total,
+            page,
+            pages: Math.ceil(total / limit)
+        });
     } catch (error) {
         res.status(500).json({ message: error.message });
     }
 };
 
-// @desc    Get Analytics (Admin)
-// @route   GET /api/transactions/analytics
-// @desc    Get Analytics (Admin)
+// ─── GET ANALYTICS ────────────────────────────────────────────────────────────
 // @route   GET /api/transactions/analytics
 const getAnalytics = async (req, res) => {
+    const pumpId = req.user.pumpId;
     try {
         const todayStart = new Date();
         todayStart.setHours(0, 0, 0, 0);
@@ -139,77 +183,79 @@ const getAnalytics = async (req, res) => {
         lastWeekStart.setDate(todayStart.getDate() - 6);
         lastWeekStart.setHours(0, 0, 0, 0);
 
-        // 1. Total Sales & Liters (All time)
+        // 1. Total Sales & Liters (All time, this pump)
         const totalSalesAgg = await Transaction.aggregate([
+            { $match: { pumpId: require('mongoose').Types.ObjectId.createFromHexString(pumpId.toString()) } },
             { $group: { _id: null, total: { $sum: '$amount' }, totalLiters: { $sum: '$liters' } } }
         ]);
 
-        // 2. Total Loyalty Points (All Users) - Sum of current points held by users
+        // 2. Total Loyalty Points (This pump's customers)
         const totalPointsAgg = await User.aggregate([
+            { $match: { pumpId: require('mongoose').Types.ObjectId.createFromHexString(pumpId.toString()), role: 'customer' } },
             { $group: { _id: null, total: { $sum: '$points' } } }
         ]);
 
-        // 3. Redeemed Value (Approved Redemptions) - Assuming 1 Point = ₹1 for display, or just returning points
-        // If you store value in redemption, use that. For now summing points.
-        const Redemption = require('../models/Redemption');
+        // 3. Redeemed Value
         const redeemedAgg = await Redemption.aggregate([
-            { $match: { status: 'approved' } },
+            { $match: { pumpId: require('mongoose').Types.ObjectId.createFromHexString(pumpId.toString()), status: 'approved' } },
             { $group: { _id: null, total: { $sum: '$points' } } }
         ]);
 
         // 4. Transactions Today
         const transactionsToday = await Transaction.countDocuments({
+            pumpId,
             date: { $gte: todayStart }
         });
 
         // 5. New Customers Today
         const newCustomers = await User.countDocuments({
+            pumpId,
             role: 'customer',
             createdAt: { $gte: todayStart }
         });
 
-        // 6. Weekly Sales Chart Data
+        // 6. Total Customers
+        const totalCustomers = await User.countDocuments({ pumpId, role: 'customer' });
+
+        // 7. Weekly Sales Chart Data
         const salesByDay = await Transaction.aggregate([
-            { $match: { date: { $gte: lastWeekStart } } },
+            { $match: { pumpId: require('mongoose').Types.ObjectId.createFromHexString(pumpId.toString()), date: { $gte: lastWeekStart } } },
             {
                 $group: {
-                    // Use IST Timezone for correct daily bucketing
-                    _id: { $dateToString: { format: "%Y-%m-%d", date: "$date", timezone: "Asia/Kolkata" } },
-                    sales: { $sum: "$amount" }
+                    _id: { $dateToString: { format: '%Y-%m-%d', date: '$date', timezone: 'Asia/Kolkata' } },
+                    sales: { $sum: '$amount' },
+                    liters: { $sum: '$liters' }
                 }
             },
             { $sort: { _id: 1 } }
         ]);
 
-        // Format dates for chart (Mon, Tue, etc.)
         const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
         const chartData = [];
         for (let i = 0; i <= 6; i++) {
             const d = new Date(lastWeekStart);
             d.setDate(lastWeekStart.getDate() + i);
-
-            // Format to YYYY-MM-DD in Local Time (matching the inputs effectively)
-            // Note: Since server is running locally in IST, d is IST.
-            const year = d.getFullYear();
-            const month = String(d.getMonth() + 1).padStart(2, '0');
-            const day = String(d.getDate()).padStart(2, '0');
-            const dateStr = `${year}-${month}-${day}`;
-
-            const dayName = days[d.getDay()];
-
+            const dateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
             const found = salesByDay.find(s => s._id === dateStr);
             chartData.push({
-                name: dayName,
+                name: days[d.getDay()],
                 sales: found ? found.sales : 0,
-                goal: 5000 // Mock goal for reference
+                liters: found ? found.liters : 0,
+                goal: 5000
             });
         }
 
-        // 7. Loyal Customers (Top 3 by points)
-        const topCustomers = await User.find({ role: 'customer' })
+        // 8. Fuel Type Breakdown
+        const fuelBreakdown = await Transaction.aggregate([
+            { $match: { pumpId: require('mongoose').Types.ObjectId.createFromHexString(pumpId.toString()) } },
+            { $group: { _id: '$fuelType', total: { $sum: '$amount' }, liters: { $sum: '$liters' }, count: { $sum: 1 } } }
+        ]);
+
+        // 9. Top Customers by Points
+        const topCustomers = await User.find({ pumpId, role: 'customer' })
             .sort({ points: -1 })
-            .limit(3)
-            .select('name points email');
+            .limit(5)
+            .select('name points email avatar');
 
         res.json({
             stats: {
@@ -218,99 +264,76 @@ const getAnalytics = async (req, res) => {
                 totalPoints: totalPointsAgg[0]?.total || 0,
                 redeemedValue: redeemedAgg[0]?.total || 0,
                 transactionsToday,
-                newCustomers
+                newCustomers,
+                totalCustomers
             },
             chartData,
+            fuelBreakdown,
             topCustomers
         });
     } catch (error) {
-        console.error("Analytics Error:", error);
+        console.error('Analytics Error:', error);
         res.status(500).json({ message: error.message });
     }
 };
 
-// @desc    Update transaction
+// ─── UPDATE TRANSACTION ────────────────────────────────────────────────────────
 // @route   PUT /api/transactions/:id
 const updateTransaction = async (req, res) => {
+    const pumpId = req.user.pumpId;
     try {
-        const transaction = await Transaction.findById(req.params.id);
-
-        if (transaction) {
-            // Revert points from old transaction
-            const user = await User.findById(transaction.userId);
-            if (user) {
-                user.points -= transaction.pointsEarned;
-                // Reverse redemption if any
-                if (transaction.redeemedPoints) {
-                    user.points += transaction.redeemedPoints;
-                }
-            }
-
-            // Update transaction details
-            transaction.fuelType = req.body.fuelType || transaction.fuelType;
-            transaction.liters = req.body.liters || transaction.liters;
-            transaction.amount = req.body.amount || transaction.amount;
-
-            // Update flags
-            if (req.body.isDoublePoints !== undefined) transaction.isDoublePoints = req.body.isDoublePoints;
-            if (req.body.redeemedPoints !== undefined) {
-                // Handle complex redemption change logic if needed, 
-                // for simplicity assume we just update the record and user balance adjustment is handled by reversion + re-application
-                transaction.redeemedPoints = req.body.redeemedPoints;
-            }
-
-            // Calculate new points
-            let newPoints = Math.floor(transaction.amount / 100);
-            if (transaction.isDoublePoints) {
-                newPoints *= 2;
-            }
-            transaction.pointsEarned = newPoints;
-
-            // Re-apply to user
-            if (user) {
-                // Check redemption balance
-                if (transaction.redeemedPoints > 0) {
-                    if (user.points < transaction.redeemedPoints) {
-                        return res.status(400).json({ message: "Insufficient points for this update" });
-                    }
-                    user.points -= transaction.redeemedPoints;
-                }
-                user.points += newPoints;
-                await user.save();
-            }
-
-            const updatedTransaction = await transaction.save();
-            res.json(updatedTransaction);
-        } else {
-            res.status(404).json({ message: 'Transaction not found' });
+        const transaction = await Transaction.findOne({ _id: req.params.id, pumpId });
+        if (!transaction) {
+            return res.status(404).json({ message: 'Transaction not found' });
         }
+
+        const user = await User.findById(transaction.userId);
+        if (user) {
+            user.points -= transaction.pointsEarned;
+            if (transaction.redeemedPoints) user.points += transaction.redeemedPoints;
+        }
+
+        transaction.fuelType = req.body.fuelType || transaction.fuelType;
+        transaction.liters = req.body.liters || transaction.liters;
+        transaction.amount = req.body.amount || transaction.amount;
+
+        if (req.body.isDoublePoints !== undefined) transaction.isDoublePoints = req.body.isDoublePoints;
+
+        let newPoints = Math.floor(transaction.amount / 100);
+        if (transaction.isDoublePoints) newPoints *= 2;
+        transaction.pointsEarned = newPoints;
+
+        if (user) {
+            user.points += newPoints;
+            await user.save();
+        }
+
+        const updatedTransaction = await transaction.save();
+        res.json(updatedTransaction);
     } catch (error) {
-        console.error("Update Transaction Error:", error);
         res.status(500).json({ message: error.message });
     }
 };
 
-// @desc    Delete transaction
+// ─── DELETE TRANSACTION ────────────────────────────────────────────────────────
 // @route   DELETE /api/transactions/:id
 const deleteTransaction = async (req, res) => {
+    const pumpId = req.user.pumpId;
     try {
-        const transaction = await Transaction.findById(req.params.id);
-
-        if (transaction) {
-            // Remove points from user
-            const user = await User.findById(transaction.userId);
-            if (user) {
-                user.points -= transaction.pointsEarned;
-                // Ensure points don't go negative
-                if (user.points < 0) user.points = 0;
-                await user.save();
-            }
-
-            await transaction.deleteOne();
-            res.json({ message: 'Transaction removed' });
-        } else {
-            res.status(404).json({ message: 'Transaction not found' });
+        const transaction = await Transaction.findOne({ _id: req.params.id, pumpId });
+        if (!transaction) {
+            return res.status(404).json({ message: 'Transaction not found' });
         }
+
+        const user = await User.findById(transaction.userId);
+        if (user) {
+            user.points -= transaction.pointsEarned;
+            if (user.points < 0) user.points = 0;
+            await user.save();
+        }
+
+        await transaction.deleteOne();
+        res.json({ message: 'Transaction removed' });
     } catch (error) {
         res.status(500).json({ message: error.message });
     }

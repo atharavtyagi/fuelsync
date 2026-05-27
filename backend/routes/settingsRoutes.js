@@ -1,13 +1,12 @@
 const express = require('express');
 const router = express.Router();
-const {
-    getSettings,
-    updateSettings
-} = require('../controllers/settingsController');
-const { protect, admin } = require('../middleware/authMiddleware');
+const { getSettings, updateSettings } = require('../controllers/settingsController');
+const { protect, requireRoles, checkSubscription } = require('../middleware/authMiddleware');
+
+router.use(protect, checkSubscription);
 
 router.route('/')
-    .get(protect, getSettings)
-    .put(protect, admin, updateSettings);
+    .get(requireRoles('owner', 'staff'), getSettings)
+    .put(requireRoles('owner'), updateSettings);
 
 module.exports = router;

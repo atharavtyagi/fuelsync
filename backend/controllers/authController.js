@@ -3,6 +3,7 @@ const Pump = require('../models/Pump');
 const generateToken = require('../utils/generateToken');
 const crypto = require('crypto');
 const sendEmail = require('../utils/sendEmail');
+const notify = require('../utils/notifyUser');
 
 // ─── HELPERS ─────────────────────────────────────────────────────────────────
 
@@ -150,6 +151,20 @@ const registerCustomer = async (req, res) => {
             referralCode,
             referredBy
         });
+
+        // Notify pump owner about new customer
+        const owner = await User.findOne({ pumpId: pump._id, role: 'owner' });
+        if (owner) {
+            await notify({
+                pumpId: pump._id,
+                userId: owner._id,
+                title: 'New Customer Joined',
+                message: `${name} just registered at your pump via the join link.`,
+                type: 'success',
+                category: 'customer',
+                link: '/customers'
+            });
+        }
 
         res.status(201).json({
             _id: user._id,

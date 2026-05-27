@@ -21,7 +21,7 @@ const pumpSchema = new mongoose.Schema({
     gstNumber: { type: String, trim: true, uppercase: true },
     licenseNumber: { type: String, trim: true },
     dealershipType: { type: String },
-    fuelTypes: [{ type: String, enum: ['Petrol', 'Diesel', 'CNG', 'LPG', 'EV Charging'] }],
+    fuelTypes: [{ type: String, enum: ['Petrol', 'Premium Petrol', 'Diesel', 'CNG', 'LPG', 'EV Charging'] }],
     numNozzles: { type: String },
     operatingHours: {
         opening: { type: String, default: '06:00' },
