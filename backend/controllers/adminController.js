@@ -1,14 +1,17 @@
 const User = require('../models/User');
 
-// @desc    Get all customers
+// @desc    Get all customers for admin (pump-scoped)
 // @route   GET /api/admin/customers
-const getAllCustomers = async (req, res) => {
+const getCustomers = async (req, res) => {
+    const pumpId = req.user.pumpId;
     try {
-        const customers = await User.find({ role: 'customer' }).select('-password');
+        const customers = await User.find({ pumpId, role: 'customer' })
+            .select('-password')
+            .sort({ createdAt: -1 });
         res.json(customers);
     } catch (error) {
         res.status(500).json({ message: error.message });
     }
 };
 
-module.exports = { getAllCustomers };
+module.exports = { getCustomers };

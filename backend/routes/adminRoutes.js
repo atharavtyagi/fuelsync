@@ -1,8 +1,10 @@
 const express = require('express');
 const router = express.Router();
-const { getAllCustomers } = require('../controllers/adminController');
-const { protect, admin } = require('../middleware/authMiddleware');
+const { getCustomers } = require('../controllers/adminController');
+const { protect, requireRoles, checkSubscription } = require('../middleware/authMiddleware');
 
-router.get('/customers', protect, admin, getAllCustomers);
+router.use(protect, checkSubscription);
+
+router.get('/customers', requireRoles('owner', 'staff'), getCustomers);
 
 module.exports = router;

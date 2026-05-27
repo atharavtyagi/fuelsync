@@ -58,6 +58,8 @@ const notificationRoutes = require('./routes/notificationRoutes');
 const settingsRoutes = require('./routes/settingsRoutes');
 const pumpRoutes = require('./routes/pumpRoutes');
 const superAdminRoutes = require('./routes/superAdminRoutes');
+const platformFeedbackRoutes = require('./routes/platformFeedbackRoutes');
+const profileChangeRequestRoutes = require('./routes/profileChangeRequestRoutes');
 
 app.use('/api/auth', authRoutes);
 app.use('/api/users', userRoutes);
@@ -71,6 +73,8 @@ app.use('/api/notifications', notificationRoutes);
 app.use('/api/settings', settingsRoutes);
 app.use('/api/pump', pumpRoutes);
 app.use('/api/super-admin', superAdminRoutes);
+app.use('/api/platform-feedback', platformFeedbackRoutes);
+app.use('/api/profile-requests', profileChangeRequestRoutes);
 
 // ─── HEALTH CHECK ─────────────────────────────────────────────────────────────
 app.get('/', (req, res) => {

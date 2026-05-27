@@ -1,90 +1,273 @@
-import React, { useState, useEffect } from 'react';
-import axios from 'axios';
-import config from '../config';
-import { Bell } from 'lucide-react';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { Bell, X, CheckCheck, Trash2, Receipt, Gift, User, Tag, MessageSquare, Users, Zap, Info } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
+import { useNavigate } from 'react-router-dom';
+import {
+    getNotifications, markNotificationRead,
+    markAllNotificationsRead, deleteNotification, clearReadNotifications
+} from '../api/transactions';
+
+// Category → icon + colour mapping
+const CATEGORY_CONFIG = {
+    transaction: { icon: Receipt,       color: '#10b981', bg: 'bg-emerald-500/15' },
+    points:      { icon: Zap,           color: '#f59e0b', bg: 'bg-yellow-500/15'  },
+    profile:     { icon: User,          color: '#6366f1', bg: 'bg-indigo-500/15'  },
+    promotion:   { icon: Tag,           color: '#ec4899', bg: 'bg-pink-500/15'    },
+    reward:      { icon: Gift,          color: '#8b5cf6', bg: 'bg-purple-500/15'  },
+    feedback:    { icon: MessageSquare, color: '#f97316', bg: 'bg-orange-500/15'  },
+    customer:    { icon: Users,         color: '#14b8a6', bg: 'bg-teal-500/15'    },
+    system:      { icon: Info,          color: '#64748b', bg: 'bg-slate-500/15'   },
+};
+
+const TYPE_BORDER = {
+    success: 'border-l-emerald-500',
+    error:   'border-l-red-500',
+    warning: 'border-l-yellow-500',
+    info:    'border-l-blue-500',
+};
+
+const timeAgo = (date) => {
+    const secs = Math.floor((Date.now() - new Date(date)) / 1000);
+    if (secs < 60)   return 'just now';
+    if (secs < 3600) return `${Math.floor(secs / 60)}m ago`;
+    if (secs < 86400) return `${Math.floor(secs / 3600)}h ago`;
+    return new Date(date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+};
 
 const NotificationBell = () => {
-    const { user } = useAuth();
+    const { user, pump } = useAuth();
+    const navigate = useNavigate();
+    const themeColor = pump?.themeColor || '#f97316';
+
     const [notifications, setNotifications] = useState([]);
-    const [isOpen, setIsOpen] = useState(false);
-    const [unreadCount, setUnreadCount] = useState(0);
+    const [unreadCount, setUnreadCount]     = useState(0);
+    const [isOpen, setIsOpen]               = useState(false);
+    const [loading, setLoading]             = useState(false);
+    const panelRef = useRef(null);
 
-    const fetchNotifications = async () => {
-        if (!user) return;
+    const fetchNotifications = useCallback(async () => {
+        if (!user || user.role === 'superadmin') return;
         try {
-            const configHeaders = {
-                headers: { Authorization: `Bearer ${user.token}` },
-            };
-            const { data } = await axios.get(`${config.API_URL}/notifications`, configHeaders);
-            setNotifications(data);
-            setUnreadCount(data.filter(n => !n.isRead).length);
-        } catch (error) {
-            console.error('Error fetching notifications:', error);
-        }
-    };
-
-    useEffect(() => {
-        fetchNotifications();
-        const interval = setInterval(fetchNotifications, 30000); // Poll every 30s
-        return () => clearInterval(interval);
+            const { data } = await getNotifications();
+            setNotifications(data.notifications || []);
+            setUnreadCount(data.unreadCount ?? 0);
+        } catch { /* silent */ }
     }, [user]);
 
-    const markAsRead = async (id) => {
-        try {
-            const configHeaders = {
-                headers: { Authorization: `Bearer ${user.token}` },
-            };
-            await axios.put(`${config.API_URL}/notifications/${id}/read`, {}, configHeaders);
-            setNotifications(prev => prev.map(n => n._id === id ? { ...n, isRead: true } : n));
-            setUnreadCount(prev => Math.max(0, prev - 1));
-        } catch (error) {
-            console.error(error);
+    // Initial load + 15-second real-time polling
+    useEffect(() => {
+        fetchNotifications();
+        const interval = setInterval(fetchNotifications, 15000);
+        return () => clearInterval(interval);
+    }, [fetchNotifications]);
+
+    // Close on outside click
+    useEffect(() => {
+        const handler = (e) => {
+            if (panelRef.current && !panelRef.current.contains(e.target)) setIsOpen(false);
+        };
+        if (isOpen) document.addEventListener('mousedown', handler);
+        return () => document.removeEventListener('mousedown', handler);
+    }, [isOpen]);
+
+    const handleOpen = async () => {
+        setIsOpen(o => !o);
+        if (!isOpen) {
+            setLoading(true);
+            await fetchNotifications();
+            setLoading(false);
         }
     };
 
+    const handleMarkRead = async (notif) => {
+        if (notif.isRead) {
+            // Still navigate if it has a link
+            if (notif.link) { setIsOpen(false); navigate(notif.link); }
+            return;
+        }
+        try {
+            await markNotificationRead(notif._id);
+            setNotifications(prev => prev.map(n => n._id === notif._id ? { ...n, isRead: true } : n));
+            setUnreadCount(prev => Math.max(0, prev - 1));
+            if (notif.link) { setIsOpen(false); navigate(notif.link); }
+        } catch { /* silent */ }
+    };
+
+    const handleDelete = async (e, id) => {
+        e.stopPropagation();
+        try {
+            await deleteNotification(id);
+            const deleted = notifications.find(n => n._id === id);
+            setNotifications(prev => prev.filter(n => n._id !== id));
+            if (deleted && !deleted.isRead) setUnreadCount(prev => Math.max(0, prev - 1));
+        } catch { /* silent */ }
+    };
+
+    const handleMarkAllRead = async () => {
+        try {
+            await markAllNotificationsRead();
+            setNotifications(prev => prev.map(n => ({ ...n, isRead: true })));
+            setUnreadCount(0);
+        } catch { /* silent */ }
+    };
+
+    const handleClearRead = async () => {
+        try {
+            await clearReadNotifications();
+            setNotifications(prev => prev.filter(n => !n.isRead));
+        } catch { /* silent */ }
+    };
+
+    const readCount = notifications.filter(n => n.isRead).length;
+
+    if (!user || user.role === 'superadmin') return null;
+
     return (
-        <div className="relative">
+        <div className="relative" ref={panelRef}>
+            {/* Bell button */}
             <button
-                onClick={() => setIsOpen(!isOpen)}
-                className="relative p-2 rounded-full hover:bg-white/20 transition-colors"
+                onClick={handleOpen}
+                className="relative p-2 rounded-xl hover:bg-slate-800 transition-colors"
+                aria-label="Notifications"
             >
-                <Bell size={24} color="white" />
+                <Bell className={`w-5 h-5 ${unreadCount > 0 ? 'text-white' : 'text-slate-400'}`} />
                 {unreadCount > 0 && (
-                    <span className="absolute top-0 right-0 h-4 w-4 bg-red-500 rounded-full text-[10px] flex items-center justify-center font-bold">
-                        {unreadCount}
-                    </span>
+                    <motion.span
+                        initial={{ scale: 0 }} animate={{ scale: 1 }}
+                        className="absolute -top-0.5 -right-0.5 h-4 w-4 rounded-full text-[10px] flex items-center justify-center font-bold text-white"
+                        style={{ backgroundColor: themeColor }}
+                    >
+                        {unreadCount > 9 ? '9+' : unreadCount}
+                    </motion.span>
                 )}
             </button>
 
             <AnimatePresence>
                 {isOpen && (
                     <motion.div
-                        initial={{ opacity: 0, y: 10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: 10 }}
-                        className="absolute right-0 mt-2 w-80 glass z-50 overflow-hidden"
+                        initial={{ opacity: 0, y: 8, scale: 0.96 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, y: 8, scale: 0.96 }}
+                        transition={{ duration: 0.15 }}
+                        className="absolute right-0 mt-2 w-96 bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl z-50 overflow-hidden flex flex-col"
+                        style={{ maxHeight: '85vh' }}
                     >
-                        <div className="p-3 border-b border-white/20">
-                            <h3 className="font-bold">Notifications</h3>
+                        {/* Header */}
+                        <div className="flex items-center justify-between px-4 py-3 border-b border-slate-800 flex-shrink-0">
+                            <div className="flex items-center gap-2">
+                                <Bell className="w-4 h-4" style={{ color: themeColor }} />
+                                <h3 className="font-semibold text-white text-sm">Notifications</h3>
+                                {unreadCount > 0 && (
+                                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full text-white" style={{ backgroundColor: themeColor }}>
+                                        {unreadCount} new
+                                    </span>
+                                )}
+                            </div>
+                            <div className="flex items-center gap-1">
+                                {unreadCount > 0 && (
+                                    <button onClick={handleMarkAllRead}
+                                        className="flex items-center gap-1 text-xs font-medium px-2 py-1 rounded-lg hover:bg-slate-800 transition-colors"
+                                        style={{ color: themeColor }}
+                                        title="Mark all as read">
+                                        <CheckCheck className="w-3.5 h-3.5" /> All read
+                                    </button>
+                                )}
+                                {readCount > 0 && (
+                                    <button onClick={handleClearRead}
+                                        className="flex items-center gap-1 text-xs font-medium text-slate-500 px-2 py-1 rounded-lg hover:bg-slate-800 transition-colors"
+                                        title="Clear read notifications">
+                                        <Trash2 className="w-3.5 h-3.5" /> Clear
+                                    </button>
+                                )}
+                                <button onClick={() => setIsOpen(false)}
+                                    className="p-1 rounded-lg hover:bg-slate-800 text-slate-500 transition-colors">
+                                    <X className="w-4 h-4" />
+                                </button>
+                            </div>
                         </div>
-                        <div className="max-h-96 overflow-y-auto">
-                            {notifications.length === 0 ? (
-                                <div className="p-4 text-center text-white/60">No notifications</div>
+
+                        {/* List */}
+                        <div className="overflow-y-auto flex-1 py-1">
+                            {loading && notifications.length === 0 ? (
+                                <div className="flex items-center justify-center h-24">
+                                    <div className="w-5 h-5 border-2 border-slate-700 border-t-orange-500 rounded-full animate-spin" />
+                                </div>
+                            ) : notifications.length === 0 ? (
+                                <div className="flex flex-col items-center justify-center py-10 text-slate-600">
+                                    <Bell className="w-10 h-10 mb-3 text-slate-800" />
+                                    <p className="text-sm font-medium text-slate-500">All caught up!</p>
+                                    <p className="text-xs mt-1">No notifications yet</p>
+                                </div>
                             ) : (
-                                notifications.map(notif => (
-                                    <div
-                                        key={notif._id}
-                                        onClick={() => !notif.isRead && markAsRead(notif._id)}
-                                        className={`p-3 border-b border-white/10 hover:bg-white/10 cursor-pointer transition-colors ${!notif.isRead ? 'bg-white/5' : ''}`}
-                                    >
-                                        <p className="text-sm">{notif.message}</p>
-                                        <span className="text-xs text-white/50">{new Date(notif.createdAt).toLocaleTimeString()}</span>
-                                    </div>
-                                ))
+                                <AnimatePresence initial={false}>
+                                    {notifications.map((notif, idx) => {
+                                        const cfg = CATEGORY_CONFIG[notif.category] || CATEGORY_CONFIG.system;
+                                        const IconComp = cfg.icon;
+                                        return (
+                                            <motion.div
+                                                key={notif._id}
+                                                initial={{ opacity: 0, x: -10 }}
+                                                animate={{ opacity: 1, x: 0 }}
+                                                exit={{ opacity: 0, x: 10, height: 0 }}
+                                                transition={{ delay: idx * 0.02 }}
+                                                onClick={() => handleMarkRead(notif)}
+                                                className={`mx-2 my-1 p-3 rounded-xl cursor-pointer group transition-all border-l-2 ${
+                                                    notif.isRead
+                                                        ? 'bg-slate-800/30 border-l-transparent opacity-60 hover:opacity-80'
+                                                        : `bg-slate-800/60 hover:bg-slate-800 ${TYPE_BORDER[notif.type] || 'border-l-blue-500'}`
+                                                }`}
+                                            >
+                                                <div className="flex items-start gap-3">
+                                                    {/* Category icon */}
+                                                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${cfg.bg}`}>
+                                                        <IconComp className="w-4 h-4" style={{ color: cfg.color }} />
+                                                    </div>
+                                                    <div className="flex-1 min-w-0">
+                                                        <div className="flex items-start justify-between gap-2">
+                                                            <p className={`text-xs font-semibold leading-tight ${notif.isRead ? 'text-slate-400' : 'text-white'}`}>
+                                                                {notif.title}
+                                                            </p>
+                                                            <div className="flex items-center gap-1 flex-shrink-0">
+                                                                {!notif.isRead && (
+                                                                    <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: themeColor }} />
+                                                                )}
+                                                                <button
+                                                                    onClick={(e) => handleDelete(e, notif._id)}
+                                                                    className="opacity-0 group-hover:opacity-100 p-0.5 rounded text-slate-600 hover:text-red-400 transition-all"
+                                                                >
+                                                                    <X className="w-3 h-3" />
+                                                                </button>
+                                                            </div>
+                                                        </div>
+                                                        <p className="text-slate-400 text-xs mt-0.5 leading-relaxed line-clamp-2">
+                                                            {notif.message}
+                                                        </p>
+                                                        <div className="flex items-center gap-2 mt-1.5">
+                                                            <span className="text-slate-600 text-[10px]">{timeAgo(notif.createdAt)}</span>
+                                                            {notif.link && (
+                                                                <span className="text-[10px] font-medium" style={{ color: themeColor }}>
+                                                                    Tap to view →
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </motion.div>
+                                        );
+                                    })}
+                                </AnimatePresence>
                             )}
                         </div>
+
+                        {/* Footer */}
+                        {notifications.length > 0 && (
+                            <div className="px-4 py-2 border-t border-slate-800 flex-shrink-0">
+                                <p className="text-center text-slate-600 text-[10px]">
+                                    {notifications.length} notification{notifications.length !== 1 ? 's' : ''} · Refreshes every 15s
+                                </p>
+                            </div>
+                        )}
                     </motion.div>
                 )}
             </AnimatePresence>

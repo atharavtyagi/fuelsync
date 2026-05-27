@@ -1,23 +1,54 @@
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { AuthProvider, useAuth } from './context/AuthContext';
+import { SearchProvider } from './context/SearchContext';
+
+// Public pages
 import Landing from './pages/Landing';
 import Login from './pages/Login';
 import Register from './pages/Register';
+import CustomerRegister from './pages/CustomerRegister';
 import ResetPassword from './pages/ResetPassword';
-import AdminDashboard from './pages/AdminDashboard';
-import CustomerDashboard from './pages/CustomerDashboard';
+
+// Layouts & shared components
+import ProtectedRoute from './components/ProtectedRoute';
+import Layout from './components/Layout';
+import SuperAdminLayout from './components/SuperAdminLayout';
+
+// Owner/Staff pages
+import PumpOwnerDashboard from './pages/PumpOwnerDashboard';
 import Transactions from './pages/Transactions';
 import Rewards from './pages/Rewards';
-import Analytics from './pages/Analytics';
-import Profile from './pages/Profile';
 import Customers from './pages/Customers';
+import Analytics from './pages/Analytics';
 import Promotions from './pages/Promotions';
 import Feedback from './pages/Feedback';
 import Configuration from './pages/Configuration';
-import ProtectedRoute from './components/ProtectedRoute';
-import { AuthProvider } from './context/AuthContext';
-import Layout from './components/Layout';
+import Profile from './pages/Profile';
+import SubscriptionPage from './pages/SubscriptionPage';
 
-import { SearchProvider } from './context/SearchContext';
+// Customer pages
+import CustomerDashboard from './pages/CustomerDashboard';
+
+// Super Admin pages
+import SuperAdminDashboard from './pages/SuperAdminDashboard';
+import SAAllPumps from './pages/SAAllPumps';
+import SAAllUsers from './pages/SAAllUsers';
+import SASubscriptions from './pages/SASubscriptions';
+import SAAnalytics from './pages/SAAnalytics';
+import SANotifications from './pages/SANotifications';
+import SAIssues from './pages/SAIssues';
+import SASettings from './pages/SASettings';
+import SAPlatformFeedback from './pages/SAPlatformFeedback';
+
+// Smart redirect based on role
+const RoleBasedRedirect = () => {
+    const { user } = useAuth();
+    if (!user) return <Navigate to="/login" replace />;
+    if (user.role === 'superadmin') return <Navigate to="/super-admin" replace />;
+    if (user.role === 'owner' || user.role === 'staff') return <Navigate to="/dashboard" replace />;
+    if (user.role === 'customer') return <Navigate to="/customer/dashboard" replace />;
+    return <Navigate to="/login" replace />;
+};
 
 function App() {
     return (
@@ -25,34 +56,66 @@ function App() {
             <AuthProvider>
                 <SearchProvider>
                     <Routes>
+                        {/* ─── PUBLIC ROUTES ─────────────────────────────────── */}
                         <Route path="/" element={<Landing />} />
                         <Route path="/login" element={<Login />} />
                         <Route path="/register" element={<Register />} />
+                        <Route path="/join/:slug" element={<CustomerRegister />} />
                         <Route path="/reset-password/:resetToken" element={<ResetPassword />} />
 
-                        <Route element={<ProtectedRoute><Layout /></ProtectedRoute>}>
-                            {/* Redirect /dashboard to appropriate role dashboard based on auth logic in ProtectedRoute/Component if needed, 
-                                but since we removed the direct index redirection, we rely on sidebar/explicit nav. 
-                                Or we can add a explicit /dashboard route that redirects. */}
-                            <Route path="/dashboard" element={<Navigate to="/customer/dashboard" replace />} />
+                        {/* ─── SMART REDIRECT ─────────────────────────────────── */}
+                        <Route path="/dashboard-redirect" element={
+                            <ProtectedRoute><RoleBasedRedirect /></ProtectedRoute>
+                        } />
 
-                            {/* Admin Routes */}
-                            <Route path="admin/dashboard" element={<ProtectedRoute role="admin"><AdminDashboard /></ProtectedRoute>} />
-                            <Route path="admin/analytics" element={<ProtectedRoute role="admin"><Analytics /></ProtectedRoute>} />
-                            <Route path="admin/customers" element={<ProtectedRoute role="admin"><Customers /></ProtectedRoute>} />
-                            <Route path="admin/promotions" element={<ProtectedRoute role="admin"><Promotions /></ProtectedRoute>} />
-                            <Route path="admin/feedback" element={<ProtectedRoute role="admin"><Feedback /></ProtectedRoute>} />
-                            <Route path="admin/config" element={<ProtectedRoute role="admin"><Configuration /></ProtectedRoute>} />
-
-                            {/* Customer Routes */}
-                            <Route path="customer/dashboard" element={<ProtectedRoute role="customer"><CustomerDashboard /></ProtectedRoute>} />
-
-                            {/* Shared Routes */}
-                            <Route path="transactions" element={<Transactions />} />
-                            <Route path="rewards" element={<Rewards />} />
-                            <Route path="profile" element={<Profile />} />
+                        {/* ─── SUPER ADMIN ROUTES ─────────────────────────────── */}
+                        <Route element={
+                            <ProtectedRoute roles={['superadmin']}>
+                                <SuperAdminLayout />
+                            </ProtectedRoute>
+                        }>
+                            <Route path="/super-admin" element={<SuperAdminDashboard />} />
+                            <Route path="/super-admin/pumps" element={<SAAllPumps />} />
+                            <Route path="/super-admin/users" element={<SAAllUsers />} />
+                            <Route path="/super-admin/subscriptions" element={<SASubscriptions />} />
+                            <Route path="/super-admin/analytics" element={<SAAnalytics />} />
+                            <Route path="/super-admin/notifications" element={<SANotifications />} />
+                            <Route path="/super-admin/issues" element={<SAIssues />} />
+                            <Route path="/super-admin/platform-feedback" element={<SAPlatformFeedback />} />
+                            <Route path="/super-admin/settings" element={<SASettings />} />
                         </Route>
 
+                        {/* ─── OWNER / STAFF ROUTES ───────────────────────────── */}
+                        <Route element={
+                            <ProtectedRoute roles={['owner', 'staff']}>
+                                <Layout />
+                            </ProtectedRoute>
+                        }>
+                            <Route path="/dashboard" element={<PumpOwnerDashboard />} />
+                            <Route path="/analytics" element={<Analytics />} />
+                            <Route path="/transactions" element={<Transactions />} />
+                            <Route path="/customers" element={<Customers />} />
+                            <Route path="/rewards" element={<Rewards />} />
+                            <Route path="/promotions" element={<Promotions />} />
+                            <Route path="/feedback" element={<Feedback />} />
+                            <Route path="/config" element={<Configuration />} />
+                            <Route path="/profile" element={<Profile />} />
+                            <Route path="/subscription" element={<SubscriptionPage />} />
+                        </Route>
+
+                        {/* ─── CUSTOMER ROUTES ────────────────────────────────── */}
+                        <Route element={
+                            <ProtectedRoute roles={['customer']}>
+                                <Layout />
+                            </ProtectedRoute>
+                        }>
+                            <Route path="/customer/dashboard" element={<CustomerDashboard />} />
+                            <Route path="/customer/transactions" element={<Transactions />} />
+                            <Route path="/customer/rewards" element={<Rewards />} />
+                            <Route path="/customer/profile" element={<Profile />} />
+                        </Route>
+
+                        {/* ─── CATCH ALL ──────────────────────────────────────── */}
                         <Route path="*" element={<Navigate to="/" replace />} />
                     </Routes>
                 </SearchProvider>
