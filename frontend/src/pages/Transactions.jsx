@@ -1,403 +1,613 @@
-import { useState, useEffect } from 'react';
-import axios from 'axios';
+import { useState, useEffect, useCallback, useMemo } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
 import { useSearch } from '../context/SearchContext';
-import config from '../config';
 import TransactionTable from '../components/TransactionTable';
-import { Plus, User, Droplet, CreditCard, Gift, Star, CheckCircle, Zap } from 'lucide-react';
+import {
+    getAllTransactions, getUserTransactions, addTransaction as apiAddTransaction,
+    updateTransaction, deleteTransaction as apiDeleteTransaction,
+    getPrices, getCustomers, getAvailableRedemptions, getSettings
+} from '../api/transactions';
+import {
+    Plus, User, Droplet, Gift, Star, CheckCircle, Zap,
+    X, AlertTriangle, Loader2, Search, Filter,
+    Trash2, RefreshCw, ChevronLeft, ChevronRight,
+    IndianRupee, TrendingUp, BarChart3, Fuel
+} from 'lucide-react';
 
-const Transactions = () => {
-    const { user } = useAuth();
-    const { searchQuery } = useSearch();
-    const [transactions, setTransactions] = useState([]);
-    const [view, setView] = useState('list');
-    const [formData, setFormData] = useState({
-        userId: '',
-        fuelType: 'Petrol',
-        liters: '',
-        amount: '',
-        isDoublePoints: false,
-        redeemedPoints: ''
-    });
-    const [customers, setCustomers] = useState([]);
-    const [prices, setPrices] = useState({});
-    const [approvedBalance, setApprovedBalance] = useState(0);
+// All known fuel colours — grows as new types added
+const FUEL_COLORS = {
+    Petrol:            '#f97316',
+    'Premium Petrol':  '#a855f7',
+    Diesel:            '#3b82f6',
+    CNG:               '#10b981',
+    LPG:               '#f59e0b',
+    'EV Charging':     '#3b82f6',
+};
 
-    // Fetch prices and customers on mount
+const inputCls  = 'w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-orange-500 transition-colors placeholder-slate-500';
+const Label = ({ children }) => (
+    <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">{children}</label>
+);
+
+// ── Delete Modal ───────────────────────────────────────────────
+const DeleteModal = ({ onConfirm, onClose }) => (
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+        className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+        onClick={onClose}>
+        <motion.div initial={{ scale: 0.9, y: 20 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.9 }}
+            onClick={e => e.stopPropagation()}
+            className="bg-slate-900 border border-slate-700 rounded-2xl p-6 max-w-sm w-full shadow-2xl">
+            <div className="flex items-center gap-3 mb-3">
+                <div className="w-10 h-10 rounded-xl bg-red-500/10 flex items-center justify-center">
+                    <Trash2 className="w-5 h-5 text-red-400" />
+                </div>
+                <h3 className="text-white font-bold">Delete Transaction?</h3>
+            </div>
+            <p className="text-slate-400 text-sm mb-1">This will permanently remove the transaction.</p>
+            <p className="text-slate-500 text-xs mb-5">⚠️ Points earned from this transaction will be reversed from the customer's balance.</p>
+            <div className="flex gap-3">
+                <button onClick={onClose} className="flex-1 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-sm font-medium border border-slate-700 transition-colors">Cancel</button>
+                <button onClick={onConfirm} className="flex-1 py-2.5 bg-red-500 hover:bg-red-400 text-white rounded-xl text-sm font-semibold transition-colors">Delete & Reverse Points</button>
+            </div>
+        </motion.div>
+    </motion.div>
+);
+
+// ── New / Edit Transaction Form ────────────────────────────────
+const TransactionForm = ({ editingTx, customers, prices, onClose, onSave, themeColor, pumpFuelTypes = ['Petrol', 'Diesel', 'CNG'], loyaltyConfig }) => {
+    const defaultFuel = pumpFuelTypes[0] || 'Petrol';
+    const BLANK = { userId: '', fuelType: defaultFuel, liters: '', amount: '', isDoublePoints: false, redeemedPoints: '' };
+    const [form, setForm]           = useState(editingTx ? {
+        ...editingTx,
+        userId: editingTx.userId?._id || editingTx.userId || '',
+    } : BLANK);
+    const [approvedBalance, setApprBalance] = useState(0);
+    const [saving, setSaving]       = useState(false);
+    const [error, setError]         = useState('');
+
+    const set = (k, v) => setForm(p => ({ ...p, [k]: v }));
+
+    // Auto-calc amount from liters × price
     useEffect(() => {
-        fetchTransactions();
-        if (user.role === 'admin') {
-            fetchCustomers();
-            fetchPrices();
+        if (form.liters && prices[form.fuelType]) {
+            set('amount', (parseFloat(form.liters) * prices[form.fuelType]).toFixed(2));
         }
-    }, [user]);
+    }, [form.liters, form.fuelType]);
 
-    // Auto-calculate amount when liters or fuelType changes
+    // Fetch approved credit balance
     useEffect(() => {
-        if (formData.liters && prices[formData.fuelType]) {
-            const price = prices[formData.fuelType];
-            const calculatedAmount = (parseFloat(formData.liters) * price).toFixed(2);
-            setFormData(prev => ({ ...prev, amount: calculatedAmount }));
-        }
-    }, [formData.liters, formData.fuelType, prices]);
+        if (!form.userId || editingTx) { setApprBalance(0); return; }
+        getAvailableRedemptions(form.userId)
+            .then(({ data }) => setApprBalance(data.available || 0))
+            .catch(() => setApprBalance(0));
+    }, [form.userId]);
 
-    // Fetch available approved balance when user is selected
-    useEffect(() => {
-        if (formData.userId) {
-            const fetchBalance = async () => {
-                try {
-                    const configHeaders = { headers: { Authorization: `Bearer ${user.token}` } };
-                    // alert(`Fetching balance for ${formData.userId}`); // Debug
-                    console.log("Fetching balance...");
-                    const { data } = await axios.get(`${config.API_URL}/rewards/available/${formData.userId}`, configHeaders);
+    const selectedCustomer = customers.find(c => c._id === form.userId);
+    const discountAmt = form.redeemedPoints ? parseInt(form.redeemedPoints) || 0 : 0;
+    const baseAmt     = parseFloat(form.amount) || 0;
+    const finalAmt    = Math.max(0, baseAmt - discountAmt).toFixed(2);
 
-                    console.log("Balance Data:", data);
-                    // alert(`API returned: ${JSON.stringify(data)}`); // Debug
+    // ── Loyalty-aware points calculation ──────────────────────
+    const loyaltyOn      = loyaltyConfig?.enabled !== false;
+    const eligibleFuels  = loyaltyConfig?.eligibleFuelTypes || [];   // empty = all eligible
+    const fuelEligible   = loyaltyOn && (eligibleFuels.length === 0 || eligibleFuels.includes(form.fuelType));
+    const ppu            = loyaltyConfig?.pointsPerUnit || 100;
+    let   pointsEarned   = (baseAmt && fuelEligible) ? Math.floor(baseAmt / ppu) : 0;
+    if (fuelEligible && form.isDoublePoints) pointsEarned *= 2;
 
-                    setApprovedBalance(data.available || 0);
-                } catch (error) {
-                    console.error("Error fetching available balance", error);
-                    alert(`Error fetching balance: ${error.message}`);
-                    setApprovedBalance(0);
-                }
-            };
-            fetchBalance();
-        } else {
-            setApprovedBalance(0);
-        }
-    }, [formData.userId, user.token]);
-
-    const fetchTransactions = async () => {
-        try {
-            const configHeaders = { headers: { Authorization: `Bearer ${user.token}` } };
-            const url = user.role === 'admin'
-                ? `${config.API_URL}/transactions`
-                : `${config.API_URL}/transactions/user/${user._id}`;
-            const { data } = await axios.get(url, configHeaders);
-            setTransactions(data);
-        } catch (error) {
-            console.error("Error fetching transactions", error);
-        }
-    };
-
-    const fetchCustomers = async () => {
-        try {
-            const configHeaders = { headers: { Authorization: `Bearer ${user.token}` } };
-            const { data } = await axios.get(`${config.API_URL}/admin/customers`, configHeaders);
-            setCustomers(data);
-        } catch (error) {
-            console.error("Error fetching customers", error);
-        }
-    };
-
-    const fetchPrices = async () => {
-        try {
-            const { data } = await axios.get(`${config.API_URL}/prices`);
-            const priceMap = {};
-            data.forEach(p => priceMap[p.fuelType] = p.price);
-            setPrices(priceMap);
-        } catch (error) {
-            console.error("Error fetching prices", error);
-        }
-    };
-
-    const handleAddTransaction = async (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault();
+        setError('');
+        if (!form.userId) { setError('Please select a customer'); return; }
+        if (!form.liters || parseFloat(form.liters) <= 0) { setError('Enter valid quantity'); return; }
+        if (!form.amount || parseFloat(form.amount) <= 0) { setError('Amount must be greater than 0'); return; }
+        setSaving(true);
         try {
-            const configHeaders = { headers: { Authorization: `Bearer ${user.token}` } };
-
-            // Calculate final payable amount (after redemption)
-            // Note: Currently backend handles redemption deduction from points, 
-            // but for record keeping, 'amount' is usually the paid amount.
-            // If redemption is a discount, we might want to store original amount vs paid amount.
-            // For this implementation, we send the calculated amount as the transaction value.
-
-            let finalPayload = { ...formData };
-            if (formData.redeemedPoints) {
-                // Assuming 1 Point = ₹1 Rupee discount
-                const discount = parseInt(formData.redeemedPoints);
-                // Ensure amount doesn't go negative
-                const originalAmount = parseFloat(formData.amount);
-                const finalAmount = Math.max(0, originalAmount - discount);
-                finalPayload.amount = finalAmount; // Update amount to be the paid amount
-            }
-
-            if (formData._id) {
-                await axios.put(`${config.API_URL}/transactions/${formData._id}`, finalPayload, configHeaders);
-            } else {
-                await axios.post(`${config.API_URL}/transactions`, finalPayload, configHeaders);
-            }
-
-            setView('list');
-            setFormData({
-                userId: '',
-                fuelType: 'Petrol',
-                liters: '',
-                amount: '',
-                isDoublePoints: false,
-                redeemedPoints: ''
-            });
-            fetchTransactions();
-        } catch (error) {
-            console.error("Error saving transaction", error);
-            alert(error.response?.data?.message || "Failed to save transaction");
-        }
+            const payload = {
+                ...form,
+                amount: parseFloat(finalAmt),
+                liters: parseFloat(form.liters),
+                redeemedPoints: discountAmt,
+            };
+            await onSave(payload);
+            onClose();
+        } catch (err) {
+            setError(err.response?.data?.message || err.message || 'Failed to save transaction');
+        } finally { setSaving(false); }
     };
-
-    // Filter transactions
-    const filteredTransactions = transactions.filter(transaction => {
-        const lowerQuery = searchQuery.toLowerCase();
-        return (
-            (transaction.userId?.name && transaction.userId.name.toLowerCase().includes(lowerQuery)) ||
-            (transaction.userId?.email && transaction.userId.email.toLowerCase().includes(lowerQuery)) ||
-            (transaction.fuelType && transaction.fuelType.toLowerCase().includes(lowerQuery)) ||
-            (transaction.amount && transaction.amount.toString().includes(lowerQuery))
-        );
-    });
-
-    // Dynamic calculations
-    const selectedCustomer = customers.find(c => c._id === formData.userId);
-    let calculatedPoints = formData.amount ? Math.floor(parseFloat(formData.amount) / 100) : 0;
-    if (formData.isDoublePoints) calculatedPoints *= 2;
-
-    const discountValue = formData.redeemedPoints ? parseInt(formData.redeemedPoints) : 0;
-    const finalPayable = formData.amount ? (parseFloat(formData.amount) - discountValue).toFixed(2) : '0.00';
 
     return (
-        <div className="space-y-8 animate-fade-in">
-            <div className="flex justify-between items-center">
-                <div>
-                    <h2 className="text-3xl font-extrabold text-gray-900 tracking-tight">Transactions</h2>
-                    <p className="text-gray-500 mt-1">Manage sales, rewards, and customer activity.</p>
-                </div>
-                {user.role === 'admin' && (
-                    <button
-                        onClick={() => setView(view === 'list' ? 'add' : 'list')}
-                        className="btn-primary flex items-center gap-2 px-6 py-3 text-sm"
-                    >
-                        {view === 'list' ? <><Plus size={18} /> New Transaction</> : 'View History'}
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+            onClick={onClose}>
+            <motion.div initial={{ scale: 0.95, y: 20 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.95, opacity: 0 }}
+                onClick={e => e.stopPropagation()}
+                className="bg-slate-900 border border-slate-800 rounded-3xl w-full max-w-2xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
+
+                {/* Header */}
+                <div className="flex items-center justify-between px-6 py-4 border-b border-slate-800 flex-shrink-0">
+                    <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 rounded-xl flex items-center justify-center" style={{ backgroundColor: themeColor + '20' }}>
+                            <Fuel className="w-4 h-4" style={{ color: themeColor }} />
+                        </div>
+                        <h3 className="text-white font-bold">{editingTx ? 'Edit Transaction' : 'New Transaction'}</h3>
+                    </div>
+                    <button onClick={onClose} className="p-1.5 text-slate-500 hover:text-white hover:bg-slate-800 rounded-lg transition-colors">
+                        <X className="w-4 h-4" />
                     </button>
+                </div>
+
+                <form onSubmit={handleSubmit} className="overflow-y-auto flex-1">
+                    <div className="px-6 py-5 space-y-6">
+
+                        {/* Error */}
+                        <AnimatePresence>
+                            {error && (
+                                <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
+                                    className="flex items-center gap-2 p-3 bg-red-500/10 border border-red-500/20 rounded-xl">
+                                    <AlertTriangle className="w-4 h-4 text-red-400 flex-shrink-0" />
+                                    <p className="text-red-400 text-sm">{error}</p>
+                                </motion.div>
+                            )}
+                        </AnimatePresence>
+
+                        {/* ── Section 1: Customer ── */}
+                        <div>
+                            <div className="flex items-center gap-2 mb-3">
+                                <User className="w-4 h-4" style={{ color: themeColor }} />
+                                <h4 className="text-white font-semibold text-sm">Customer</h4>
+                            </div>
+                            <select required className={inputCls} value={form.userId}
+                                onChange={e => set('userId', e.target.value)}
+                                disabled={!!editingTx}>
+                                <option value="">Select a customer…</option>
+                                {customers.map(c => (
+                                    <option key={c._id} value={c._id}>{c.name} — {c.points} pts</option>
+                                ))}
+                            </select>
+                            {selectedCustomer && (
+                                <motion.div initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }}
+                                    className="flex items-center gap-3 mt-2.5 p-3 bg-slate-800/60 rounded-xl">
+                                    <div className="w-8 h-8 rounded-xl flex items-center justify-center text-white text-xs font-bold"
+                                        style={{ backgroundColor: themeColor + '30', color: themeColor }}>
+                                        {selectedCustomer.name[0].toUpperCase()}
+                                    </div>
+                                    <div>
+                                        <p className="text-white text-sm font-medium">{selectedCustomer.email}</p>
+                                        <p className="text-slate-400 text-xs">{selectedCustomer.points.toLocaleString('en-IN')} loyalty points available</p>
+                                    </div>
+                                    {approvedBalance > 0 && (
+                                        <div className="ml-auto text-right">
+                                            <p className="text-emerald-400 text-xs font-bold">₹{approvedBalance}</p>
+                                            <p className="text-slate-600 text-[10px]">credit balance</p>
+                                        </div>
+                                    )}
+                                </motion.div>
+                            )}
+                        </div>
+
+                        {/* ── Section 2: Fuel & Quantity ── */}
+                        <div>
+                            <div className="flex items-center gap-2 mb-3">
+                                <Droplet className="w-4 h-4" style={{ color: themeColor }} />
+                                <h4 className="text-white font-semibold text-sm">Fuel & Quantity</h4>
+                            </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                {/* Fuel type selector */}
+                                <div>
+                                    <Label>Fuel Type</Label>
+                                    <div className={`grid gap-2 ${
+                                        pumpFuelTypes.length <= 2 ? 'grid-cols-2' :
+                                        pumpFuelTypes.length === 3 ? 'grid-cols-3' :
+                                        pumpFuelTypes.length === 4 ? 'grid-cols-4' : 'grid-cols-5'
+                                    }`}>
+                                        {pumpFuelTypes.map(type => (
+                                            <button key={type} type="button"
+                                                onClick={() => set('fuelType', type)}
+                                                className={`relative py-3 rounded-xl border text-sm font-bold transition-all ${form.fuelType === type ? 'text-white border-transparent' : 'border-slate-700 bg-slate-800 text-slate-400 hover:text-white'}`}
+                                                style={form.fuelType === type ? { backgroundColor: FUEL_COLORS[type] || themeColor, borderColor: FUEL_COLORS[type] || themeColor } : {}}>
+                                                {type}
+                                                {prices[type] && (
+                                                    <span className="absolute -top-2 -right-2 text-[10px] px-1.5 py-0.5 rounded-full bg-slate-900 border border-slate-700 text-slate-300">
+                                                        ₹{prices[type]}
+                                                    </span>
+                                                )}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+                                {/* Liters */}
+                                <div>
+                                    <Label>Quantity</Label>
+                                    <div className="relative">
+                                        <input type="number" step="0.01" min="0.01" required
+                                            className={`${inputCls} pr-16`}
+                                            value={form.liters}
+                                            onChange={e => set('liters', e.target.value)}
+                                            placeholder="0.00" />
+                                        <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs font-medium">L / Kg</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* ── Section 3: Amount override ── */}
+                        <div>
+                            <Label>Amount (₹) — auto-calculated, override if needed</Label>
+                            <div className="relative">
+                                <IndianRupee className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+                                <input type="number" step="0.01" min="0.01" required
+                                    className={`${inputCls} pl-9`}
+                                    value={form.amount}
+                                    onChange={e => set('amount', e.target.value)}
+                                    placeholder="0.00" />
+                            </div>
+                        </div>
+
+                        {/* ── Section 4: Rewards ── */}
+                        <div>
+                            <div className="flex items-center gap-2 mb-3">
+                                <Gift className="w-4 h-4" style={{ color: themeColor }} />
+                                <h4 className="text-white font-semibold text-sm">Rewards & Discounts</h4>
+                            </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                {/* Double points toggle */}
+                                <button type="button"
+                                    onClick={() => set('isDoublePoints', !form.isDoublePoints)}
+                                    className={`flex items-center gap-3 p-4 rounded-xl border transition-all text-left ${form.isDoublePoints ? 'border-purple-500/40 bg-purple-500/10' : 'border-slate-700 bg-slate-800 hover:border-slate-600'}`}>
+                                    <div className={`w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 ${form.isDoublePoints ? 'bg-purple-500/20' : 'bg-slate-700'}`}>
+                                        <Zap className={`w-4 h-4 ${form.isDoublePoints ? 'text-purple-400' : 'text-slate-500'}`} />
+                                    </div>
+                                    <div>
+                                        <p className={`text-sm font-bold ${form.isDoublePoints ? 'text-purple-300' : 'text-slate-300'}`}>Double Points</p>
+                                        <p className="text-xs text-slate-500">Apply 2× multiplier</p>
+                                    </div>
+                                    <div className={`ml-auto w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition-all ${form.isDoublePoints ? 'border-purple-500 bg-purple-500' : 'border-slate-600'}`}>
+                                        {form.isDoublePoints && <CheckCircle className="w-3 h-3 text-white" />}
+                                    </div>
+                                </button>
+
+                                {/* Redeem credit */}
+                                <div>
+                                    <div className="flex items-center justify-between mb-1.5">
+                                        <Label>Redeem Credit</Label>
+                                        <span className="text-xs text-emerald-400 font-semibold">Avail: ₹{approvedBalance}</span>
+                                    </div>
+                                    <div className="relative">
+                                        <IndianRupee className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+                                        <input type="number" min="0" max={approvedBalance}
+                                            className={`${inputCls} pl-9`}
+                                            value={form.redeemedPoints}
+                                            onChange={e => {
+                                                const val = parseInt(e.target.value) || '';
+                                                if (val > approvedBalance) return;
+                                                set('redeemedPoints', val);
+                                            }}
+                                            disabled={!form.userId || editingTx || approvedBalance <= 0}
+                                            placeholder={approvedBalance > 0 ? `Max ₹${approvedBalance}` : 'No credit available'} />
+                                    </div>
+                                    <p className="text-slate-600 text-xs mt-1">Only approved redemption credit can be used</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* ── Live summary bar ── */}
+                    <div className="mx-6 mb-5 rounded-2xl overflow-hidden" style={{ background: `linear-gradient(135deg, #1e293b 0%, #0f172a 100%)`, border: `1px solid ${themeColor}30` }}>
+                        <div className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div className="flex gap-6">
+                                <div>
+                                    <p className="text-slate-500 text-xs mb-0.5">Base Amount</p>
+                                    <p className="text-white font-bold">₹{Number(form.amount || 0).toLocaleString('en-IN')}</p>
+                                </div>
+                                {discountAmt > 0 && (
+                                    <div>
+                                        <p className="text-slate-500 text-xs mb-0.5">Discount</p>
+                                        <p className="text-orange-400 font-bold">−₹{discountAmt.toLocaleString('en-IN')}</p>
+                                    </div>
+                                )}
+                                <div>
+                                    <p className="text-slate-500 text-xs mb-0.5">Points to Earn</p>
+                                    {fuelEligible ? (
+                                        <div className="flex items-center gap-1">
+                                            <Star className="w-3.5 h-3.5 text-yellow-400" />
+                                            <span className="text-emerald-400 font-bold">+{pointsEarned}</span>
+                                            {form.isDoublePoints && <span className="text-[10px] bg-purple-500/20 text-purple-400 border border-purple-500/30 px-1.5 rounded font-bold">2×</span>}
+                                        </div>
+                                    ) : (
+                                        <div className="flex items-center gap-1.5">
+                                            <span className="text-slate-500 font-bold text-sm">+0</span>
+                                            <span className="text-[10px] bg-red-500/15 text-red-400 border border-red-500/25 px-1.5 py-0.5 rounded font-medium">
+                                                {!loyaltyOn ? 'Program off' : 'No pts for ' + form.fuelType}
+                                            </span>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                            <div className="text-right">
+                                <p className="text-slate-400 text-xs mb-0.5">Total Payable</p>
+                                <p className="text-3xl font-extrabold text-white">₹{Number(finalAmt).toLocaleString('en-IN')}</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Footer */}
+                    <div className="px-6 pb-5 flex gap-3 flex-shrink-0">
+                        <button type="button" onClick={onClose}
+                            className="flex-1 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-sm font-medium border border-slate-700 transition-colors">
+                            Cancel
+                        </button>
+                        <button type="submit" disabled={saving}
+                            className="flex-1 py-2.5 rounded-xl text-white text-sm font-semibold transition-all disabled:opacity-50 flex items-center justify-center gap-2 hover:opacity-90"
+                            style={{ backgroundColor: themeColor }}>
+                            {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle className="w-4 h-4" />}
+                            {editingTx ? 'Save Changes' : 'Complete Transaction'}
+                        </button>
+                    </div>
+                </form>
+            </motion.div>
+        </motion.div>
+    );
+};
+
+// ── Main Page ──────────────────────────────────────────────────
+const Transactions = () => {
+    const { user, pump } = useAuth();
+    const { searchQuery } = useSearch();
+    const themeColor = pump?.themeColor || '#f97316';
+    const isAdmin    = user?.role === 'owner' || user?.role === 'staff';
+    // Only show fuel types that this pump actually offers
+    const pumpFuelTypes = pump?.fuelTypes?.length > 0 ? pump.fuelTypes : ['Petrol', 'Diesel', 'CNG'];
+
+    const [transactions, setTransactions] = useState([]);
+    const [total, setTotal]               = useState(0);
+    const [page, setPage]                 = useState(1);
+    const [loading, setLoading]           = useState(true);
+    const [customers, setCustomers]       = useState([]);
+    const [prices, setPrices]             = useState({});
+    const [loyaltyConfig, setLoyaltyConfig] = useState(null); // fetched from settings
+
+    const [modalOpen, setModalOpen]       = useState(false);
+    const [editingTx, setEditingTx]       = useState(null);
+    const [deleteTarget, setDeleteTarget] = useState(null);
+
+    const [search, setSearch]             = useState('');
+    const [filterFuel, setFilterFuel]     = useState('all');
+    const [success, setSuccess]           = useState('');
+
+    const LIMIT = 15;
+
+    // ── Fetches ───────────────────────────────────────────────
+    const fetchTransactions = useCallback(async () => {
+        setLoading(true);
+        try {
+            if (isAdmin) {
+                const { data } = await getAllTransactions({ page, limit: LIMIT });
+                setTransactions(data.transactions || data);
+                setTotal(data.total || 0);
+            } else {
+                const { data } = await getUserTransactions(user._id);
+                setTransactions(Array.isArray(data) ? data : []);
+                setTotal(Array.isArray(data) ? data.length : 0);
+            }
+        } catch { /**/ }
+        finally { setLoading(false); }
+    }, [page, isAdmin, user._id]);
+
+    useEffect(() => { fetchTransactions(); }, [fetchTransactions]);
+
+    useEffect(() => {
+        if (!isAdmin) return;
+        getCustomers({ limit: 200 }).then(({ data }) => setCustomers(data.customers || data)).catch(() => {});
+        getPrices().then(({ data }) => {
+            const m = {};
+            data.forEach(p => { m[p.fuelType] = p.price; });
+            setPrices(m);
+        }).catch(() => {});
+        // Fetch loyalty config so TransactionForm shows correct points preview
+        getSettings().then(({ data }) => {
+            setLoyaltyConfig(data.loyalty || { enabled: true, eligibleFuelTypes: [], pointsPerUnit: 100 });
+        }).catch(() => {});
+    }, [isAdmin]);
+
+    const flash = (msg) => { setSuccess(msg); setTimeout(() => setSuccess(''), 3500); };
+
+    // ── Save ──────────────────────────────────────────────────
+    const handleSave = async (payload) => {
+        if (editingTx) {
+            await updateTransaction(editingTx._id, payload);
+            flash('Transaction updated');
+        } else {
+            await apiAddTransaction(payload);
+            flash('Transaction recorded!');
+        }
+        setPage(1);
+        fetchTransactions();
+    };
+
+    // ── Delete ────────────────────────────────────────────────
+    const handleDelete = async () => {
+        if (!deleteTarget) return;
+        try {
+            await apiDeleteTransaction(deleteTarget);
+            setTransactions(prev => prev.filter(t => t._id !== deleteTarget));
+            setTotal(t => t - 1);
+            flash('Transaction deleted · points reversed');
+        } catch { /**/ }
+        finally { setDeleteTarget(null); }
+    };
+
+    // ── Quick stats from current page ─────────────────────────
+    const pageStats = useMemo(() => ({
+        revenue: transactions.reduce((s, t) => s + (t.amount || 0), 0),
+        liters:  transactions.reduce((s, t) => s + (t.liters  || 0), 0),
+        points:  transactions.reduce((s, t) => s + (t.pointsEarned || 0), 0),
+    }), [transactions]);
+
+    // ── Client-side filter ────────────────────────────────────
+    const filtered = useMemo(() => {
+        const q = (search || searchQuery).toLowerCase();
+        return transactions.filter(t => {
+            const matchSearch = !q ||
+                t.userId?.name?.toLowerCase().includes(q) ||
+                t.userId?.email?.toLowerCase().includes(q) ||
+                t.fuelType?.toLowerCase().includes(q) ||
+                String(t.amount).includes(q);
+            const matchFuel = filterFuel === 'all' || t.fuelType === filterFuel;
+            return matchSearch && matchFuel;
+        });
+    }, [transactions, search, searchQuery, filterFuel]);
+
+    const totalPages = Math.ceil(total / LIMIT);
+
+    return (
+        <div className="space-y-6">
+            {/* Header */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h1 className="text-2xl font-bold text-white flex items-center gap-2">
+                        <BarChart3 className="w-6 h-6 text-orange-400" /> Transactions
+                    </h1>
+                    <p className="text-slate-400 text-sm mt-1">
+                        {total.toLocaleString('en-IN')} total records
+                    </p>
+                </div>
+                <div className="flex gap-2">
+                    <button onClick={fetchTransactions}
+                        className="flex items-center gap-2 px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-sm border border-slate-700 transition-colors">
+                        <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+                    </button>
+                    {isAdmin && (
+                        <button onClick={() => { setEditingTx(null); setModalOpen(true); }}
+                            className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-white text-sm font-semibold transition-all hover:opacity-90 shadow-lg"
+                            style={{ backgroundColor: themeColor, boxShadow: `0 4px 15px ${themeColor}35` }}>
+                            <Plus className="w-4 h-4" /> New Transaction
+                        </button>
+                    )}
+                </div>
+            </div>
+
+            {/* Flash */}
+            <AnimatePresence>
+                {success && (
+                    <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
+                        className="flex items-center gap-3 p-4 bg-emerald-500/10 border border-emerald-500/20 rounded-2xl">
+                        <CheckCircle className="w-5 h-5 text-emerald-400 flex-shrink-0" />
+                        <p className="text-emerald-400 text-sm font-medium">{success}</p>
+                    </motion.div>
+                )}
+            </AnimatePresence>
+
+            {/* Stats row (shown for admin) */}
+            {isAdmin && (
+                <div className="grid grid-cols-3 gap-4">
+                    {[
+                        { label: 'Revenue (page)', value: `₹${pageStats.revenue.toLocaleString('en-IN')}`, icon: IndianRupee, color: themeColor },
+                        { label: 'Fuel Dispensed',  value: `${pageStats.liters.toFixed(1)} L`,              icon: Droplet,      color: '#3b82f6' },
+                        { label: 'Points Awarded',  value: `+${pageStats.points.toLocaleString('en-IN')}`,  icon: Star,         color: '#f59e0b' },
+                    ].map(s => (
+                        <div key={s.label} className="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+                            <div className="flex items-center gap-2 mb-1.5">
+                                <s.icon className="w-4 h-4" style={{ color: s.color }} />
+                                <p className="text-slate-400 text-xs font-medium">{s.label}</p>
+                            </div>
+                            <p className="text-white font-extrabold text-lg">{s.value}</p>
+                        </div>
+                    ))}
+                </div>
+            )}
+
+            {/* Filters */}
+            <div className="flex flex-wrap gap-3 items-center">
+                {/* Local search */}
+                <div className="relative flex-1 min-w-[200px]">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+                    <input value={search} onChange={e => setSearch(e.target.value)}
+                        placeholder="Search customer, fuel type, amount…"
+                        className="w-full bg-slate-900 border border-slate-800 text-white rounded-xl pl-9 pr-4 py-2.5 text-sm focus:outline-none focus:border-orange-500 transition-colors placeholder-slate-600"
+                    />
+                    {search && <button onClick={() => setSearch('')} className="absolute right-3 top-1/2 -translate-y-1/2"><X className="w-4 h-4 text-slate-500 hover:text-white" /></button>}
+                </div>
+
+                {/* Fuel type filter */}
+                <div className="flex gap-1.5">
+                    {['all', ...pumpFuelTypes].map(f => (
+                        <button key={f} onClick={() => setFilterFuel(f)}
+                            className={`px-3 py-2 rounded-xl text-xs font-medium transition-all border capitalize ${filterFuel === f ? 'text-white border-transparent' : 'text-slate-400 border-slate-800 bg-slate-900 hover:border-slate-700 hover:text-white'}`}
+                            style={filterFuel === f ? { backgroundColor: f === 'all' ? themeColor : FUEL_COLORS[f] || themeColor } : {}}>
+                            {f === 'all' ? 'All Fuels' : f}
+                        </button>
+                    ))}
+                </div>
+            </div>
+
+            {/* Table */}
+            <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+                {loading ? (
+                    <div className="flex items-center justify-center h-48">
+                        <Loader2 className="w-8 h-8 animate-spin" style={{ color: themeColor }} />
+                    </div>
+                ) : (
+                    <>
+                        <TransactionTable
+                            transactions={filtered}
+                            showUser={isAdmin}
+                            themeColor={themeColor}
+                            onEdit={(t) => { setEditingTx(t); setModalOpen(true); }}
+                            onDelete={(id) => setDeleteTarget(id)}
+                        />
+
+                        {/* Pagination */}
+                        {isAdmin && totalPages > 1 && (
+                            <div className="flex items-center justify-between px-5 py-4 border-t border-slate-800">
+                                <p className="text-slate-500 text-sm">
+                                    Page {page} of {totalPages} · {total.toLocaleString('en-IN')} records
+                                </p>
+                                <div className="flex gap-2">
+                                    <button onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}
+                                        className="flex items-center gap-1 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-sm border border-slate-700 disabled:opacity-40 transition-colors">
+                                        <ChevronLeft className="w-4 h-4" /> Prev
+                                    </button>
+                                    {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                                        const p = Math.max(1, Math.min(page - 2, totalPages - 4)) + i;
+                                        return (
+                                            <button key={p} onClick={() => setPage(p)}
+                                                className={`w-8 h-8 rounded-xl text-sm font-medium transition-all ${page === p ? 'text-white' : 'text-slate-400 hover:text-white hover:bg-slate-700'}`}
+                                                style={page === p ? { backgroundColor: themeColor } : {}}>
+                                                {p}
+                                            </button>
+                                        );
+                                    })}
+                                    <button onClick={() => setPage(p => Math.min(totalPages, p + 1))} disabled={page === totalPages}
+                                        className="flex items-center gap-1 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-sm border border-slate-700 disabled:opacity-40 transition-colors">
+                                        Next <ChevronRight className="w-4 h-4" />
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+                    </>
                 )}
             </div>
 
-            {view === 'add' && user.role === 'admin' ? (
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-                    {/* Main Form */}
-                    <div className="lg:col-span-8">
-                        <div className="card border-0 shadow-lg ring-1 ring-black/5">
-                            <form onSubmit={handleAddTransaction} className="space-y-8 p-2">
-                                {/* Customer Section */}
-                                <section>
-                                    <h3 className="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
-                                        <User className="text-blue-600" size={20} /> Customer Details
-                                    </h3>
-                                    <div className="relative">
-                                        <select
-                                            required
-                                            className="input-field pl-4 h-14 text-lg bg-gray-50 border-gray-200 focus:bg-white transition-colors"
-                                            value={formData.userId}
-                                            onChange={(e) => setFormData({ ...formData, userId: e.target.value })}
-                                        >
-                                            <option value="">Select a customer...</option>
-                                            {customers.map(c => (
-                                                <option key={c._id} value={c._id}>{c.name} — Points: {c.points}</option>
-                                            ))}
-                                        </select>
-                                    </div>
-                                    {selectedCustomer && (
-                                        <div className="mt-2 flex gap-4 text-sm text-gray-600 px-1">
-                                            <span><span className="font-semibold text-gray-900">Email:</span> {selectedCustomer.email}</span>
-                                            <span><span className="font-semibold text-green-600">Balance:</span> {selectedCustomer.points} Pts</span>
-                                        </div>
-                                    )}
-                                </section>
-
-                                <hr className="border-gray-100" />
-
-                                {/* Fuel Section */}
-                                <section>
-                                    <h3 className="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
-                                        <Droplet className="text-blue-600" size={20} /> Fuel & Quantity
-                                    </h3>
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                        <div>
-                                            <label className="block text-xs font-semibold uppercase text-gray-400 mb-2">Fuel Type</label>
-                                            <div className="grid grid-cols-3 gap-3">
-                                                {['Petrol', 'Diesel', 'CNG'].map((type) => (
-                                                    <button
-                                                        key={type}
-                                                        type="button"
-                                                        onClick={() => setFormData({ ...formData, fuelType: type })}
-                                                        className={`relative py-3 rounded-xl border text-sm font-bold transition-all ${formData.fuelType === type
-                                                            ? 'border-blue-500 bg-blue-600 text-white shadow-md shadow-blue-200'
-                                                            : 'border-gray-200 bg-white hover:border-blue-300 text-gray-600'
-                                                            }`}
-                                                    >
-                                                        {type}
-                                                        {prices[type] && (
-                                                            <span className={`absolute -top-2 -right-2 text-[10px] px-2 py-0.5 rounded-full ${formData.fuelType === type ? 'bg-white text-blue-600' : 'bg-gray-100 text-gray-500'}`}>
-                                                                ₹{prices[type]}
-                                                            </span>
-                                                        )}
-                                                    </button>
-                                                ))}
-                                            </div>
-                                        </div>
-                                        <div>
-                                            <label className="block text-xs font-semibold uppercase text-gray-400 mb-2">Quantity</label>
-                                            <div className="relative">
-                                                <input
-                                                    type="number" step="0.01" required
-                                                    className="input-field h-12 text-lg font-medium"
-                                                    value={formData.liters}
-                                                    onChange={(e) => setFormData({ ...formData, liters: e.target.value })}
-                                                    placeholder="0.00"
-                                                />
-                                                <span className="absolute right-4 top-3 text-gray-400 font-medium">Liters/Kg</span>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </section>
-
-                                <hr className="border-gray-100" />
-
-                                {/* Payment & Rewards Section */}
-                                <section>
-                                    <h3 className="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
-                                        <Gift className="text-purple-600" size={20} /> Rewards & Payment
-                                    </h3>
-
-                                    <div className="flex flex-col md:flex-row gap-6 mb-6">
-                                        {/* Double Points Toggle */}
-                                        <div
-                                            onClick={() => setFormData(prev => ({ ...prev, isDoublePoints: !prev.isDoublePoints }))}
-                                            className={`flex-1 cursor-pointer border rounded-xl p-4 flex items-center gap-4 transition-all ${formData.isDoublePoints ? 'border-purple-500 bg-purple-50' : 'border-gray-200 hover:border-purple-200'}`}
-                                        >
-                                            <div className={`w-10 h-10 rounded-full flex items-center justify-center ${formData.isDoublePoints ? 'bg-purple-500 text-white' : 'bg-gray-100 text-gray-400'}`}>
-                                                <Zap size={20} fill={formData.isDoublePoints ? "currentColor" : "none"} />
-                                            </div>
-                                            <div>
-                                                <p className={`font-bold ${formData.isDoublePoints ? 'text-purple-700' : 'text-gray-700'}`}>Double Points</p>
-                                                <p className="text-xs text-gray-500">Apply 2x multiplier</p>
-                                            </div>
-                                            <div className={`ml-auto w-6 h-6 rounded-full border-2 flex items-center justify-center ${formData.isDoublePoints ? 'border-purple-500 bg-purple-500' : 'border-gray-300'}`}>
-                                                {formData.isDoublePoints && <CheckCircle size={14} className="text-white" />}
-                                            </div>
-                                        </div>
-
-                                        {/* Redeem Input */}
-                                        <div className="flex-1">
-                                            <div className="flex justify-between items-center mb-2">
-                                                <label className="block text-xs font-semibold uppercase text-gray-400">Redeem Credit</label>
-                                                <span className="text-xs font-bold text-green-600 bg-green-50 px-2 py-0.5 rounded-full">
-                                                    Available: ₹{approvedBalance}
-                                                </span>
-                                            </div>
-                                            <div className="relative">
-                                                <input
-                                                    type="number"
-                                                    max={approvedBalance}
-                                                    className="input-field h-14"
-                                                    value={formData.redeemedPoints}
-                                                    onChange={(e) => {
-                                                        const val = parseInt(e.target.value) || '';
-                                                        if (val > approvedBalance) return;
-                                                        setFormData({ ...formData, redeemedPoints: val });
-                                                    }}
-                                                    placeholder="Amount to redeem"
-                                                    disabled={!selectedCustomer || approvedBalance <= 0}
-                                                />
-                                                <div className="absolute right-4 top-4 text-xs font-bold text-gray-400">
-                                                    Max: ₹{approvedBalance}
-                                                </div>
-                                            </div>
-                                            <p className="text-[10px] text-gray-400 mt-1">
-                                                Only approved redemption requests can be used.
-                                            </p>
-                                        </div>
-                                    </div>
-
-                                    {/* Final Amount Display */}
-                                    <div className="bg-gray-900 rounded-2xl p-6 text-white flex justify-between items-center relative overflow-hidden">
-                                        <div className="absolute top-0 right-0 w-64 h-64 bg-blue-600 rounded-full filter blur-3xl opacity-10 -mr-16 -mt-16"></div>
-                                        <div>
-                                            <p className="text-gray-400 text-sm mb-1">Total Payable Amount</p>
-                                            <h2 className="text-4xl font-bold">₹ {finalPayable}</h2>
-                                            {formData.amount && formData.amount !== finalPayable && (
-                                                <p className="text-sm text-gray-400 line-through mt-1">₹ {formData.amount}</p>
-                                            )}
-                                        </div>
-                                        <button type="submit" className="relative z-10 bg-white text-gray-900 px-8 py-3 rounded-xl font-bold hover:bg-blue-50 transition-colors shadow-lg">
-                                            Complete
-                                        </button>
-                                    </div>
-                                </section>
-                            </form>
-                        </div>
-                    </div>
-
-                    {/* Summary Card */}
-                    <div className="lg:col-span-4 space-y-6">
-                        <div className="card bg-white border-none shadow-xl ring-1 ring-black/5 sticky top-6">
-                            <h4 className="text-gray-900 font-bold mb-6 flex items-center gap-2">
-                                <Star className="text-yellow-500" /> Transaction Summary
-                            </h4>
-
-                            <dl className="space-y-4 text-sm">
-                                <div className="flex justify-between">
-                                    <dt className="text-gray-500">Base Amount</dt>
-                                    <dd className="font-semibold text-gray-900">₹ {formData.amount || '0.00'}</dd>
-                                </div>
-                                <div className="flex justify-between">
-                                    <dt className="text-gray-500">Discount (Redeemed)</dt>
-                                    <dd className="font-semibold text-green-600">- ₹ {discountValue}</dd>
-                                </div>
-                                <div className="pt-4 border-t border-gray-100 flex justify-between items-center">
-                                    <dt className="font-bold text-gray-900">Points to Earn</dt>
-                                    <dd className="flex items-center gap-2">
-                                        <span className="text-2xl font-bold text-purple-600">+{calculatedPoints}</span>
-                                        {formData.isDoublePoints && (
-                                            <span className="bg-purple-100 text-purple-700 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase">2x Applied</span>
-                                        )}
-                                    </dd>
-                                </div>
-                            </dl>
-                        </div>
-                    </div>
-                </div>
-            ) : (
-                <div className="card p-0 overflow-hidden border-0 shadow-lg ring-1 ring-black/5">
-                    <TransactionTable
-                        transactions={filteredTransactions}
-                        showUser={user.role === 'admin'}
-                        onEdit={(t) => {
-                            setFormData({
-                                userId: t.userId._id,
-                                fuelType: t.fuelType,
-                                liters: t.liters,
-                                amount: t.amount,
-                                isDoublePoints: t.isDoublePoints || false,
-                                redeemedPoints: t.redeemedPoints || '',
-                                _id: t._id
-                            });
-                            setView('add');
-                        }}
-                        onDelete={async (id) => {
-                            if (window.confirm("Delete this transaction? Points will be reversed.")) {
-                                try {
-                                    await axios.delete(`${config.API_URL}/transactions/${id}`, {
-                                        headers: { Authorization: `Bearer ${user.token}` }
-                                    });
-                                    setTransactions(transactions.filter(t => t._id !== id));
-                                } catch (err) {
-                                    console.error(err);
-                                    alert("Failed to delete");
-                                }
-                            }
-                        }}
+            {/* Modals */}
+            <AnimatePresence>
+                {modalOpen && (
+                    <TransactionForm
+                        editingTx={editingTx}
+                        customers={customers}
+                        prices={prices}
+                        themeColor={themeColor}
+                        pumpFuelTypes={pumpFuelTypes}
+                        loyaltyConfig={loyaltyConfig}
+                        onClose={() => { setModalOpen(false); setEditingTx(null); }}
+                        onSave={handleSave}
                     />
-                </div>
-            )}
+                )}
+                {deleteTarget && (
+                    <DeleteModal onConfirm={handleDelete} onClose={() => setDeleteTarget(null)} />
+                )}
+            </AnimatePresence>
         </div>
     );
 };

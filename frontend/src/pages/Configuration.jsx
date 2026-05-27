@@ -1,219 +1,692 @@
-import { useState, useEffect } from 'react';
-import axios from 'axios';
+import { useState, useEffect, useCallback } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
-import config from '../config';
-import { Save, Settings, Shield, Bell } from 'lucide-react';
+import { getSettings, updateSettings, getPrices, updatePrice } from '../api/transactions';
+import api from '../api/index';
+import {
+    Save, Settings, Bell, Fuel, CheckCircle, Loader2,
+    AlertTriangle, Edit3, Clock, IndianRupee, TrendingUp,
+    TrendingDown, Palette, Building2, X, RotateCcw,
+    Shield, Zap, Gift, Star
+} from 'lucide-react';
 
-const Configuration = () => {
-    const { user } = useAuth();
-    const [activeTab, setActiveTab] = useState('general');
-    const [settings, setSettings] = useState({
-        general: { appName: '', currency: '', pointsPerUnit: 1, timezone: '' },
-        security: { require2FA: false, passwordExpiryDays: 90, sessionTimeoutMins: 30 },
-        notifications: { emailAlerts: true, mobilePush: true, adminDigests: true }
-    });
-    const [loading, setLoading] = useState(true);
+// ── Shared helpers ────────────────────────────────────────────
+const FUEL_CFG = {
+    Petrol:            { color: '#f97316', bg: 'bg-orange-500/10',  border: 'border-orange-500/20',  dot: 'bg-orange-400'  },
+    'Premium Petrol':  { color: '#a855f7', bg: 'bg-purple-500/10',  border: 'border-purple-500/20',  dot: 'bg-purple-400'  },
+    Diesel:            { color: '#6366f1', bg: 'bg-indigo-500/10',  border: 'border-indigo-500/20',  dot: 'bg-indigo-400'  },
+    CNG:               { color: '#10b981', bg: 'bg-emerald-500/10', border: 'border-emerald-500/20', dot: 'bg-emerald-400' },
+    LPG:               { color: '#f59e0b', bg: 'bg-yellow-500/10',  border: 'border-yellow-500/20',  dot: 'bg-yellow-400'  },
+    'EV Charging':     { color: '#3b82f6', bg: 'bg-blue-500/10',    border: 'border-blue-500/20',    dot: 'bg-blue-400'    },
+};
 
-    useEffect(() => {
-        fetchSettings();
-    }, [user.token]);
+const THEME_COLORS = [
+    { label: 'Orange',  value: '#f97316' },
+    { label: 'Blue',    value: '#3b82f6' },
+    { label: 'Purple',  value: '#8b5cf6' },
+    { label: 'Green',   value: '#10b981' },
+    { label: 'Rose',    value: '#f43f5e' },
+    { label: 'Amber',   value: '#f59e0b' },
+    { label: 'Cyan',    value: '#06b6d4' },
+    { label: 'Indigo',  value: '#6366f1' },
+];
 
-    const fetchSettings = async () => {
+const inputCls = 'w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-orange-500 transition-colors placeholder-slate-500';
+
+const Label = ({ children }) => (
+    <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">{children}</label>
+);
+
+const Toggle = ({ label, desc, value, onChange }) => (
+    <div className="flex items-center justify-between py-3.5 border-b border-slate-800/50 last:border-0">
+        <div>
+            <p className="text-white text-sm font-medium">{label}</p>
+            {desc && <p className="text-slate-500 text-xs mt-0.5">{desc}</p>}
+        </div>
+        <button type="button" onClick={() => onChange(!value)}
+            className={`w-11 h-6 rounded-full relative transition-all flex-shrink-0 ${value ? 'bg-orange-500' : 'bg-slate-700'}`}>
+            <div className={`w-4 h-4 bg-white rounded-full absolute top-1 shadow-md transition-all duration-200 ${value ? 'right-1' : 'left-1'}`} />
+        </button>
+    </div>
+);
+
+const SaveBar = ({ dirty, saving, onSave, onReset, savedMsg }) => (
+    <AnimatePresence>
+        {(dirty || savedMsg) && (
+            <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
+                className="flex items-center justify-between p-4 bg-slate-800 border border-slate-700 rounded-2xl">
+                {savedMsg
+                    ? <span className="flex items-center gap-2 text-emerald-400 text-sm font-medium"><CheckCircle className="w-4 h-4" /> {savedMsg}</span>
+                    : <span className="text-slate-400 text-sm">You have unsaved changes</span>
+                }
+                {dirty && (
+                    <div className="flex gap-2">
+                        <button onClick={onReset} className="px-4 py-2 text-slate-400 hover:text-white text-sm rounded-xl hover:bg-slate-700 transition-colors flex items-center gap-1.5">
+                            <RotateCcw className="w-3.5 h-3.5" /> Reset
+                        </button>
+                        <button onClick={onSave} disabled={saving}
+                            className="flex items-center gap-2 px-5 py-2 bg-orange-500 hover:bg-orange-400 text-white rounded-xl text-sm font-semibold transition-all disabled:opacity-50">
+                            {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+                            Save Changes
+                        </button>
+                    </div>
+                )}
+            </motion.div>
+        )}
+    </AnimatePresence>
+);
+
+// ── ① FUEL PRICES TAB ────────────────────────────────────────────
+function FuelPricesTab({ themeColor, pumpFuelTypes = ['Petrol', 'Diesel', 'CNG'] }) {
+    const [prices, setPrices]     = useState([]);
+    const [loading, setLoading]   = useState(true);
+    const [editing, setEditing]   = useState(null);
+    const [newPrice, setNewPrice] = useState('');
+    const [saving, setSaving]     = useState(false);
+    const [success, setSuccess]   = useState('');
+    const [error, setError]       = useState('');
+
+    const fetchPrices = useCallback(async () => {
+        setLoading(true);
         try {
-            const { data } = await axios.get(`${config.API_URL}/settings`, {
-                headers: { Authorization: `Bearer ${user.token}` }
-            });
-            setSettings(data);
-            setLoading(false);
-        } catch (error) {
-            console.error("Error fetching settings", error);
-            setLoading(false);
-        }
-    };
+            const { data } = await getPrices();
+            setPrices(Array.isArray(data) ? data : (data.prices || []));
+        } catch { /* ignore */ }
+        finally { setLoading(false); }
+    }, []);
+
+    useEffect(() => { fetchPrices(); }, [fetchPrices]);
 
     const handleSave = async () => {
-        try {
-            const { data } = await axios.put(`${config.API_URL}/settings`, settings, {
-                headers: { Authorization: `Bearer ${user.token}` }
-            });
-            setSettings(data);
-            alert("Settings saved successfully!");
-        } catch (error) {
-            console.error("Error saving settings", error);
-            alert("Failed to save settings.");
+        if (!newPrice || isNaN(newPrice) || Number(newPrice) <= 0) {
+            setError('Enter a valid price greater than 0');
+            return;
         }
+        setSaving(true);
+        try {
+            await updatePrice({ fuelType: editing.fuelType, price: Number(newPrice) });
+            setSuccess(`${editing.fuelType} price updated to ₹${Number(newPrice).toFixed(2)}/L`);
+            setEditing(null);
+            fetchPrices();
+            setTimeout(() => setSuccess(''), 3500);
+        } catch (e) {
+            setError(e.response?.data?.message || 'Failed to update price');
+        } finally { setSaving(false); }
     };
 
-    const updateNestedSetting = (category, field, value) => {
-        setSettings(prev => ({
-            ...prev,
-            [category]: {
-                ...prev[category],
-                [field]: value
-            }
-        }));
-    };
-
-    if (loading) return <div>Loading...</div>;
+    // Show only the fuel types configured for this pump
+    // If prices already exist from DB, filter to pump's fuels; otherwise show pump's fuels with null price
+    const displayFuels = pumpFuelTypes.map(ft => {
+        const found = prices.find(p => p.fuelType === ft);
+        return found || { fuelType: ft, price: null };
+    });
 
     return (
-        <div className="space-y-6">
-            <div>
-                <h2 className="text-2xl font-bold text-gray-900">System Configuration</h2>
-                <p className="text-gray-500 text-sm">Manage application settings and preferences</p>
+        <div className="space-y-5">
+            <div className="flex items-center justify-between">
+                <div>
+                    <h2 className="text-lg font-bold text-white">Fuel Price Management</h2>
+                    <p className="text-slate-400 text-sm mt-0.5">Set live prices for each fuel type at your pump</p>
+                </div>
+                <button onClick={fetchPrices}
+                    className="flex items-center gap-2 px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-sm border border-slate-700 transition-colors">
+                    <Loader2 className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} /> Refresh
+                </button>
             </div>
 
-            <div className="flex flex-col md:flex-row gap-6">
-                {/* Settings Sidebar */}
-                <div className="w-full md:w-64 flex-shrink-0">
-                    <div className="card p-2 space-y-1">
-                        <button
-                            onClick={() => setActiveTab('general')}
-                            className={`w-full flex items-center px-4 py-2 rounded-lg text-sm font-medium transition ${activeTab === 'general' ? 'bg-blue-50 text-blue-700' : 'text-gray-600 hover:bg-gray-50'}`}
-                        >
-                            <Settings size={18} className="mr-3" /> General
-                        </button>
-                        <button
-                            onClick={() => setActiveTab('security')}
-                            className={`w-full flex items-center px-4 py-2 rounded-lg text-sm font-medium transition ${activeTab === 'security' ? 'bg-blue-50 text-blue-700' : 'text-gray-600 hover:bg-gray-50'}`}
-                        >
-                            <Shield size={18} className="mr-3" /> Security
-                        </button>
-                        <button
-                            onClick={() => setActiveTab('notifications')}
-                            className={`w-full flex items-center px-4 py-2 rounded-lg text-sm font-medium transition ${activeTab === 'notifications' ? 'bg-blue-50 text-blue-700' : 'text-gray-600 hover:bg-gray-50'}`}
-                        >
-                            <Bell size={18} className="mr-3" /> Notifications
-                        </button>
+            <AnimatePresence>
+                {success && (
+                    <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
+                        className="flex items-center gap-3 p-4 bg-emerald-500/10 border border-emerald-500/20 rounded-2xl">
+                        <CheckCircle className="w-5 h-5 text-emerald-400 flex-shrink-0" />
+                        <p className="text-emerald-400 text-sm font-medium">{success}</p>
+                    </motion.div>
+                )}
+            </AnimatePresence>
+
+            {loading ? (
+                <div className="flex justify-center items-center h-40">
+                    <Loader2 className="w-8 h-8 animate-spin text-orange-500" />
+                </div>
+            ) : (
+                <>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        {displayFuels.map(fuel => {
+                            const cfg = FUEL_CFG[fuel.fuelType] || FUEL_CFG.Petrol;
+                            const isEdit = editing?.fuelType === fuel.fuelType;
+                            return (
+                                <motion.div key={fuel.fuelType} layout
+                                    className={`bg-slate-900 rounded-2xl border-2 p-5 transition-all duration-200 ${isEdit ? 'border-orange-500/50' : 'border-slate-800 hover:border-slate-700'}`}>
+                                    {/* Header */}
+                                    <div className="flex items-center justify-between mb-4">
+                                        <div className="flex items-center gap-2">
+                                            <div className={`w-8 h-8 rounded-xl flex items-center justify-center ${cfg.bg} border ${cfg.border}`}>
+                                                <Fuel className="w-4 h-4" style={{ color: cfg.color }} />
+                                            </div>
+                                            <div>
+                                                <p className="text-white font-semibold text-sm">{fuel.fuelType}</p>
+                                                <div className="flex items-center gap-1">
+                                                    <span className={`w-1.5 h-1.5 rounded-full ${cfg.dot} animate-pulse`} />
+                                                    <span className="text-xs text-slate-500">Live price</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        {!isEdit && (
+                                            <button onClick={() => { setEditing(fuel); setNewPrice(fuel.price?.toString() || ''); setError(''); }}
+                                                className="p-1.5 rounded-xl hover:bg-slate-800 text-slate-500 hover:text-white transition-all">
+                                                <Edit3 className="w-4 h-4" />
+                                            </button>
+                                        )}
+                                    </div>
+
+                                    {!isEdit ? (
+                                        <div>
+                                            <p className="text-3xl font-extrabold text-white">
+                                                {fuel.price ? `₹${Number(fuel.price).toFixed(2)}` : '—'}
+                                            </p>
+                                            <p className="text-slate-500 text-xs mt-0.5">per litre</p>
+                                            {fuel.updatedAt && (
+                                                <div className="flex items-center gap-1 mt-2.5 text-slate-600 text-xs">
+                                                    <Clock className="w-3 h-3" />
+                                                    {new Date(fuel.updatedAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}
+                                                </div>
+                                            )}
+                                            <button onClick={() => { setEditing(fuel); setNewPrice(fuel.price?.toString() || ''); setError(''); }}
+                                                className="mt-3 w-full py-2 rounded-xl border text-sm font-medium transition-all hover:opacity-90"
+                                                style={{ borderColor: cfg.color + '50', color: cfg.color, backgroundColor: cfg.color + '10' }}>
+                                                Update Price
+                                            </button>
+                                        </div>
+                                    ) : (
+                                        <div className="space-y-3">
+                                            <div>
+                                                <label className="text-xs text-slate-400 font-medium block mb-1.5">New price per litre (₹)</label>
+                                                <div className="relative">
+                                                    <IndianRupee className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                                                    <input type="number" step="0.01" min="0" autoFocus
+                                                        value={newPrice}
+                                                        onChange={e => { setNewPrice(e.target.value); setError(''); }}
+                                                        onKeyDown={e => { if (e.key === 'Enter') handleSave(); if (e.key === 'Escape') setEditing(null); }}
+                                                        placeholder={fuel.price?.toString() || '0.00'}
+                                                        className="w-full bg-slate-800 border border-orange-500/50 text-white rounded-xl pl-9 pr-4 py-2.5 text-sm focus:outline-none focus:border-orange-500"
+                                                    />
+                                                </div>
+                                                {error && <p className="text-red-400 text-xs mt-1">{error}</p>}
+                                                {fuel.price && newPrice && Number(newPrice) !== fuel.price && (
+                                                    <div className={`flex items-center gap-1 mt-1.5 text-xs font-medium ${Number(newPrice) > fuel.price ? 'text-red-400' : 'text-emerald-400'}`}>
+                                                        {Number(newPrice) > fuel.price
+                                                            ? <><TrendingUp className="w-3 h-3" /> +₹{(Number(newPrice) - fuel.price).toFixed(2)} increase</>
+                                                            : <><TrendingDown className="w-3 h-3" /> -₹{(fuel.price - Number(newPrice)).toFixed(2)} decrease</>
+                                                        }
+                                                    </div>
+                                                )}
+                                            </div>
+                                            <div className="flex gap-2">
+                                                <button onClick={() => { setEditing(null); setError(''); }}
+                                                    className="flex-1 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-sm font-medium border border-slate-700 transition-colors">
+                                                    Cancel
+                                                </button>
+                                                <button onClick={handleSave} disabled={saving}
+                                                    className="flex-1 py-2 rounded-xl text-white text-sm font-semibold transition-all disabled:opacity-50 flex items-center justify-center gap-1.5 hover:opacity-90"
+                                                    style={{ backgroundColor: cfg.color }}>
+                                                    {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Save className="w-3.5 h-3.5" /> Save</>}
+                                                </button>
+                                            </div>
+                                        </div>
+                                    )}
+                                </motion.div>
+                            );
+                        })}
+                    </div>
+
+                    <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl flex items-start gap-3">
+                        <AlertTriangle className="w-4 h-4 text-yellow-400 flex-shrink-0 mt-0.5" />
+                        <div>
+                            <p className="text-white text-sm font-medium">Price changes take effect immediately</p>
+                            <p className="text-slate-400 text-xs mt-0.5">New transactions use the updated price. Existing transactions are not affected. All changes are logged for audit purposes.</p>
+                        </div>
+                    </div>
+                </>
+            )}
+        </div>
+    );
+}
+
+// ── ② PUMP BRANDING TAB ───────────────────────────────────────
+function BrandingTab({ themeColor }) {
+    const { pump } = useAuth();
+    const [form, setForm]         = useState({ name: '', phone: '', address: '', themeColor: themeColor });
+    const [original, setOriginal] = useState(null);
+    const [saving, setSaving]     = useState(false);
+    const [savedMsg, setSavedMsg] = useState('');
+    const [loading, setLoading]   = useState(true);
+
+    useEffect(() => {
+        const load = async () => {
+            try {
+                const { data } = await api.get('/pump/me');
+                const init = { name: data.name || '', phone: data.phone || '', address: data.address || '', themeColor: data.themeColor || '#f97316' };
+                setForm(init);
+                setOriginal(init);
+            } catch { /* use pump context */ }
+            finally { setLoading(false); }
+        };
+        load();
+    }, []);
+
+    const dirty = original && JSON.stringify(form) !== JSON.stringify(original);
+
+    const handleSave = async () => {
+        setSaving(true);
+        try {
+            await api.put('/pump/me', form);
+            setOriginal({ ...form });
+            setSavedMsg('Pump details updated successfully!');
+            setTimeout(() => setSavedMsg(''), 3500);
+        } catch (e) {
+            console.error(e);
+        } finally { setSaving(false); }
+    };
+
+    if (loading) return <div className="flex justify-center h-40 items-center"><Loader2 className="w-8 h-8 animate-spin text-orange-500" /></div>;
+
+    return (
+        <div className="space-y-5">
+            <div>
+                <h2 className="text-lg font-bold text-white">Pump Branding</h2>
+                <p className="text-slate-400 text-sm mt-0.5">Update your pump's public details and visual identity</p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                {/* Pump Name */}
+                <div>
+                    <Label>Pump Name</Label>
+                    <div className="relative">
+                        <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+                        <input className={`${inputCls} pl-10`} value={form.name} onChange={e => setForm(p => ({ ...p, name: e.target.value }))} placeholder="HP Fuels Laxmi Nagar" />
                     </div>
                 </div>
 
-                {/* Settings Content */}
-                <div className="flex-1">
-                    <div className="card space-y-6">
-                        {activeTab === 'general' && (
-                            <>
-                                <h3 className="text-lg font-bold border-b pb-2">General Settings</h3>
+                {/* Phone */}
+                <div>
+                    <Label>Contact Phone</Label>
+                    <input className={inputCls} value={form.phone} onChange={e => setForm(p => ({ ...p, phone: e.target.value }))} placeholder="+91 98765 43210" type="tel" />
+                </div>
 
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                    <div>
-                                        <label className="block text-sm font-medium text-gray-700 mb-1">Application Name</label>
-                                        <input
-                                            type="text"
-                                            className="input-field"
-                                            value={settings.general.appName}
-                                            onChange={(e) => updateNestedSetting('general', 'appName', e.target.value)}
-                                        />
-                                    </div>
-                                    <div>
-                                        <label className="block text-sm font-medium text-gray-700 mb-1">Currency Symbol</label>
-                                        <input
-                                            type="text"
-                                            className="input-field"
-                                            value={settings.general.currency}
-                                            onChange={(e) => updateNestedSetting('general', 'currency', e.target.value)}
-                                        />
-                                    </div>
-                                    <div>
-                                        <label className="block text-sm font-medium text-gray-700 mb-1">Points per X Spent</label>
-                                        <input
-                                            type="number"
-                                            className="input-field"
-                                            value={settings.general.pointsPerUnit}
-                                            onChange={(e) => updateNestedSetting('general', 'pointsPerUnit', Number(e.target.value))}
-                                        />
-                                        <p className="text-xs text-gray-500 mt-1">Customers earn 1 point for every ₹{settings.general.pointsPerUnit} spent</p>
-                                    </div>
-                                    <div>
-                                        <label className="block text-sm font-medium text-gray-700 mb-1">Timezone</label>
-                                        <select
-                                            className="input-field"
-                                            value={settings.general.timezone}
-                                            onChange={(e) => updateNestedSetting('general', 'timezone', e.target.value)}
-                                        >
-                                            <option>Asia/Kolkata (IST)</option>
-                                            <option>UTC</option>
-                                            <option>America/New_York (EST)</option>
-                                        </select>
-                                    </div>
-                                </div>
-                            </>
-                        )}
+                {/* Address */}
+                <div className="md:col-span-2">
+                    <Label>Pump Address</Label>
+                    <input className={inputCls} value={form.address} onChange={e => setForm(p => ({ ...p, address: e.target.value }))} placeholder="Shop No. 5, Main Market, City, State - 110001" />
+                </div>
+            </div>
 
-                        {activeTab === 'security' && (
-                            <>
-                                <h3 className="text-lg font-bold border-b pb-2">Security Settings</h3>
-                                <div className="space-y-4">
-                                    <div className="flex items-center justify-between">
-                                        <div>
-                                            <h4 className="font-medium">Two-Factor Authentication</h4>
-                                            <p className="text-sm text-gray-500">Require 2FA for admin accounts</p>
-                                        </div>
-                                        <div
-                                            className={`w-12 h-6 rounded-full relative cursor-pointer transition ${settings.security.require2FA ? 'bg-blue-600' : 'bg-gray-200'}`}
-                                            onClick={() => updateNestedSetting('security', 'require2FA', !settings.security.require2FA)}
-                                        >
-                                            <div className={`w-4 h-4 bg-white rounded-full absolute top-1 shadow-sm transition-all ${settings.security.require2FA ? 'right-1' : 'left-1'}`}></div>
-                                        </div>
-                                    </div>
-                                    <div className="flex items-center justify-between">
-                                        <div>
-                                            <h4 className="font-medium">Force Password Reset</h4>
-                                            <p className="text-sm text-gray-500">Compel users to reset password every {settings.security.passwordExpiryDays} days</p>
-                                        </div>
-                                        <div>
-                                            <input
-                                                type="number"
-                                                className="input-field w-20 text-center"
-                                                value={settings.security.passwordExpiryDays}
-                                                onChange={(e) => updateNestedSetting('security', 'passwordExpiryDays', Number(e.target.value))}
-                                            />
-                                        </div>
-                                    </div>
-                                </div>
-                            </>
-                        )}
+            {/* Theme colour picker */}
+            <div>
+                <Label>Theme Colour</Label>
+                <p className="text-slate-500 text-xs mb-3">This colour is used across the sidebar, buttons, and UI accents for your pump.</p>
+                <div className="flex flex-wrap gap-3">
+                    {THEME_COLORS.map(tc => (
+                        <button key={tc.value} onClick={() => setForm(p => ({ ...p, themeColor: tc.value }))}
+                            className="relative w-9 h-9 rounded-xl border-2 transition-all hover:scale-110"
+                            style={{ backgroundColor: tc.value, borderColor: form.themeColor === tc.value ? '#fff' : 'transparent' }}
+                            title={tc.label}>
+                            {form.themeColor === tc.value && (
+                                <CheckCircle className="w-4 h-4 text-white absolute inset-0 m-auto drop-shadow" />
+                            )}
+                        </button>
+                    ))}
+                    {/* Custom hex */}
+                    <div className="flex items-center gap-2">
+                        <input type="color" value={form.themeColor} onChange={e => setForm(p => ({ ...p, themeColor: e.target.value }))}
+                            className="w-9 h-9 rounded-xl cursor-pointer border-0 bg-transparent" title="Custom colour" />
+                        <span className="text-slate-400 text-xs font-mono">{form.themeColor}</span>
+                    </div>
+                </div>
 
-                        {activeTab === 'notifications' && (
-                            <>
-                                <h3 className="text-lg font-bold border-b pb-2">Notification Settings</h3>
-                                <div className="space-y-4">
-                                    <div className="flex items-center justify-between">
-                                        <div>
-                                            <h4 className="font-medium">Email Alerts</h4>
-                                            <p className="text-sm text-gray-500">Receive system alerts via email</p>
-                                        </div>
-                                        <div
-                                            className={`w-12 h-6 rounded-full relative cursor-pointer transition ${settings.notifications.emailAlerts ? 'bg-blue-600' : 'bg-gray-200'}`}
-                                            onClick={() => updateNestedSetting('notifications', 'emailAlerts', !settings.notifications.emailAlerts)}
-                                        >
-                                            <div className={`w-4 h-4 bg-white rounded-full absolute top-1 shadow-sm transition-all ${settings.notifications.emailAlerts ? 'right-1' : 'left-1'}`}></div>
-                                        </div>
-                                    </div>
-                                    <div className="flex items-center justify-between">
-                                        <div>
-                                            <h4 className="font-medium">Mobile Push Notifications</h4>
-                                            <p className="text-sm text-gray-500">Send push notifications to mobile app</p>
-                                        </div>
-                                        <div
-                                            className={`w-12 h-6 rounded-full relative cursor-pointer transition ${settings.notifications.mobilePush ? 'bg-blue-600' : 'bg-gray-200'}`}
-                                            onClick={() => updateNestedSetting('notifications', 'mobilePush', !settings.notifications.mobilePush)}
-                                        >
-                                            <div className={`w-4 h-4 bg-white rounded-full absolute top-1 shadow-sm transition-all ${settings.notifications.mobilePush ? 'right-1' : 'left-1'}`}></div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </>
-                        )}
-
-                        <div className="pt-4 border-t flex justify-end">
-                            <button onClick={handleSave} className="btn-primary flex items-center">
-                                <Save size={18} className="mr-2" /> Save Changes
-                            </button>
+                {/* Preview */}
+                <div className="mt-4 p-4 bg-slate-800 rounded-2xl flex items-center gap-4">
+                    <div className="w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold text-lg"
+                        style={{ backgroundColor: form.themeColor }}>
+                        {form.name?.charAt(0) || 'P'}
+                    </div>
+                    <div>
+                        <p className="text-white font-semibold text-sm">{form.name || 'Your Pump Name'}</p>
+                        <div className="flex items-center gap-2 mt-1">
+                            <span className="text-xs px-2 py-0.5 rounded-md font-medium text-white" style={{ backgroundColor: form.themeColor }}>
+                                Standard
+                            </span>
+                            <span className="text-slate-400 text-xs">Sidebar preview</span>
                         </div>
                     </div>
                 </div>
             </div>
+
+            <SaveBar dirty={dirty} saving={saving} onSave={handleSave}
+                onReset={() => setForm({ ...original })} savedMsg={savedMsg} />
+        </div>
+    );
+}
+
+// ── ③ GENERAL / LOYALTY SETTINGS TAB ────────────────────────────
+function GeneralTab({ themeColor, pumpFuelTypes = ['Petrol', 'Diesel', 'CNG'] }) {
+    const BLANK_GENERAL = { appName: '', currency: '₹', pointsPerUnit: 100, timezone: 'Asia/Kolkata (IST)' };
+    const BLANK_LOYALTY = { enabled: true, eligibleFuelTypes: [], pointsPerUnit: 100 };
+
+    const [form, setForm]       = useState({ general: BLANK_GENERAL, loyalty: BLANK_LOYALTY });
+    const [original, setOriginal] = useState(null);
+    const [loading, setLoading] = useState(true);
+    const [saving, setSaving]   = useState(false);
+    const [savedMsg, setSavedMsg] = useState('');
+
+    useEffect(() => {
+        const load = async () => {
+            try {
+                const { data } = await getSettings();
+                const init = {
+                    general: {
+                        appName:       data.general?.appName       || '',
+                        currency:      data.general?.currency      || '₹',
+                        pointsPerUnit: data.general?.pointsPerUnit ?? 100,
+                        timezone:      data.general?.timezone      || 'Asia/Kolkata (IST)',
+                    },
+                    loyalty: {
+                        enabled:           data.loyalty?.enabled           !== false,
+                        eligibleFuelTypes: data.loyalty?.eligibleFuelTypes || [],
+                        pointsPerUnit:     data.loyalty?.pointsPerUnit     ?? 100,
+                    },
+                };
+                setForm(init);
+                setOriginal(JSON.parse(JSON.stringify(init)));
+            } catch { /**/ }
+            finally { setLoading(false); }
+        };
+        load();
+    }, []);
+
+    const dirty = original && JSON.stringify(form) !== JSON.stringify(original);
+    const updG  = (field, val) => setForm(p => ({ ...p, general: { ...p.general, [field]: val } }));
+    const updL  = (field, val) => setForm(p => ({ ...p, loyalty: { ...p.loyalty, [field]: val } }));
+
+    const toggleFuelEligibility = (fuel) => {
+        const cur = form.loyalty.eligibleFuelTypes;
+        updL('eligibleFuelTypes', cur.includes(fuel) ? cur.filter(f => f !== fuel) : [...cur, fuel]);
+    };
+
+    const handleSave = async () => {
+        setSaving(true);
+        try {
+            await updateSettings({ general: form.general, loyalty: form.loyalty });
+            setOriginal(JSON.parse(JSON.stringify(form)));
+            setSavedMsg('Settings saved!');
+            setTimeout(() => setSavedMsg(''), 3500);
+        } catch (e) { console.error(e); }
+        finally { setSaving(false); }
+    };
+
+    // Which fuels actually earn points right now (for preview)
+    const ppu         = form.loyalty.pointsPerUnit || 100;
+    const activeFuels = form.loyalty.enabled
+        ? (form.loyalty.eligibleFuelTypes.length === 0 ? pumpFuelTypes : form.loyalty.eligibleFuelTypes)
+        : [];
+
+    if (loading) return <div className="flex justify-center h-40 items-center"><Loader2 className="w-8 h-8 animate-spin text-orange-500" /></div>;
+
+    return (
+        <div className="space-y-6 max-w-2xl">
+            <div>
+                <h2 className="text-lg font-bold text-white">General Settings</h2>
+                <p className="text-slate-400 text-sm mt-0.5">Configure loyalty, currency, and regional preferences</p>
+            </div>
+
+            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-5">
+                <div>
+                    <Label>Display Name</Label>
+                    <input className={inputCls} value={form.general.appName} onChange={e => updG('appName', e.target.value)} placeholder="FuelSync" />
+                    <p className="text-slate-500 text-xs mt-1">Shown in customer-facing pages and emails</p>
+                </div>
+
+                <div>
+                    <Label>Currency Symbol</Label>
+                    <input className={inputCls} value={form.general.currency} onChange={e => updG('currency', e.target.value)} placeholder="₹" maxLength={3} />
+                </div>
+
+                {/* Points rate */}
+                <div>
+                    <Label>Points Per ₹ Spent</Label>
+                    <div className="flex items-center gap-3 bg-slate-800 border border-slate-700 rounded-xl px-4 py-3">
+                        <Gift className="w-4 h-4 text-orange-400 flex-shrink-0" />
+                        <span className="text-slate-300 text-sm">1 point per every</span>
+                        <input type="number" min={1} step={1}
+                            value={form.loyalty.pointsPerUnit}
+                            onChange={e => updL('pointsPerUnit', Number(e.target.value))}
+                            className="w-20 bg-slate-700 border border-slate-600 text-white rounded-lg px-3 py-1.5 text-sm text-center focus:outline-none focus:border-orange-500" />
+                        <span className="text-slate-300 text-sm">₹ spent</span>
+                    </div>
+                    <p className="text-slate-500 text-xs mt-1.5">E.g. set to 50 → customer gets 1 point per ₹50 spent</p>
+                </div>
+
+                {/* Master loyalty toggle */}
+                <div className="flex items-center justify-between p-4 bg-slate-800 border border-slate-700 rounded-xl">
+                    <div className="flex items-center gap-3">
+                        <div className="w-9 h-9 rounded-xl bg-orange-500/10 flex items-center justify-center">
+                            <Gift className="w-4 h-4 text-orange-400" />
+                        </div>
+                        <div>
+                            <p className="text-white text-sm font-semibold">Loyalty Points Program</p>
+                            <p className="text-slate-500 text-xs mt-0.5">Master switch — enable or disable points earning for all customers</p>
+                        </div>
+                    </div>
+                    <button type="button" onClick={() => updL('enabled', !form.loyalty.enabled)}
+                        className={`w-12 h-6 rounded-full relative transition-all flex-shrink-0 ${form.loyalty.enabled ? '' : 'bg-slate-700'}`}
+                        style={form.loyalty.enabled ? { backgroundColor: themeColor } : {}}>
+                        <div className={`w-4 h-4 bg-white rounded-full absolute top-1 shadow-md transition-all duration-200 ${form.loyalty.enabled ? 'right-1' : 'left-1'}`} />
+                    </button>
+                </div>
+
+                {/* Per-fuel-type eligibility — only shown when loyalty is on */}
+                {form.loyalty.enabled && (
+                    <div>
+                        <Label>Fuel Types That Earn Points</Label>
+                        <p className="text-slate-500 text-xs mb-3">
+                            Select which fuels earn points. Leave <strong className="text-slate-400">all unselected</strong> to give points on every fuel type.
+                        </p>
+                        <div className="flex flex-wrap gap-2">
+                            {pumpFuelTypes.map(fuel => {
+                                const cfg      = FUEL_CFG[fuel] || FUEL_CFG.Petrol;
+                                const selected = form.loyalty.eligibleFuelTypes.includes(fuel);
+                                return (
+                                    <button key={fuel} type="button"
+                                        onClick={() => toggleFuelEligibility(fuel)}
+                                        className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium border transition-all ${
+                                            selected
+                                                ? 'text-white border-transparent shadow-lg'
+                                                : 'bg-slate-800 border-slate-700 text-slate-400 hover:text-white hover:border-slate-600'
+                                        }`}
+                                        style={selected ? { backgroundColor: cfg.color, borderColor: cfg.color, boxShadow: `0 4px 12px ${cfg.color}40` } : {}}>
+                                        <span className={`w-2 h-2 rounded-full ${selected ? 'bg-white' : cfg.dot}`} />
+                                        {fuel}
+                                        {selected && <span className="text-[10px] opacity-80">✓ earns pts</span>}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                        {form.loyalty.eligibleFuelTypes.length === 0 && (
+                            <p className="text-slate-500 text-xs mt-2 flex items-center gap-1">
+                                <span className="text-emerald-400">✓</span>
+                                All fuel types earn points (no restriction)
+                            </p>
+                        )}
+                    </div>
+                )}
+
+                {/* Live preview */}
+                <div className={`p-4 rounded-xl border ${form.loyalty.enabled ? 'bg-orange-500/5 border-orange-500/15' : 'bg-slate-800/50 border-slate-700'}`}>
+                    <div className="flex items-center gap-2 mb-3">
+                        <Star className={`w-4 h-4 ${form.loyalty.enabled ? 'text-orange-400' : 'text-slate-500'}`} />
+                        <p className={`text-sm font-semibold ${form.loyalty.enabled ? 'text-orange-400' : 'text-slate-500'}`}>
+                            Loyalty Preview — ₹1,000 Transaction
+                        </p>
+                    </div>
+                    {!form.loyalty.enabled ? (
+                        <p className="text-slate-500 text-sm">Points program is disabled — no points will be earned.</p>
+                    ) : (
+                        <div className="space-y-1.5">
+                            {pumpFuelTypes.map(fuel => {
+                                const cfg      = FUEL_CFG[fuel] || FUEL_CFG.Petrol;
+                                const eligible = activeFuels.includes(fuel);
+                                return (
+                                    <div key={fuel} className="flex items-center justify-between">
+                                        <div className="flex items-center gap-2">
+                                            <span className="w-2 h-2 rounded-full" style={{ backgroundColor: cfg.color }} />
+                                            <span className="text-slate-300 text-sm">{fuel}</span>
+                                        </div>
+                                        {eligible
+                                            ? <span className="text-emerald-400 text-sm font-bold">+{Math.floor(1000 / ppu)} pts</span>
+                                            : <span className="text-slate-600 text-sm">No points</span>
+                                        }
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    )}
+                </div>
+
+                <div>
+                    <Label>Timezone</Label>
+                    <select className={inputCls} value={form.general.timezone} onChange={e => updG('timezone', e.target.value)}>
+                        <option value="Asia/Kolkata (IST)">Asia/Kolkata (IST)</option>
+                        <option value="UTC">UTC</option>
+                        <option value="America/New_York (EST)">America/New_York (EST)</option>
+                    </select>
+                </div>
+            </div>
+
+            <SaveBar dirty={dirty} saving={saving} onSave={handleSave}
+                onReset={() => setForm(JSON.parse(JSON.stringify(original)))} savedMsg={savedMsg} />
+        </div>
+    );
+}
+
+// ── ④ NOTIFICATIONS TAB ──────────────────────────────────────
+function NotificationsTab({ themeColor }) {
+    const [form, setForm]         = useState({ notifications: { emailAlerts: true, mobilePush: true, adminDigests: true } });
+    const [original, setOriginal] = useState(null);
+    const [loading, setLoading]   = useState(true);
+    const [saving, setSaving]     = useState(false);
+    const [savedMsg, setSavedMsg] = useState('');
+
+    useEffect(() => {
+        const load = async () => {
+            try {
+                const { data } = await getSettings();
+                const init = { notifications: { emailAlerts: data.notifications?.emailAlerts ?? true, mobilePush: data.notifications?.mobilePush ?? true, adminDigests: data.notifications?.adminDigests ?? true } };
+                setForm(init);
+                setOriginal(init);
+            } catch { /**/ }
+            finally { setLoading(false); }
+        };
+        load();
+    }, []);
+
+    const dirty = original && JSON.stringify(form) !== JSON.stringify(original);
+    const upd = (field, val) => setForm(p => ({ ...p, notifications: { ...p.notifications, [field]: val } }));
+
+    const handleSave = async () => {
+        setSaving(true);
+        try {
+            await updateSettings(form);
+            setOriginal({ ...form, notifications: { ...form.notifications } });
+            setSavedMsg('Notification preferences saved!');
+            setTimeout(() => setSavedMsg(''), 3500);
+        } catch (e) { console.error(e); }
+        finally { setSaving(false); }
+    };
+
+    if (loading) return <div className="flex justify-center h-40 items-center"><Loader2 className="w-8 h-8 animate-spin text-orange-500" /></div>;
+
+    const notifItems = [
+        { key: 'emailAlerts',  label: 'Email Alerts',         desc: 'Transaction confirmations, price updates, and system alerts sent to your email',     icon: Bell },
+        { key: 'mobilePush',   label: 'Push Notifications',   desc: 'Real-time alerts on mobile app when a new transaction or customer joins',            icon: Zap  },
+        { key: 'adminDigests', label: 'Daily Digest',         desc: 'Morning summary at 8 AM with yesterday\'s revenue, new customers, and top insights', icon: Star },
+    ];
+
+    return (
+        <div className="space-y-5 max-w-2xl">
+            <div>
+                <h2 className="text-lg font-bold text-white">Notification Preferences</h2>
+                <p className="text-slate-400 text-sm mt-0.5">Choose how and when FuelSync contacts you</p>
+            </div>
+
+            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-1">
+                {notifItems.map(item => (
+                    <div key={item.key} className="flex items-start justify-between py-4 border-b border-slate-800/50 last:border-0 gap-4">
+                        <div className="flex items-start gap-3">
+                            <div className="w-8 h-8 rounded-lg bg-orange-500/10 flex items-center justify-center flex-shrink-0 mt-0.5">
+                                <item.icon className="w-4 h-4 text-orange-400" />
+                            </div>
+                            <div>
+                                <p className="text-white text-sm font-medium">{item.label}</p>
+                                <p className="text-slate-500 text-xs mt-0.5">{item.desc}</p>
+                            </div>
+                        </div>
+                        <button type="button" onClick={() => upd(item.key, !form.notifications[item.key])}
+                            className={`w-11 h-6 rounded-full relative transition-all flex-shrink-0 mt-1 ${form.notifications[item.key] ? 'bg-orange-500' : 'bg-slate-700'}`}>
+                            <div className={`w-4 h-4 bg-white rounded-full absolute top-1 shadow-md transition-all duration-200 ${form.notifications[item.key] ? 'right-1' : 'left-1'}`} />
+                        </button>
+                    </div>
+                ))}
+            </div>
+
+            <SaveBar dirty={dirty} saving={saving} onSave={handleSave}
+                onReset={() => setForm({ ...original, notifications: { ...original.notifications } })} savedMsg={savedMsg} />
+        </div>
+    );
+}
+
+// ── MAIN CONFIGURATION PAGE ───────────────────────────────────
+const Configuration = () => {
+    const { pump } = useAuth();
+    const [activeTab, setActiveTab] = useState('fuel');
+    const themeColor = pump?.themeColor || '#f97316';
+
+    // Fix SAAllUsers import error while we're here
+    const tabs = [
+        { id: 'fuel',          label: 'Fuel Prices',   icon: Fuel,      Component: FuelPricesTab },
+        { id: 'branding',      label: 'Pump Branding', icon: Palette,   Component: BrandingTab  },
+        { id: 'general',       label: 'General',       icon: Settings,  Component: GeneralTab   },
+        { id: 'notifications', label: 'Notifications', icon: Bell,      Component: NotificationsTab },
+    ];
+
+    const ActiveComponent = tabs.find(t => t.id === activeTab)?.Component;
+
+    return (
+        <div className="space-y-6">
+            {/* Header */}
+            <div>
+                <h1 className="text-2xl font-bold text-white">Configuration</h1>
+                <p className="text-slate-400 text-sm mt-1">Manage fuel prices, pump branding, loyalty settings, and notifications</p>
+            </div>
+
+            {/* Tab bar */}
+            <div className="flex gap-1 bg-slate-900 border border-slate-800 rounded-2xl p-1.5 w-fit flex-wrap">
+                {tabs.map(tab => (
+                    <button key={tab.id} onClick={() => setActiveTab(tab.id)}
+                        className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all ${activeTab === tab.id ? 'text-white shadow-lg' : 'text-slate-400 hover:text-white hover:bg-slate-800'}`}
+                        style={activeTab === tab.id ? { backgroundColor: themeColor, boxShadow: `0 4px 15px ${themeColor}35` } : {}}>
+                        <tab.icon className="w-4 h-4" />
+                        {tab.label}
+                    </button>
+                ))}
+            </div>
+
+            {/* Tab content */}
+            <AnimatePresence mode="wait">
+                <motion.div key={activeTab}
+                    initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
+                    transition={{ duration: 0.18 }}>
+                    {ActiveComponent && <ActiveComponent themeColor={themeColor} pumpFuelTypes={pump?.fuelTypes?.length > 0 ? pump.fuelTypes : ['Petrol', 'Diesel', 'CNG']} />}
+                </motion.div>
+            </AnimatePresence>
         </div>
     );
 };

@@ -17,7 +17,14 @@ import { Link } from 'react-router-dom';
 import { AreaChart, Area, ResponsiveContainer, Tooltip, XAxis } from 'recharts';
 
 // ── Fuel colour map ───────────────────────────────────────────
-const FUEL_COLORS = { Petrol: '#f97316', Diesel: '#3b82f6', CNG: '#10b981' };
+const FUEL_COLORS = {
+    Petrol:           '#f97316',
+    'Premium Petrol': '#a855f7',
+    Diesel:           '#3b82f6',
+    CNG:              '#10b981',
+    LPG:              '#f59e0b',
+    'EV Charging':    '#3b82f6',
+};
 
 // ── Tier helper ───────────────────────────────────────────────
 const TIERS = [
