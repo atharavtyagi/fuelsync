@@ -174,12 +174,18 @@ const CustomerDashboard = () => {
     const [success,     setSuccess]     = useState('');
 
     useEffect(() => {
-        refreshUser();
-        getPrices().then(({ data }) => setPrices(data)).catch(() => {});
-        getPromotions().then(({ data }) => setPromotions(Array.isArray(data) ? data : [])).catch(() => {});
-        getUserTransactions(user._id).then(({ data }) => setTxns(Array.isArray(data) ? data : [])).catch(() => {});
-        getUserRedemptions(user._id).then(({ data }) => setRedemptions(Array.isArray(data) ? data : [])).catch(() => {});
-        getNotifications().then(({ data }) => setNotifs(Array.isArray(data) ? data : [])).catch(() => {});
+        const fetchAllCustomerData = () => {
+            refreshUser();
+            getPrices().then(({ data }) => setPrices(data)).catch(() => {});
+            getPromotions().then(({ data }) => setPromotions(Array.isArray(data) ? data : [])).catch(() => {});
+            getUserTransactions(user._id).then(({ data }) => setTxns(Array.isArray(data) ? data : [])).catch(() => {});
+            getUserRedemptions(user._id).then(({ data }) => setRedemptions(Array.isArray(data) ? data : [])).catch(() => {});
+            getNotifications().then(({ data }) => setNotifs(Array.isArray(data) ? data : [])).catch(() => {});
+        };
+
+        fetchAllCustomerData();
+        const interval = setInterval(fetchAllCustomerData, 10000);
+        return () => clearInterval(interval);
     }, [user._id]);
 
     const handleCopy = () => {

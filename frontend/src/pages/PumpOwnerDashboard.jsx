@@ -64,15 +64,25 @@ const PumpOwnerDashboard = () => {
 
     const themeColor = pump?.themeColor || '#f97316';
 
+    const fetchData = async () => {
+        try {
+            const { data } = await getAnalytics();
+            setAnalytics(data);
+        } catch (err) { console.error('Analytics error:', err); }
+        finally { setLoading(false); }
+    };
+
+    const fetchPrices = async () => {
+        try {
+            const { data } = await getPrices();
+            setFuelPrices(Array.isArray(data) ? data : (data.prices || []));
+        } catch { /* ignore */ }
+    };
+
     useEffect(() => {
-        const fetchData = async () => {
-            try {
-                const { data } = await getAnalytics();
-                setAnalytics(data);
-            } catch (err) { console.error('Analytics error:', err); }
-            finally { setLoading(false); }
-        };
         fetchData();
+        const interval = setInterval(fetchData, 10000);
+        return () => clearInterval(interval);
     }, []);
 
     useEffect(() => {
@@ -86,13 +96,9 @@ const PumpOwnerDashboard = () => {
     }, []);
 
     useEffect(() => {
-        const fetchPrices = async () => {
-            try {
-                const { data } = await getPrices();
-                setFuelPrices(Array.isArray(data) ? data : (data.prices || []));
-            } catch { /* ignore */ }
-        };
         fetchPrices();
+        const interval = setInterval(fetchPrices, 10000);
+        return () => clearInterval(interval);
     }, []);
 
     const handleCopy = async () => {

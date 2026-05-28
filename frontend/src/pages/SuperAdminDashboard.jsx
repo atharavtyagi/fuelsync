@@ -81,8 +81,17 @@ const SuperAdminDashboard = () => {
         finally { setPumpsLoading(false); }
     };
 
-    useEffect(() => { fetchStats(); }, []);
-    useEffect(() => { fetchPumps(); }, [search, statusFilter]);
+    useEffect(() => {
+        fetchStats();
+        const interval = setInterval(fetchStats, 10000);
+        return () => clearInterval(interval);
+    }, []);
+
+    useEffect(() => {
+        fetchPumps();
+        const interval = setInterval(fetchPumps, 10000);
+        return () => clearInterval(interval);
+    }, [search, statusFilter]);
 
     const handleSuspend = async (pumpId) => {
         if (!window.confirm('Suspend this pump? All users will be blocked until reactivated.')) return;
