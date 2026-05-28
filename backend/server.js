@@ -38,8 +38,36 @@ app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
 // ─── DATABASE CONNECTION ──────────────────────────────────────────────────────
+const seedSuperAdminOnStartup = async () => {
+    try {
+        const User = require('./models/User');
+        const email = process.env.SUPER_ADMIN_EMAIL || 'fuelsync1@gmail.com';
+        const password = process.env.SUPER_ADMIN_PASSWORD || 'Fuelsync@2026';
+
+        const existingSuperAdmin = await User.findOne({ role: 'superadmin' });
+        if (existingSuperAdmin) {
+            console.log('✅ Super Admin exists');
+            return;
+        }
+
+        await User.create({
+            name: 'FuelSync Super Admin',
+            email,
+            password,
+            role: 'superadmin',
+            isActive: true
+        });
+        console.log(`✅ Seeded Super Admin on startup: ${email}`);
+    } catch (err) {
+        console.error('❌ Error seeding Super Admin on startup:', err.message);
+    }
+};
+
 mongoose.connect(process.env.MONGO_URI)
-    .then(() => console.log('✅ MongoDB Connected'))
+    .then(() => {
+        console.log('✅ MongoDB Connected');
+        seedSuperAdminOnStartup();
+    })
     .catch(err => {
         console.error('❌ MongoDB connection error:', err);
         process.exit(1);

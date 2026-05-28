@@ -66,8 +66,8 @@ function generateReferralCode(name) {
 }
 
 async function seedSuperAdmin() {
-    const email = process.env.SUPER_ADMIN_EMAIL || 'superadmin@fuelsync.com';
-    const password = process.env.SUPER_ADMIN_PASSWORD || 'SuperAdmin@123';
+    const email = process.env.SUPER_ADMIN_EMAIL || 'fuelsync1@gmail.com';
+    const password = process.env.SUPER_ADMIN_PASSWORD || 'Fuelsync@2026';
 
     const existing = await User.findOne({ email });
     if (existing) {
@@ -264,8 +264,8 @@ async function main() {
         console.log('📋 DEMO ACCOUNTS SUMMARY');
         console.log('═══════════════════════════════════════════════════');
         console.log('SUPER ADMIN:');
-        console.log(`  Email: ${process.env.SUPER_ADMIN_EMAIL || 'superadmin@fuelsync.com'}`);
-        console.log(`  Password: ${process.env.SUPER_ADMIN_PASSWORD || 'SuperAdmin@123'}`);
+        console.log(`  Email: ${process.env.SUPER_ADMIN_EMAIL || 'fuelsync1@gmail.com'}`);
+        console.log(`  Password: ${process.env.SUPER_ADMIN_PASSWORD || 'Fuelsync@2026'}`);
         console.log('\nPUMP OWNERS:');
         DEMO_PUMPS.forEach(p => {
             console.log(`  ${p.name}: ${p.businessEmail} | Owner@123`);

@@ -32,7 +32,7 @@ const Login = () => {
     };
 
     const demoAccounts = [
-        { label: 'Super Admin', email: 'superadmin@fuelsync.com', password: 'SuperAdmin@123', color: 'text-orange-400' },
+        { label: 'Super Admin', email: 'fuelsync1@gmail.com', password: 'Fuelsync@2026', color: 'text-orange-400' },
         { label: 'Pump Owner', email: 'rajesh@hpfuels.com', password: 'Owner@123', color: 'text-blue-400' },
         { label: 'Customer', email: 'customer1.hpfuelslaxmi@fuelsync.demo', password: 'Customer@123', color: 'text-emerald-400' },
     ];
