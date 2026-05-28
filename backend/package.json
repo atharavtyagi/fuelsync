@@ -8,6 +8,8 @@
     "dev": "nodemon server.js",
     "server": "nodemon server.js",
     "client": "npm run dev --prefix frontend",
+    "clean-db": "node seeders/clearData.js",
+    "seed-db": "node seeders/demoData.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],
