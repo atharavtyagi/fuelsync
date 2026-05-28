@@ -65,6 +65,9 @@ const SuperAdminDashboard = () => {
     const [actionLoading, setActionLoading]     = useState(null);
     const [subscriptionModal, setSubscriptionModal] = useState(null);
     const [newPlan, setNewPlan]                 = useState('');
+    const [newStatus, setNewStatus]             = useState('');
+    const [newRenewalDate, setNewRenewalDate]   = useState('');
+    const [newTrialEndDate, setNewTrialEndDate] = useState('');
     const [activeTab, setActiveTab]             = useState('all'); // all | trial | suspended
 
     const fetchStats = async () => {
@@ -113,7 +116,12 @@ const SuperAdminDashboard = () => {
         if (!subscriptionModal || !newPlan) return;
         setActionLoading(subscriptionModal._id + '-sub');
         try {
-            await updateSubscription(subscriptionModal._id, { subscriptionPlan: newPlan });
+            await updateSubscription(subscriptionModal._id, {
+                subscriptionPlan: newPlan,
+                subscriptionStatus: newStatus,
+                renewalDate: newStatus === 'active' ? (newRenewalDate || null) : null,
+                trialEndDate: newStatus === 'trial' ? (newTrialEndDate || null) : null
+            });
             setSubscriptionModal(null); fetchPumps(); fetchStats();
         } catch (err) { console.error(err); }
         finally { setActionLoading(null); }
@@ -372,7 +380,13 @@ const SuperAdminDashboard = () => {
                                                             Suspend
                                                         </button>
                                                     )}
-                                                    <button onClick={() => { setSubscriptionModal(pump); setNewPlan(pump.subscriptionPlan); }}
+                                                    <button onClick={() => {
+                                                        setSubscriptionModal(pump);
+                                                        setNewPlan(pump.subscriptionPlan);
+                                                        setNewStatus(pump.subscriptionStatus);
+                                                        setNewRenewalDate(pump.renewalDate ? new Date(pump.renewalDate).toISOString().split('T')[0] : '');
+                                                        setNewTrialEndDate(pump.trialEndDate ? new Date(pump.trialEndDate).toISOString().split('T')[0] : '');
+                                                    }}
                                                         className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 rounded-lg text-xs font-medium transition-colors">
                                                         <Crown className="w-3 h-3" /> Plan
                                                     </button>
@@ -455,6 +469,36 @@ const SuperAdminDashboard = () => {
                                 </button>
                             ))}
                         </div>
+
+                        {/* Status Select */}
+                        <div className="mt-4">
+                            <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Subscription Status</label>
+                            <select value={newStatus} onChange={e => setNewStatus(e.target.value)}
+                                className="w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-orange-500 transition-colors">
+                                <option value="trial">Free Trial</option>
+                                <option value="active">Active (Paid)</option>
+                                <option value="suspended">Suspended</option>
+                                <option value="cancelled">Cancelled</option>
+                            </select>
+                        </div>
+
+                        {/* Date Picker depending on Status */}
+                        {newStatus === 'trial' && (
+                            <div className="mt-4 mb-5">
+                                <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Trial End Date</label>
+                                <input type="date" value={newTrialEndDate} onChange={e => setNewTrialEndDate(e.target.value)}
+                                    className="w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-orange-500 transition-colors" />
+                            </div>
+                        )}
+                        {newStatus === 'active' && (
+                            <div className="mt-4 mb-5">
+                                <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Next Billing / Renewal Date</label>
+                                <input type="date" value={newRenewalDate} onChange={e => setNewRenewalDate(e.target.value)}
+                                    className="w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-orange-500 transition-colors" />
+                            </div>
+                        )}
+                        {['suspended', 'cancelled'].includes(newStatus) && <div className="mb-5" />}
+
                         <div className="flex gap-3">
                             <button onClick={() => setSubscriptionModal(null)}
                                 className="flex-1 py-2.5 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-sm font-medium transition-colors">

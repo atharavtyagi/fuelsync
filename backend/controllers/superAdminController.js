@@ -174,12 +174,13 @@ const activatePump = async (req, res) => {
 // ─── UPDATE SUBSCRIPTION ───────────────────────────────────────────────────────
 // @route   PUT /api/super-admin/pumps/:id/subscription
 const updateSubscription = async (req, res) => {
-    const { subscriptionPlan, subscriptionStatus, renewalDate } = req.body;
+    const { subscriptionPlan, subscriptionStatus, renewalDate, trialEndDate } = req.body;
     try {
         const updates = {};
         if (subscriptionPlan) updates.subscriptionPlan = subscriptionPlan;
         if (subscriptionStatus) updates.subscriptionStatus = subscriptionStatus;
-        if (renewalDate) updates.renewalDate = renewalDate;
+        if (renewalDate !== undefined) updates.renewalDate = renewalDate;
+        if (trialEndDate !== undefined) updates.trialEndDate = trialEndDate;
 
         const pump = await Pump.findByIdAndUpdate(req.params.id, updates, { new: true });
         if (!pump) return res.status(404).json({ message: 'Pump not found' });
