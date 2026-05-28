@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Fuel, Eye, EyeOff, Loader2, Shield } from 'lucide-react';
+import { Fuel, Eye, EyeOff, Loader2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 const Login = () => {
@@ -31,11 +31,7 @@ const Login = () => {
         }
     };
 
-    const demoAccounts = [
-        { label: 'Super Admin', email: 'fuelsync1@gmail.com', password: 'Fuelsync@2026', color: 'text-orange-400' },
-        { label: 'Pump Owner', email: 'rajesh@hpfuels.com', password: 'Owner@123', color: 'text-blue-400' },
-        { label: 'Customer', email: 'customer1.hpfuelslaxmi@fuelsync.demo', password: 'Customer@123', color: 'text-emerald-400' },
-    ];
+
 
     return (
         <div className="min-h-screen bg-slate-950 flex items-center justify-center p-4">
@@ -123,33 +119,7 @@ const Login = () => {
                     </p>
                 </motion.div>
 
-                {/* Demo Accounts */}
-                <motion.div
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    transition={{ delay: 0.3 }}
-                    className="mt-6 bg-slate-900/50 border border-slate-800 rounded-2xl p-5"
-                >
-                    <div className="flex items-center gap-2 mb-3">
-                        <Shield className="w-4 h-4 text-slate-400" />
-                        <p className="text-slate-400 text-xs font-medium">DEMO ACCOUNTS (click to fill)</p>
-                    </div>
-                    <div className="space-y-2">
-                        {demoAccounts.map((account) => (
-                            <button
-                                key={account.label}
-                                onClick={() => { setEmail(account.email); setPassword(account.password); setError(''); }}
-                                className="w-full flex items-center justify-between px-3 py-2.5 bg-slate-800 hover:bg-slate-700 rounded-xl transition-colors text-left"
-                            >
-                                <div>
-                                    <span className={`text-xs font-semibold ${account.color}`}>{account.label}</span>
-                                    <p className="text-slate-500 text-xs">{account.email}</p>
-                                </div>
-                                <span className="text-slate-600 text-xs">Click to fill</span>
-                            </button>
-                        ))}
-                    </div>
-                </motion.div>
+
             </div>
         </div>
     );
