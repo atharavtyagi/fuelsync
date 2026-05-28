@@ -25,6 +25,7 @@ import Feedback from './pages/Feedback';
 import Configuration from './pages/Configuration';
 import Profile from './pages/Profile';
 import SubscriptionPage from './pages/SubscriptionPage';
+import Staff from './pages/Staff';
 
 // Customer pages
 import CustomerDashboard from './pages/CustomerDashboard';
@@ -101,6 +102,11 @@ function App() {
                             <Route path="/config" element={<Configuration />} />
                             <Route path="/profile" element={<Profile />} />
                             <Route path="/subscription" element={<SubscriptionPage />} />
+                            <Route path="/staff" element={
+                                <ProtectedRoute roles={['owner']}>
+                                    <Staff />
+                                </ProtectedRoute>
+                            } />
                         </Route>
 
                         {/* ─── CUSTOMER ROUTES ────────────────────────────────── */}

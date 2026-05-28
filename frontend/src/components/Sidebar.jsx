@@ -3,7 +3,7 @@ import { useAuth } from '../context/AuthContext';
 import {
     LayoutDashboard, BarChart3, Receipt, Users, Gift,
     Tag, MessageSquare, Settings, LogOut, Fuel, User,
-    CreditCard, Crown, Copy, Zap
+    CreditCard, Crown, Copy, Zap, UserCheck
 } from 'lucide-react';
 import { useState } from 'react';
 import { getJoinLink } from '../api/pump';
@@ -13,6 +13,7 @@ const ownerNavItems = [
     { icon: BarChart3,       label: 'Analytics',     path: '/analytics' },
     { icon: Receipt,         label: 'Transactions',  path: '/transactions' },
     { icon: Users,           label: 'Customers',     path: '/customers' },
+    { icon: UserCheck,       label: 'Manage Staff',  path: '/staff' },
     { icon: Gift,            label: 'Rewards',       path: '/rewards' },
     { icon: Tag,             label: 'Promotions',    path: '/promotions' },
     { icon: MessageSquare,   label: 'Feedback',      path: '/feedback' },
