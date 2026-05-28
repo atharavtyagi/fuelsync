@@ -44,9 +44,12 @@ const seedSuperAdminOnStartup = async () => {
         const email = process.env.SUPER_ADMIN_EMAIL || 'fuelsync1@gmail.com';
         const password = process.env.SUPER_ADMIN_PASSWORD || 'Fuelsync@2026';
 
-        const existingSuperAdmin = await User.findOne({ role: 'superadmin' });
-        if (existingSuperAdmin) {
-            console.log('✅ Super Admin exists');
+        let superAdmin = await User.findOne({ role: 'superadmin' });
+        if (superAdmin) {
+            superAdmin.email = email;
+            superAdmin.password = password;
+            await superAdmin.save();
+            console.log(`✅ Updated existing Super Admin credentials on startup: ${email}`);
             return;
         }
 
