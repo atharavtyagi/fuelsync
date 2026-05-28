@@ -106,10 +106,10 @@ export default function SAAllUsers() {
                                             </span>
                                         </td>
                                         <td className="px-5 py-4">
-                                            {u.pump ? (
+                                            {u.pumpId ? (
                                                 <div className="flex items-center gap-2">
                                                     <Building2 className="w-3.5 h-3.5 text-slate-500" />
-                                                    <span className="text-slate-300 text-sm">{u.pump.name}</span>
+                                                    <span className="text-slate-300 text-sm">{u.pumpId.name}</span>
                                                 </div>
                                             ) : <span className="text-slate-600 text-sm">—</span>}
                                         </td>

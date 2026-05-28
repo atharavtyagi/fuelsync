@@ -6,7 +6,8 @@ import { submitProfileChangeRequest, getMyProfileRequest } from '../api/transact
 import {
     User, Phone, MapPin, Mail, Save, Edit3,
     Copy, Tag, CheckCircle, Loader2, Shield,
-    Building2, Crown, Clock, Camera, X, AlertTriangle, Send
+    Building2, Crown, Clock, Camera, X, AlertTriangle, Send,
+    FileText, Fuel
 } from 'lucide-react';
 
 const inputCls = (editable) =>
@@ -46,6 +47,7 @@ const Profile = () => {
     const [profile, setProfile] = useState({
         name: '', email: '', phone: '', address: '', bio: '', referralCode: ''
     });
+    const [pumpDetails, setPumpDetails] = useState(null);
     const [isEditing, setIsEditing]     = useState(false);
     const [loading, setLoading]         = useState(true);
     const [saving, setSaving]           = useState(false);
@@ -73,6 +75,16 @@ const Profile = () => {
                     bio:          data.bio          || '',
                     referralCode: data.referralCode || '',
                 });
+
+                if (authUser?.role === 'owner') {
+                    try {
+                        const { data: pumpData } = await api.get('/pump/me');
+                        setPumpDetails(pumpData);
+                    } catch (err) {
+                        console.error('Error fetching pump details:', err);
+                    }
+                }
+
                 // Fetch pending change request for customers
                 if (authUser?.role === 'customer') {
                     try {
@@ -288,6 +300,97 @@ const Profile = () => {
                     </form>
                 </div>
             </div>
+
+            {/* ── Pump Business & Registration Info (owners only) ── */}
+            {authUser?.role === 'owner' && pumpDetails && (
+                <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 space-y-6">
+                    <div className="flex items-center gap-2 mb-4 border-b border-slate-800 pb-3">
+                        <Building2 className="w-5 h-5 text-orange-500" />
+                        <div>
+                            <h3 className="text-white font-semibold">Business & Pump Details</h3>
+                            <p className="text-slate-500 text-xs mt-0.5">Details entered during your account registration</p>
+                        </div>
+                    </div>
+                    
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                        <div>
+                            <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Pump Name</label>
+                            <div className="text-white text-sm bg-slate-800/50 rounded-xl px-4 py-2.5 border border-slate-800">
+                                {pumpDetails.name || '—'}
+                            </div>
+                        </div>
+
+                        <div>
+                            <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Oil Company</label>
+                            <div className="text-white text-sm bg-slate-800/50 rounded-xl px-4 py-2.5 border border-slate-800">
+                                {pumpDetails.companyName || '—'}
+                            </div>
+                        </div>
+
+                        <div>
+                            <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">GST Number</label>
+                            <div className="text-white text-sm bg-slate-800/50 rounded-xl px-4 py-2.5 border border-slate-800 font-mono uppercase">
+                                {pumpDetails.gstNumber || '—'}
+                            </div>
+                        </div>
+
+                        <div>
+                            <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">License Number</label>
+                            <div className="text-white text-sm bg-slate-800/50 rounded-xl px-4 py-2.5 border border-slate-800 font-mono">
+                                {pumpDetails.licenseNumber || '—'}
+                            </div>
+                        </div>
+
+                        <div>
+                            <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Dealership Type</label>
+                            <div className="text-white text-sm bg-slate-800/50 rounded-xl px-4 py-2.5 border border-slate-800">
+                                {pumpDetails.dealershipType || '—'}
+                            </div>
+                        </div>
+
+                        <div>
+                            <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Nozzles Count</label>
+                            <div className="text-white text-sm bg-slate-800/50 rounded-xl px-4 py-2.5 border border-slate-800">
+                                {pumpDetails.numNozzles || '—'}
+                            </div>
+                        </div>
+
+                        <div>
+                            <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Operating Hours</label>
+                            <div className="text-white text-sm bg-slate-800/50 rounded-xl px-4 py-2.5 border border-slate-800 flex items-center gap-1.5">
+                                <Clock className="w-3.5 h-3.5 text-slate-500" />
+                                {pumpDetails.operatingHours?.is24Hours 
+                                    ? '24 Hours Open' 
+                                    : `${pumpDetails.operatingHours?.opening || '06:00'} - ${pumpDetails.operatingHours?.closing || '22:00'}`
+                                }
+                            </div>
+                        </div>
+
+                        <div>
+                            <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Region / State & Pincode</label>
+                            <div className="text-white text-sm bg-slate-800/50 rounded-xl px-4 py-2.5 border border-slate-800">
+                                {pumpDetails.state ? `${pumpDetails.state}${pumpDetails.pincode ? ` - ${pumpDetails.pincode}` : ''}` : '—'}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Configured Fuel Types</label>
+                        <div className="flex flex-wrap gap-2">
+                            {pumpDetails.fuelTypes && pumpDetails.fuelTypes.length > 0 ? (
+                                pumpDetails.fuelTypes.map(fuel => (
+                                    <span key={fuel} className="flex items-center gap-1.5 text-xs px-3 py-1.5 bg-slate-800 border border-slate-700 text-slate-300 rounded-xl font-medium">
+                                        <Fuel className="w-3.5 h-3.5 text-orange-400" />
+                                        {fuel}
+                                    </span>
+                                ))
+                            ) : (
+                                <span className="text-slate-500 text-sm">No fuel types configured</span>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            )}
 
             {/* ── Security Info ── */}
             <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6">

@@ -1,4 +1,5 @@
 const User = require('../models/User');
+const Pump = require('../models/Pump');
 const generateToken = require('../utils/generateToken');
 
 // ─── GET USER PROFILE ──────────────────────────────────────────────────────────
@@ -14,6 +15,17 @@ const getUserProfile = async (req, res) => {
             await user.save();
         }
 
+        // Fetch pump details to populate phone/address for owners
+        let phone = user.phone;
+        let address = user.address;
+        if (user.role === 'owner' && user.pumpId) {
+            const pump = await Pump.findById(user.pumpId);
+            if (pump) {
+                if (!phone) phone = pump.phone;
+                if (!address) address = pump.address;
+            }
+        }
+
         res.json({
             _id: user._id,
             name: user.name,
@@ -21,8 +33,8 @@ const getUserProfile = async (req, res) => {
             role: user.role,
             pumpId: user.pumpId,
             points: user.points,
-            phone: user.phone,
-            address: user.address,
+            phone: phone || '',
+            address: address || '',
             bio: user.bio,
             avatar: user.avatar,
             referralCode: user.referralCode,
@@ -53,6 +65,14 @@ const updateUserProfile = async (req, res) => {
         }
 
         const updatedUser = await user.save();
+
+        // Sync with Pump if the user is owner
+        if (updatedUser.role === 'owner' && updatedUser.pumpId) {
+            await Pump.findByIdAndUpdate(updatedUser.pumpId, {
+                phone: updatedUser.phone,
+                address: updatedUser.address
+            });
+        }
 
         res.json({
             _id: updatedUser._id,

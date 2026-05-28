@@ -6,9 +6,10 @@ import {
     Search, Activity, Loader2, Crown,
     BarChart3, RefreshCw, AlertTriangle,
     IndianRupee, UserCheck, Zap, ArrowUpRight,
-    ArrowDownRight, Calendar, Eye, ChevronRight
+    ArrowDownRight, Calendar, Eye, ChevronRight,
+    Mail, Phone, MapPin, FileText, Fuel, X
 } from 'lucide-react';
-import { getPlatformStats, getAllPumps, suspendPump, activatePump, updateSubscription } from '../api/superAdmin';
+import { getPlatformStats, getAllPumps, suspendPump, activatePump, updateSubscription, getPumpById } from '../api/superAdmin';
 import { getPlanPrice, getPlanDetails } from '../config/plans';
 
 // ── helpers ──────────────────────────────────────────────────
@@ -65,6 +66,7 @@ const SuperAdminDashboard = () => {
     const [actionLoading, setActionLoading]     = useState(null);
     const [subscriptionModal, setSubscriptionModal] = useState(null);
     const [newPlan, setNewPlan]                 = useState('');
+    const [detailsModal, setDetailsModal]       = useState(null);
     const [newStatus, setNewStatus]             = useState('');
     const [newRenewalDate, setNewRenewalDate]   = useState('');
     const [newTrialEndDate, setNewTrialEndDate] = useState('');
@@ -125,6 +127,18 @@ const SuperAdminDashboard = () => {
             setSubscriptionModal(null); fetchPumps(); fetchStats();
         } catch (err) { console.error(err); }
         finally { setActionLoading(null); }
+    };
+
+    const handleViewDetails = async (id) => {
+        setActionLoading(id + '-view');
+        try {
+            const { data } = await getPumpById(id);
+            setDetailsModal(data);
+        } catch (e) {
+            console.error('Failed to fetch pump details:', e);
+        } finally {
+            setActionLoading(null);
+        }
     };
 
     // Filter pumps by active tab
@@ -390,6 +404,12 @@ const SuperAdminDashboard = () => {
                                                         className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 rounded-lg text-xs font-medium transition-colors">
                                                         <Crown className="w-3 h-3" /> Plan
                                                     </button>
+                                                    <button onClick={() => handleViewDetails(pump._id)}
+                                                        disabled={!!actionLoading}
+                                                        className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 rounded-lg text-xs font-medium transition-colors disabled:opacity-50">
+                                                        {actionLoading === pump._id + '-view' ? <Loader2 className="w-3 h-3 animate-spin" /> : <Eye className="w-3 h-3" />}
+                                                        View
+                                                    </button>
                                                 </div>
                                             </td>
                                         </tr>
@@ -507,6 +527,182 @@ const SuperAdminDashboard = () => {
                             <button onClick={handleUpdateSubscription} disabled={!!actionLoading}
                                 className="flex-1 py-2.5 bg-orange-500 hover:bg-orange-600 text-white rounded-xl text-sm font-medium transition-colors disabled:opacity-50 flex items-center justify-center gap-2">
                                 {actionLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Update Plan'}
+                            </button>
+                        </div>
+                    </motion.div>
+                </div>
+            )}
+
+            {/* Detailed Pump Info Modal */}
+            {detailsModal && (
+                <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+                    <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
+                        className="bg-slate-900 border border-slate-700 rounded-3xl p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl space-y-6 animate-in fade-in zoom-in-95 duration-200">
+                        
+                        {/* Header */}
+                        <div className="flex items-center justify-between border-b border-slate-800 pb-4">
+                            <div className="flex items-center gap-3">
+                                <div className="w-12 h-12 rounded-2xl flex items-center justify-center text-white text-lg font-bold"
+                                    style={{ backgroundColor: detailsModal.pump.themeColor || '#f97316' }}>
+                                    {detailsModal.pump.name.charAt(0)}
+                                </div>
+                                <div>
+                                    <h3 className="text-white font-bold text-xl">{detailsModal.pump.name}</h3>
+                                    <p className="text-slate-400 text-xs mt-0.5">/join/{detailsModal.pump.slug}</p>
+                                </div>
+                            </div>
+                            <button onClick={() => setDetailsModal(null)} className="p-1.5 rounded-xl hover:bg-slate-800 text-slate-400 hover:text-white transition-colors">
+                                <X className="w-5 h-5" />
+                            </button>
+                        </div>
+
+                        {/* Two columns layout */}
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            
+                            {/* Column 1: Pump & Owner Contact */}
+                            <div className="space-y-4">
+                                <h4 className="text-orange-400 font-semibold text-xs uppercase tracking-wider">Owner & Business Contact</h4>
+                                <div className="bg-slate-800/40 border border-slate-800 rounded-2xl p-4 space-y-3">
+                                    <div className="flex items-start gap-2.5">
+                                        <UserCheck className="w-4 h-4 text-slate-500 mt-0.5" />
+                                        <div>
+                                            <p className="text-slate-400 text-xs">Owner Name</p>
+                                            <p className="text-white text-sm font-medium">{detailsModal.owner?.name || detailsModal.pump.ownerName || '—'}</p>
+                                        </div>
+                                    </div>
+                                    <div className="flex items-start gap-2.5">
+                                        <Mail className="w-4 h-4 text-slate-500 mt-0.5" />
+                                        <div>
+                                            <p className="text-slate-400 text-xs">Business Email</p>
+                                            <p className="text-white text-sm font-medium break-all">{detailsModal.owner?.email || detailsModal.pump.businessEmail || '—'}</p>
+                                        </div>
+                                    </div>
+                                    <div className="flex items-start gap-2.5">
+                                        <Phone className="w-4 h-4 text-slate-500 mt-0.5" />
+                                        <div>
+                                            <p className="text-slate-400 text-xs">Contact Phone</p>
+                                            <p className="text-white text-sm font-medium">{detailsModal.pump.phone || '—'}</p>
+                                        </div>
+                                    </div>
+                                    <div className="flex items-start gap-2.5">
+                                        <MapPin className="w-4 h-4 text-slate-500 mt-0.5" />
+                                        <div>
+                                            <p className="text-slate-400 text-xs">Address</p>
+                                            <p className="text-white text-sm font-medium leading-relaxed">
+                                                {detailsModal.pump.address || '—'}
+                                                {detailsModal.pump.state ? `, ${detailsModal.pump.state}` : ''}
+                                                {detailsModal.pump.pincode ? ` - ${detailsModal.pump.pincode}` : ''}
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <h4 className="text-orange-400 font-semibold text-xs uppercase tracking-wider pt-2">Subscription Info</h4>
+                                <div className="bg-slate-800/40 border border-slate-800 rounded-2xl p-4 space-y-3">
+                                    <div className="flex justify-between items-center text-sm">
+                                        <span className="text-slate-400">Plan</span>
+                                        <span className={`text-xs px-2.5 py-0.5 rounded-md font-semibold ${planColors[detailsModal.pump.subscriptionPlan] || 'bg-slate-700 text-slate-300'}`}>
+                                            {detailsModal.pump.subscriptionPlan}
+                                        </span>
+                                    </div>
+                                    <div className="flex justify-between items-center text-sm">
+                                        <span className="text-slate-400">Status</span>
+                                        <span className={`capitalize text-xs px-2.5 py-0.5 rounded-full border font-medium ${
+                                            detailsModal.pump.subscriptionStatus === 'active' ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30' :
+                                            detailsModal.pump.subscriptionStatus === 'trial' ? 'bg-yellow-500/10 text-yellow-400 border-yellow-500/30' :
+                                            'bg-red-500/10 text-red-400 border-red-500/30'
+                                        }`}>
+                                            {detailsModal.pump.subscriptionStatus}
+                                        </span>
+                                    </div>
+                                    {detailsModal.pump.subscriptionStatus === 'trial' && detailsModal.pump.trialEndDate && (
+                                        <div className="flex justify-between items-center text-xs">
+                                            <span className="text-slate-400">Trial Ends</span>
+                                            <span className="text-white font-mono">{new Date(detailsModal.pump.trialEndDate).toLocaleDateString('en-IN', { dateStyle: 'medium' })}</span>
+                                        </div>
+                                    )}
+                                    {detailsModal.pump.subscriptionStatus === 'active' && detailsModal.pump.renewalDate && (
+                                        <div className="flex justify-between items-center text-xs">
+                                            <span className="text-slate-400">Renewal Date</span>
+                                            <span className="text-white font-mono">{new Date(detailsModal.pump.renewalDate).toLocaleDateString('en-IN', { dateStyle: 'medium' })}</span>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+
+                            {/* Column 2: Business & Regulatory Details */}
+                            <div className="space-y-4">
+                                <h4 className="text-orange-400 font-semibold text-xs uppercase tracking-wider">Regulatory & Business</h4>
+                                <div className="bg-slate-800/40 border border-slate-800 rounded-2xl p-4 space-y-3">
+                                    <div className="flex justify-between text-sm">
+                                        <span className="text-slate-400">GST Number</span>
+                                        <span className="text-white font-mono uppercase">{detailsModal.pump.gstNumber || '—'}</span>
+                                    </div>
+                                    <div className="flex justify-between text-sm">
+                                        <span className="text-slate-400">License Number</span>
+                                        <span className="text-white font-mono">{detailsModal.pump.licenseNumber || '—'}</span>
+                                    </div>
+                                    <div className="flex justify-between text-sm">
+                                        <span className="text-slate-400">Dealership Type</span>
+                                        <span className="text-white font-medium">{detailsModal.pump.dealershipType || '—'}</span>
+                                    </div>
+                                    <div className="flex justify-between text-sm">
+                                        <span className="text-slate-400">Company / Brand</span>
+                                        <span className="text-white font-medium">{detailsModal.pump.companyName || '—'}</span>
+                                    </div>
+                                    <div className="flex justify-between text-sm">
+                                        <span className="text-slate-400">Nozzle Count</span>
+                                        <span className="text-white font-medium">{detailsModal.pump.numNozzles || '—'}</span>
+                                    </div>
+                                    <div className="flex justify-between text-sm">
+                                        <span className="text-slate-400">Operating Hours</span>
+                                        <span className="text-white text-xs">
+                                            {detailsModal.pump.operatingHours?.is24Hours
+                                                ? '24 Hours Open'
+                                                : `${detailsModal.pump.operatingHours?.opening || '06:00'} - ${detailsModal.pump.operatingHours?.closing || '22:00'}`
+                                            }
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <h4 className="text-orange-400 font-semibold text-xs uppercase tracking-wider pt-2">Real-Time Stats</h4>
+                                <div className="grid grid-cols-3 gap-2">
+                                    <div className="bg-slate-800/40 border border-slate-800 rounded-xl p-3 text-center">
+                                        <p className="text-white text-lg font-bold">{detailsModal.stats?.customers || 0}</p>
+                                        <p className="text-slate-500 text-[10px] uppercase font-semibold">Customers</p>
+                                    </div>
+                                    <div className="bg-slate-800/40 border border-slate-800 rounded-xl p-3 text-center">
+                                        <p className="text-white text-lg font-bold">{detailsModal.stats?.staff || 0}</p>
+                                        <p className="text-slate-500 text-[10px] uppercase font-semibold">Staff</p>
+                                    </div>
+                                    <div className="bg-slate-800/40 border border-slate-800 rounded-xl p-3 text-center">
+                                        <p className="text-white text-lg font-bold">{detailsModal.stats?.transactions || 0}</p>
+                                        <p className="text-slate-500 text-[10px] uppercase font-semibold">Txns</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Fuel types row */}
+                        <div>
+                            <h4 className="text-orange-400 font-semibold text-xs uppercase tracking-wider mb-2">Configured Fuel Types</h4>
+                            <div className="flex flex-wrap gap-2">
+                                {detailsModal.pump.fuelTypes && detailsModal.pump.fuelTypes.length > 0 ? (
+                                    detailsModal.pump.fuelTypes.map(fuel => (
+                                        <span key={fuel} className="flex items-center gap-1 text-xs px-2.5 py-1 bg-slate-800 border border-slate-700 text-slate-300 rounded-lg">
+                                            <Fuel className="w-3.5 h-3.5 text-orange-500" />
+                                            {fuel}
+                                        </span>
+                                    ))
+                                ) : (
+                                    <span className="text-slate-500 text-xs">No fuel types registered</span>
+                                )}
+                            </div>
+                        </div>
+
+                        <div className="flex pt-2 border-t border-slate-800">
+                            <button onClick={() => setDetailsModal(null)} className="w-full py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold rounded-xl text-sm transition-colors">
+                                Close Details
                             </button>
                         </div>
                     </motion.div>

@@ -86,7 +86,9 @@ const registerPump = async (req, res) => {
             password,
             role: 'owner',
             pumpId: pump._id,
-            referralCode
+            referralCode,
+            phone: phone || '',
+            address: address || '',
         });
 
         res.status(201).json({

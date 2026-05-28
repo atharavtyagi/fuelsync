@@ -197,10 +197,25 @@ const getAllUsers = async (req, res) => {
     const page = parseInt(req.query.page) || 1;
     const limit = parseInt(req.query.limit) || 20;
     const skip = (page - 1) * limit;
+    const search = req.query.search || '';
+    const role = req.query.role || '';
 
     try {
-        const total = await User.countDocuments({ role: { $ne: 'superadmin' } });
-        const users = await User.find({ role: { $ne: 'superadmin' } })
+        const query = { role: { $ne: 'superadmin' } };
+
+        if (role) {
+            query.role = role;
+        }
+
+        if (search) {
+            query.$or = [
+                { name: { $regex: search, $options: 'i' } },
+                { email: { $regex: search, $options: 'i' } }
+            ];
+        }
+
+        const total = await User.countDocuments(query);
+        const users = await User.find(query)
             .select('-password')
             .populate('pumpId', 'name slug')
             .sort({ createdAt: -1 })
