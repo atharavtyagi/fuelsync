@@ -1,4 +1,6 @@
 const PlatformFeedback = require('../models/PlatformFeedback');
+const User = require('../models/User');
+const notify = require('../utils/notifyUser');
 
 // ─── SUBMIT PLATFORM FEEDBACK (any logged-in user) ────────────────────────────
 // @route  POST /api/platform-feedback
@@ -18,6 +20,24 @@ const submitPlatformFeedback = async (req, res) => {
             category: category || 'Other',
             comment:  comment.trim()
         });
+
+        // Notify super admins
+        try {
+            const superAdmins = await User.find({ role: 'superadmin' });
+            const isBugOrSupport = ['Bug Report', 'Support'].includes(category);
+            for (const sa of superAdmins) {
+                await notify({
+                    userId: sa._id,
+                    title: category === 'Bug Report' ? 'New Bug Reported' : category === 'Support' ? 'New Support Ticket' : 'New Platform Feedback',
+                    message: `${req.user.name} (${req.user.role}) submitted: "${comment.substring(0, 50)}${comment.length > 50 ? '...' : ''}"`,
+                    type: category === 'Bug Report' ? 'error' : category === 'Support' ? 'warning' : 'info',
+                    category: isBugOrSupport ? 'feedback' : 'system',
+                    link: isBugOrSupport ? '/super-admin/issues' : '/super-admin/platform-feedback'
+                });
+            }
+        } catch (err) {
+            console.error('Failed to notify superadmins of platform feedback:', err);
+        }
 
         res.status(201).json({ message: 'Feedback submitted successfully', feedback });
     } catch (error) {

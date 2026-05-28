@@ -91,6 +91,23 @@ const registerPump = async (req, res) => {
             address: address || '',
         });
 
+        // Notify super admins about the new pump registration
+        try {
+            const superAdmins = await User.find({ role: 'superadmin' });
+            for (const sa of superAdmins) {
+                await notify({
+                    userId: sa._id,
+                    title: 'New Pump Registered',
+                    message: `Pump "${pumpName}" has completed registration on the ${subscriptionPlan || 'Starter'} plan.`,
+                    type: 'info',
+                    category: 'system',
+                    link: '/super-admin/pumps'
+                });
+            }
+        } catch (err) {
+            console.error('Failed to notify superadmins of new pump:', err);
+        }
+
         res.status(201).json({
             _id: user._id,
             name: user.name,

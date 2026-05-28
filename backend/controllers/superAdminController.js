@@ -2,6 +2,7 @@ const Pump = require('../models/Pump');
 const User = require('../models/User');
 const Transaction = require('../models/Transaction');
 const mongoose = require('mongoose');
+const notify = require('../utils/notifyUser');
 
 // ─── GET PLATFORM STATS ────────────────────────────────────────────────────────
 // @route   GET /api/super-admin/stats
@@ -149,6 +150,24 @@ const suspendPump = async (req, res) => {
             { new: true }
         );
         if (!pump) return res.status(404).json({ message: 'Pump not found' });
+
+        // Notify super admins
+        try {
+            const superAdmins = await User.find({ role: 'superadmin' });
+            for (const sa of superAdmins) {
+                await notify({
+                    userId: sa._id,
+                    title: 'Pump Suspended',
+                    message: `Pump "${pump.name}" has been suspended.`,
+                    type: 'warning',
+                    category: 'system',
+                    link: '/super-admin/pumps'
+                });
+            }
+        } catch (err) {
+            console.error(err);
+        }
+
         res.json({ message: `Pump "${pump.name}" has been suspended`, pump });
     } catch (error) {
         res.status(500).json({ message: error.message });
@@ -165,6 +184,24 @@ const activatePump = async (req, res) => {
             { new: true }
         );
         if (!pump) return res.status(404).json({ message: 'Pump not found' });
+
+        // Notify super admins
+        try {
+            const superAdmins = await User.find({ role: 'superadmin' });
+            for (const sa of superAdmins) {
+                await notify({
+                    userId: sa._id,
+                    title: 'Pump Activated',
+                    message: `Pump "${pump.name}" has been activated.`,
+                    type: 'success',
+                    category: 'system',
+                    link: '/super-admin/pumps'
+                });
+            }
+        } catch (err) {
+            console.error(err);
+        }
+
         res.json({ message: `Pump "${pump.name}" has been activated`, pump });
     } catch (error) {
         res.status(500).json({ message: error.message });
@@ -184,6 +221,23 @@ const updateSubscription = async (req, res) => {
 
         const pump = await Pump.findByIdAndUpdate(req.params.id, updates, { new: true });
         if (!pump) return res.status(404).json({ message: 'Pump not found' });
+
+        // Notify super admins
+        try {
+            const superAdmins = await User.find({ role: 'superadmin' });
+            for (const sa of superAdmins) {
+                await notify({
+                    userId: sa._id,
+                    title: 'Subscription Updated',
+                    message: `Pump "${pump.name}" plan updated to ${pump.subscriptionPlan} (${pump.subscriptionStatus}).`,
+                    type: 'success',
+                    category: 'system',
+                    link: '/super-admin/pumps'
+                });
+            }
+        } catch (err) {
+            console.error(err);
+        }
 
         res.json({ message: 'Subscription updated', pump });
     } catch (error) {

@@ -4,7 +4,7 @@ const notificationSchema = new mongoose.Schema({
     pumpId: {
         type: mongoose.Schema.Types.ObjectId,
         ref: 'Pump',
-        required: true,
+        required: false,
         index: true
     },
     userId: {
