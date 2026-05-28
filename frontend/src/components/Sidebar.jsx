@@ -3,7 +3,7 @@ import { useAuth } from '../context/AuthContext';
 import {
     LayoutDashboard, BarChart3, Receipt, Users, Gift,
     Tag, MessageSquare, Settings, LogOut, Fuel, User,
-    CreditCard, Crown, Copy, Zap, UserCheck
+    CreditCard, Crown, Copy, Zap, UserCheck, X
 } from 'lucide-react';
 import { useState } from 'react';
 import { getJoinLink } from '../api/pump';
@@ -52,7 +52,7 @@ const statusDot = {
     cancelled: 'bg-slate-500',
 };
 
-const Sidebar = () => {
+const Sidebar = ({ isOpen, setIsOpen }) => {
     const { user, pump, isOwner, isStaff, isCustomer, logout } = useAuth();
     const navigate = useNavigate();
     const [joinLink, setJoinLink]     = useState('');
@@ -82,6 +82,7 @@ const Sidebar = () => {
         <NavLink
             to={path}
             end={path.endsWith('dashboard')}
+            onClick={() => setIsOpen(false)}
             className={({ isActive }) =>
                 `flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-200 text-sm group ${
                     isActive ? 'text-white shadow-lg' : 'text-slate-400 hover:text-white hover:bg-slate-800'
@@ -97,42 +98,61 @@ const Sidebar = () => {
     );
 
     return (
-        /* Fixed sidebar — always visible */
-        <aside className="fixed top-0 left-0 h-screen w-64 bg-slate-900 border-r border-slate-800 flex flex-col z-40 overflow-hidden">
+        <>
+            {/* Backdrop overlay for mobile drawer view */}
+            {isOpen && (
+                <div
+                    className="fixed inset-0 bg-black/60 backdrop-blur-sm z-30 md:hidden transition-opacity duration-300"
+                    onClick={() => setIsOpen(false)}
+                />
+            )}
 
-            {/* ── Pump brand header ── */}
-            <div className="flex-shrink-0 p-5 border-b border-slate-800">
-                <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold text-lg shadow-lg flex-shrink-0"
-                        style={{ backgroundColor: themeColor }}>
-                        {pump?.logo
-                            ? <img src={pump.logo} alt={pump.name} className="w-full h-full object-cover rounded-xl" />
-                            : <Fuel className="w-5 h-5" />
-                        }
-                    </div>
-                    <div className="flex-1 min-w-0">
-                        <h2 className="text-white font-bold text-sm leading-tight truncate">
-                            {pump?.name || 'FuelSync'}
-                        </h2>
-                        {/* Only show subscription badge for owners/staff, not customers */}
-                        {!isCustomer && (
-                            <div className="flex items-center gap-1.5 mt-1">
-                                {pump?.subscriptionStatus && (
-                                    <span className={`w-1.5 h-1.5 rounded-full ${statusDot[pump.subscriptionStatus] || 'bg-slate-500'}`} />
-                                )}
-                                <span className={`text-xs px-1.5 py-0.5 rounded-md font-medium ${planBadgeColors[pump?.subscriptionPlan] || 'bg-slate-700 text-slate-300'}`}>
-                                    {pump?.subscriptionPlan || 'Free'}
-                                </span>
+            {/* Sidebar container */}
+            <aside className={`fixed top-0 left-0 h-screen w-64 bg-slate-900 border-r border-slate-800 flex flex-col z-40 overflow-hidden transition-transform duration-300 md:translate-x-0 ${
+                isOpen ? 'translate-x-0' : '-translate-x-full'
+            }`}>
+
+                {/* ── Pump brand header ── */}
+                <div className="flex-shrink-0 p-5 border-b border-slate-800">
+                    <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-3 min-w-0">
+                            <div className="w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold text-lg shadow-lg flex-shrink-0"
+                                style={{ backgroundColor: themeColor }}>
+                                {pump?.logo
+                                    ? <img src={pump.logo} alt={pump.name} className="w-full h-full object-cover rounded-xl" />
+                                    : <Fuel className="w-5 h-5" />
+                                }
                             </div>
-                        )}
+                            <div className="flex-1 min-w-0">
+                                <h2 className="text-white font-bold text-sm leading-tight truncate">
+                                    {pump?.name || 'FuelSync'}
+                                </h2>
+                                {/* Only show subscription badge for owners/staff, not customers */}
+                                {!isCustomer && (
+                                    <div className="flex items-center gap-1.5 mt-1">
+                                        {pump?.subscriptionStatus && (
+                                            <span className={`w-1.5 h-1.5 rounded-full ${statusDot[pump.subscriptionStatus] || 'bg-slate-500'}`} />
+                                        )}
+                                        <span className={`text-xs px-1.5 py-0.5 rounded-md font-medium ${planBadgeColors[pump?.subscriptionPlan] || 'bg-slate-700 text-slate-300'}`}>
+                                            {pump?.subscriptionPlan || 'Free'}
+                                        </span>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+
+                        {/* Mobile Close Button */}
+                        <button onClick={() => setIsOpen(false)} className="md:hidden p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg flex-shrink-0" title="Close menu">
+                            <X className="w-4 h-4" />
+                        </button>
+                    </div>
+
+                    <div className="mt-3 px-2 py-1 bg-slate-800 rounded-lg">
+                        <p className="text-xs text-slate-400">
+                            Logged in as <span className="font-semibold capitalize" style={{ color: themeColor }}>{user?.role}</span>
+                        </p>
                     </div>
                 </div>
-                <div className="mt-3 px-2 py-1 bg-slate-800 rounded-lg">
-                    <p className="text-xs text-slate-400">
-                        Logged in as <span className="font-semibold capitalize" style={{ color: themeColor }}>{user?.role}</span>
-                    </p>
-                </div>
-            </div>
 
             {/* ── Main navigation — scrollable ── */}
             <nav className="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">
@@ -198,6 +218,7 @@ const Sidebar = () => {
                 </button>
             </div>
         </aside>
+    </>
     );
 };
 

@@ -154,7 +154,7 @@ const Analytics = () => {
             </div>
 
             {/* ── KPI row ── */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <StatCard delay={0}   label="Total Revenue"      value={`₹${(stats.totalSales || 0).toLocaleString('en-IN')}`}   icon={IndianRupee} color={themeColor}  sub={`₹${weekTotal.toLocaleString('en-IN')} this week`} />
                 <StatCard delay={0.05} label="Total Litres Sold"  value={`${(stats.totalLiters || 0).toFixed(0)} L`}               icon={Droplet}     color="#3b82f6"  sub={`${totalFuelLiters.toFixed(0)} L this week`} />
                 <StatCard delay={0.1}  label="Total Customers"    value={(stats.totalCustomers || 0).toLocaleString('en-IN')}       icon={Users}       color="#10b981"  sub={`+${stats.newCustomers || 0} today`} />
@@ -162,7 +162,7 @@ const Analytics = () => {
             </div>
 
             {/* ── Secondary KPIs ── */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 {[
                     { label: "Today's Transactions", value: stats.transactionsToday || 0,  icon: Activity,  color: '#8b5cf6' },
                     { label: 'New Customers Today',  value: stats.newCustomers || 0,        icon: Users,     color: '#06b6d4' },

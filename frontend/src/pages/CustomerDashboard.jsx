@@ -265,7 +265,7 @@ const CustomerDashboard = () => {
                 </motion.div>
 
                 {/* 3 quick-stat cards */}
-                <div className="lg:col-span-2 grid grid-cols-3 gap-4">
+                <div className="lg:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <QuickStat delay={0.1} label="Loyalty Points"   value={(user.points || 0).toLocaleString('en-IN')}
                         sub={`${tier.name} tier`} icon={Star} color="#f59e0b" to="/rewards" />
                     <QuickStat delay={0.15} label="Total Spent"     value={`₹${totalSpent.toLocaleString('en-IN')}`}

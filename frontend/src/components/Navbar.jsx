@@ -1,10 +1,10 @@
 import { useAuth } from '../context/AuthContext';
-import { Bell, Search, LogOut } from 'lucide-react';
+import { Bell, Search, LogOut, Menu } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import NotificationBell from './NotificationBell';
 import { useSearch } from '../context/SearchContext';
 
-const Navbar = () => {
+const Navbar = ({ onMenuClick }) => {
     const { user, pump, logout, isCustomer } = useAuth();
     const { searchQuery, setSearchQuery } = useSearch();
     const navigate = useNavigate();
@@ -16,19 +16,26 @@ const Navbar = () => {
     };
 
     return (
-        <header className="flex justify-between items-center h-16 px-6 bg-slate-900 border-b border-slate-800 sticky top-0 z-30">
-            {/* Search Bar */}
-            <div className="relative hidden md:block w-72">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                    <Search className="h-4 w-4 text-slate-500" />
+        <header className="flex justify-between items-center h-16 px-4 sm:px-6 bg-slate-900 border-b border-slate-800 sticky top-0 z-30">
+            <div className="flex items-center flex-1 min-w-0">
+                {/* Mobile Menu Toggle Button */}
+                <button onClick={onMenuClick} className="md:hidden p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg flex-shrink-0 mr-3 transition-colors">
+                    <Menu className="w-5 h-5" />
+                </button>
+
+                {/* Search Bar */}
+                <div className="relative hidden md:block w-72">
+                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                        <Search className="h-4 w-4 text-slate-500" />
+                    </div>
+                    <input
+                        type="text"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        placeholder="Search customers, transactions..."
+                        className="block w-full pl-10 pr-4 py-2 bg-slate-800 border border-slate-700 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500 transition-all"
+                    />
                 </div>
-                <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search customers, transactions..."
-                    className="block w-full pl-10 pr-4 py-2 bg-slate-800 border border-slate-700 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500 transition-all"
-                />
             </div>
 
             {/* Right Actions */}

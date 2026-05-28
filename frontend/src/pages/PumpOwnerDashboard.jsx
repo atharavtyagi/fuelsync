@@ -182,7 +182,7 @@ const PumpOwnerDashboard = () => {
             )}
 
             {/* ── Stats Grid ── */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <StatCard icon={TrendingUp} label="Total Revenue"        value={`₹${(stats.totalSales || 0).toLocaleString('en-IN')}`} sub="All time" color={themeColor} trend={12} />
                 <StatCard icon={Users}      label="Total Customers"       value={stats.totalCustomers || 0} sub={`+${stats.newCustomers || 0} this week`} color="#6366f1" trend={8} />
                 <StatCard icon={Receipt}    label="Today's Transactions"  value={stats.transactionsToday || 0} color="#10b981" trend={stats.transactionsToday > 0 ? 5 : 0} />
@@ -413,7 +413,7 @@ const PumpOwnerDashboard = () => {
                             <Zap className="w-4 h-4" style={{ color: themeColor }} />
                             <h3 className="text-white font-semibold">Quick Actions</h3>
                         </div>
-                        <div className="grid grid-cols-3 gap-2">
+                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                             {[
                                 { label: 'Add Transaction',  path: '/transactions', icon: Receipt,   color: '#10b981' },
                                 { label: 'Manage Customers', path: '/customers',    icon: Users,     color: '#6366f1' },
