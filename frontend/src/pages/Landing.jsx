@@ -7,6 +7,7 @@ import {
   Twitter, Linkedin, Github, Mail, Zap, Users, IndianRupee,
   Menu, Phone, MapPin, Send, ExternalLink, Clock, Lock, HeartHandshake,
 } from 'lucide-react';
+import { loadPlans } from '../config/plans';
 
 // ── Smooth scroll helper ──────────────────────────────────────
 const scrollTo = (id) => {
@@ -420,38 +421,13 @@ function FeaturesSection() {
 // ═══════════════════════════════════════════════════════════════
 //  PRICING — reads from localStorage (set by Super Admin)
 // ═══════════════════════════════════════════════════════════════
-const DEFAULT_PLANS = [
-  {
-    id: 'starter', name: 'Starter', price: '999', period: '/mo', desc: 'Perfect for small pumps getting started.',
-    features: ['2 staff accounts', '100 customers', 'Basic analytics', 'Transaction management', 'Loyalty program', 'Email support'],
-    cta: 'Get Started', popular: false,
-  },
-  {
-    id: 'standard', name: 'Standard', price: '2,499', period: '/mo', desc: 'The most popular plan for growing pumps.',
-    features: ['10 staff accounts', '500 customers', 'Full analytics & reports', 'Promotion engine', 'Customer feedback', 'Priority email support'],
-    cta: 'Start Free Trial', popular: true,
-  },
-  {
-    id: 'enterprise', name: 'Enterprise', price: '4,999', period: '/mo', desc: 'For high-volume pumps that need it all.',
-    features: ['Unlimited staff', 'Unlimited customers', 'Advanced analytics + exports', 'Custom promotions', 'Dedicated account manager', '24/7 priority support'],
-    cta: 'Contact Sales', popular: false,
-  },
-];
-
-const loadLandingPlans = () => {
-  try {
-    const saved = localStorage.getItem('fuelsync_plans');
-    return saved ? JSON.parse(saved) : DEFAULT_PLANS;
-  } catch { return DEFAULT_PLANS; }
-};
-
 function PricingSection() {
   const navigate = useNavigate();
-  const [plans, setPlans] = useState(loadLandingPlans);
+  const [plans, setPlans] = useState(loadPlans);
 
   // Reload from localStorage when tab becomes visible (after admin saves)
   useEffect(() => {
-    const onFocus = () => setPlans(loadLandingPlans());
+    const onFocus = () => setPlans(loadPlans());
     window.addEventListener('focus', onFocus);
     return () => window.removeEventListener('focus', onFocus);
   }, []);

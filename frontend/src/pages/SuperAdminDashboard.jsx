@@ -9,6 +9,7 @@ import {
     ArrowDownRight, Calendar, Eye, ChevronRight
 } from 'lucide-react';
 import { getPlatformStats, getAllPumps, suspendPump, activatePump, updateSubscription } from '../api/superAdmin';
+import { getPlanPrice, getPlanDetails } from '../config/plans';
 
 // ── helpers ──────────────────────────────────────────────────
 const statusConfig = {
@@ -196,9 +197,9 @@ const SuperAdminDashboard = () => {
                         <p className="text-slate-400 text-xs font-semibold uppercase tracking-wider mb-4">Revenue by Plan (est.)</p>
                         <div className="space-y-3">
                             {[
-                                { plan: 'Starter', pricePerPump: 999, color: 'bg-slate-500' },
-                                { plan: 'Standard', pricePerPump: 2499, color: 'bg-blue-400' },
-                                { plan: 'Enterprise', pricePerPump: 4999, color: 'bg-orange-400' },
+                                { plan: 'Starter', pricePerPump: getPlanPrice('Starter', 999), color: 'bg-slate-500' },
+                                { plan: 'Standard', pricePerPump: getPlanPrice('Standard', 2499), color: 'bg-blue-400' },
+                                { plan: 'Enterprise', pricePerPump: getPlanPrice('Enterprise', 4999), color: 'bg-orange-400' },
                             ].map(({ plan, pricePerPump, color }) => {
                                 const count = (stats.planDistribution || []).find(p => p._id === plan)?.count || 0;
                                 const rev = count * pricePerPump;
@@ -437,9 +438,9 @@ const SuperAdminDashboard = () => {
                         </div>
                         <div className="space-y-2 mb-5">
                             {[
-                                { id: 'Starter', price: '₹999/mo', desc: '2 staff · 100 customers' },
-                                { id: 'Standard', price: '₹2,499/mo', desc: '10 staff · 500 customers' },
-                                { id: 'Enterprise', price: '₹4,999/mo', desc: 'Unlimited everything' },
+                                { id: 'Starter', price: `₹${getPlanDetails('Starter')?.price || '999'}/mo`, desc: '2 staff · 100 customers' },
+                                { id: 'Standard', price: `₹${getPlanDetails('Standard')?.price || '2,499'}/mo`, desc: '10 staff · 500 customers' },
+                                { id: 'Enterprise', price: `₹${getPlanDetails('Enterprise')?.price || '4,999'}/mo`, desc: 'Unlimited everything' },
                             ].map(plan => (
                                 <button key={plan.id} onClick={() => setNewPlan(plan.id)}
                                     className={`w-full flex items-center justify-between px-4 py-3 rounded-xl border transition-all ${newPlan === plan.id ? 'border-orange-500 bg-orange-500/10' : 'border-slate-700 hover:border-slate-600'}`}>

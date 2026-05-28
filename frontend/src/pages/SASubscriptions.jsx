@@ -3,13 +3,15 @@ import { CreditCard, CheckCircle, XCircle, Clock, Crown, Loader2, Building2 } fr
 import { getAllPumps, updateSubscription } from '../api/superAdmin';
 import { motion } from 'framer-motion';
 
-const planInfo = {
-    Starter:    { price: 999,  color: 'bg-slate-700 text-slate-300', features: '2 staff · 100 customers' },
-    Standard:   { price: 2499, color: 'bg-blue-500/20 text-blue-400', features: '10 staff · 500 customers' },
-    Enterprise: { price: 4999, color: 'bg-orange-500/20 text-orange-400', features: 'Unlimited everything' },
-};
+import { getPlanPrice, getPlanDetails } from '../config/plans';
 
 export default function SASubscriptions() {
+    const planInfo = {
+        Starter:    { price: getPlanPrice('Starter', 999),  color: 'bg-slate-700 text-slate-300', features: '2 staff · 100 customers' },
+        Standard:   { price: getPlanPrice('Standard', 2499), color: 'bg-blue-500/20 text-blue-400', features: '10 staff · 500 customers' },
+        Enterprise: { price: getPlanPrice('Enterprise', 4999), color: 'bg-orange-500/20 text-orange-400', features: 'Unlimited everything' },
+    };
+
     const [pumps, setPumps]           = useState([]);
     const [loading, setLoading]       = useState(true);
     const [modal, setModal]           = useState(null);

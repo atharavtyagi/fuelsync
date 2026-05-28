@@ -9,11 +9,12 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { getMyPump } from '../api/pump';
 import api from '../api/index';
+import { getPlanDetails } from '../config/plans';
 
 // ── Plans config (reads from localStorage if super-admin changed it)
 const DEFAULT_PLANS = [
     {
-        id: 'Starter', name: 'Starter', price: '999', period: '/month',
+        id: 'Starter', name: 'Starter', price: getPlanDetails('Starter')?.price || '999', period: '/month',
         description: 'Perfect for small pumps getting started.',
         color: '#64748b', highlight: false, badge: null,
         features: [
@@ -28,7 +29,7 @@ const DEFAULT_PLANS = [
         ],
     },
     {
-        id: 'Standard', name: 'Standard', price: '2,499', period: '/month',
+        id: 'Standard', name: 'Standard', price: getPlanDetails('Standard')?.price || '2,499', period: '/month',
         description: 'Most popular for growing pump businesses.',
         color: '#f97316', highlight: true, badge: '⭐ MOST POPULAR',
         features: [
@@ -43,7 +44,7 @@ const DEFAULT_PLANS = [
         ],
     },
     {
-        id: 'Enterprise', name: 'Enterprise', price: '4,999', period: '/month',
+        id: 'Enterprise', name: 'Enterprise', price: getPlanDetails('Enterprise')?.price || '4,999', period: '/month',
         description: 'Unlimited scale for large pump networks.',
         color: '#8b5cf6', highlight: false, badge: null,
         features: [
@@ -66,8 +67,14 @@ const loadPlans = () => {
             const p = JSON.parse(s);
             // merge with DEFAULT_PLANS features (local storage may not have features)
             return p.map(lp => {
-                const def = DEFAULT_PLANS.find(d => d.id === lp.id) || DEFAULT_PLANS[0];
-                return { ...def, ...lp, features: def.features };
+                const capitalizedId = lp.id.charAt(0).toUpperCase() + lp.id.slice(1).toLowerCase();
+                const def = DEFAULT_PLANS.find(d => d.id === capitalizedId) || DEFAULT_PLANS[0];
+                return { 
+                    ...def, 
+                    ...lp, 
+                    id: capitalizedId,
+                    features: def.features 
+                };
             });
         }
     } catch { /**/ }

@@ -4,23 +4,24 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Fuel, User, Building2, FileText, Check, ArrowRight, ArrowLeft, Eye, EyeOff, Loader2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
-const PLANS = [
-    {
-        id: 'Starter', name: 'Starter', price: '₹999', period: '/mo',
-        features: ['2 staff', '100 customers', 'Basic analytics'],
-        color: 'border-slate-600 hover:border-slate-500'
-    },
-    {
-        id: 'Standard', name: 'Standard', price: '₹2,499', period: '/mo',
-        features: ['10 staff', '500 customers', 'Full analytics', 'Promotions'],
-        color: 'border-orange-500 bg-orange-500/5', badge: 'POPULAR'
-    },
-    {
-        id: 'Enterprise', name: 'Enterprise', price: '₹4,999', period: '/mo',
-        features: ['Unlimited staff', 'Unlimited customers', 'Priority support'],
-        color: 'border-violet-500 hover:border-violet-400'
-    }
-];
+import { loadPlans } from '../config/plans';
+
+const getPlanColor = (planId, popular) => {
+    if (planId === 'Starter') return 'border-slate-600 hover:border-slate-500';
+    if (planId === 'Standard' || popular) return 'border-orange-500 bg-orange-500/5';
+    if (planId === 'Enterprise') return 'border-violet-500 hover:border-violet-400';
+    return 'border-slate-700 hover:border-slate-600';
+};
+
+const getPlanBadge = (plan) => {
+    if (plan.id === 'Standard' || plan.popular) return 'POPULAR';
+    return plan.badge || null;
+};
+
+const formatPrice = (price) => {
+    const cleanPrice = String(price).replace(/₹/g, '');
+    return `₹${cleanPrice}`;
+};
 
 const OIL_COMPANIES = [
     { id: 'Indian Oil', label: 'Indian Oil', short: 'IOCL', color: '#e11d48' },
@@ -52,6 +53,7 @@ const DEALERSHIP_TYPES = [
 ];
 
 const Register = () => {
+    const plansList = loadPlans();
     const [step, setStep] = useState(1);
     const [showPassword, setShowPassword] = useState(false);
     const [loading, setLoading] = useState(false);
@@ -302,15 +304,20 @@ const Register = () => {
                                     <div>
                                         <label className={labelClass}>Select Plan</label>
                                         <div className="grid grid-cols-3 gap-2">
-                                            {PLANS.map(plan => (
-                                                <button key={plan.id} type="button"
-                                                    onClick={() => setFormData(p => ({ ...p, subscriptionPlan: plan.id }))}
-                                                    className={`relative p-3 rounded-xl border-2 text-left transition-all duration-200 ${formData.subscriptionPlan === plan.id ? plan.color : 'border-slate-700 hover:border-slate-600'}`}>
-                                                    {plan.badge && <span className="absolute -top-2 right-2 bg-orange-500 text-white text-xs px-1.5 py-0.5 rounded-md font-bold">{plan.badge}</span>}
-                                                    <p className="text-white font-semibold text-sm">{plan.name}</p>
-                                                    <p className="text-orange-400 font-bold text-sm">{plan.price}<span className="text-slate-500 text-xs font-normal">/mo</span></p>
-                                                </button>
-                                            ))}
+                                            {plansList.map(plan => {
+                                                const color = getPlanColor(plan.id, plan.popular);
+                                                const badge = getPlanBadge(plan);
+                                                const priceDisplay = formatPrice(plan.price);
+                                                return (
+                                                    <button key={plan.id} type="button"
+                                                        onClick={() => setFormData(p => ({ ...p, subscriptionPlan: plan.id }))}
+                                                        className={`relative p-3 rounded-xl border-2 text-left transition-all duration-200 ${formData.subscriptionPlan === plan.id ? color : 'border-slate-700 hover:border-slate-600'}`}>
+                                                        {badge && <span className="absolute -top-2 right-2 bg-orange-500 text-white text-xs px-1.5 py-0.5 rounded-md font-bold">{badge}</span>}
+                                                        <p className="text-white font-semibold text-sm">{plan.name}</p>
+                                                        <p className="text-orange-400 font-bold text-sm">{priceDisplay}<span className="text-slate-500 text-xs font-normal">/mo</span></p>
+                                                    </button>
+                                                );
+                                            })}
                                         </div>
                                         <p className="text-xs text-slate-500 mt-2">✨ 14-day free trial. No credit card required.</p>
                                     </div>
