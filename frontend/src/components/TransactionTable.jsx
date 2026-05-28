@@ -27,6 +27,9 @@ const TransactionTable = ({ transactions, showUser = false, onEdit, onDelete, th
                         {showUser && (
                             <th className="px-5 py-3.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Customer</th>
                         )}
+                        {showUser && (
+                            <th className="px-5 py-3.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Recorded By</th>
+                        )}
                         <th className="px-5 py-3.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Date</th>
                         <th className="px-5 py-3.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Fuel</th>
                         <th className="px-5 py-3.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Liters</th>
@@ -65,6 +68,20 @@ const TransactionTable = ({ transactions, showUser = false, onEdit, onDelete, th
                                                     <p className="text-slate-500 text-xs">{t.userId?.email || ''}</p>
                                                 </div>
                                             </div>
+                                        </td>
+                                    )}
+
+                                    {/* Recorded By */}
+                                    {showUser && (
+                                        <td className="px-5 py-4 whitespace-nowrap">
+                                            {t.createdBy ? (
+                                                <div>
+                                                    <p className="text-white text-sm font-medium">{t.createdBy.name}</p>
+                                                    <p className="text-slate-500 text-xs capitalize">{t.createdBy.role}</p>
+                                                </div>
+                                            ) : (
+                                                <span className="text-slate-500 text-xs">—</span>
+                                            )}
                                         </td>
                                     )}
 

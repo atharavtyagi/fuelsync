@@ -68,7 +68,8 @@ const addTransaction = async (req, res) => {
             amount,
             pointsEarned,
             isDoublePoints: isDoublePoints || false,
-            redeemedPoints: redeemedPoints || 0
+            redeemedPoints: redeemedPoints || 0,
+            createdBy: req.user._id
         });
 
         user.points += pointsEarned;
@@ -151,11 +152,18 @@ const getAllTransactions = async (req, res) => {
     const page = parseInt(req.query.page) || 1;
     const limit = parseInt(req.query.limit) || 20;
     const skip = (page - 1) * limit;
+    const { createdBy } = req.query;
 
     try {
-        const total = await Transaction.countDocuments({ pumpId });
-        const transactions = await Transaction.find({ pumpId })
+        const query = { pumpId };
+        if (createdBy) {
+            query.createdBy = createdBy;
+        }
+
+        const total = await Transaction.countDocuments(query);
+        const transactions = await Transaction.find(query)
             .populate('userId', 'name email')
+            .populate('createdBy', 'name email role')
             .sort({ date: -1 })
             .skip(skip)
             .limit(limit);

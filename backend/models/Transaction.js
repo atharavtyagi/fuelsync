@@ -15,10 +15,12 @@ const transactionSchema = new mongoose.Schema({
     isDoublePoints: { type: Boolean, default: false },
     redeemedPoints: { type: Number, default: 0 },
     date: { type: Date, default: Date.now },
+    createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: false }
 });
 
 // Compound index for tenant-scoped queries
 transactionSchema.index({ pumpId: 1, date: -1 });
 transactionSchema.index({ pumpId: 1, userId: 1 });
+transactionSchema.index({ pumpId: 1, createdBy: 1 });
 
 module.exports = mongoose.model('Transaction', transactionSchema);

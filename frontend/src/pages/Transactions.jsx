@@ -6,7 +6,7 @@ import TransactionTable from '../components/TransactionTable';
 import {
     getAllTransactions, getUserTransactions, addTransaction as apiAddTransaction,
     updateTransaction, deleteTransaction as apiDeleteTransaction,
-    getPrices, getCustomers, getAvailableRedemptions, getSettings
+    getPrices, getCustomers, getAvailableRedemptions, getSettings, getStaff
 } from '../api/transactions';
 import {
     Plus, User, Droplet, Gift, Star, CheckCircle, Zap,
@@ -367,6 +367,8 @@ const Transactions = () => {
     const [customers, setCustomers]       = useState([]);
     const [prices, setPrices]             = useState({});
     const [loyaltyConfig, setLoyaltyConfig] = useState(null); // fetched from settings
+    const [staffList, setStaffList]       = useState([]);
+    const [filterStaff, setFilterStaff]   = useState('all');
 
     const [modalOpen, setModalOpen]       = useState(false);
     const [editingTx, setEditingTx]       = useState(null);
@@ -383,7 +385,11 @@ const Transactions = () => {
         setLoading(true);
         try {
             if (isAdmin) {
-                const { data } = await getAllTransactions({ page, limit: LIMIT });
+                const params = { page, limit: LIMIT };
+                if (filterStaff !== 'all') {
+                    params.createdBy = filterStaff;
+                }
+                const { data } = await getAllTransactions(params);
                 setTransactions(data.transactions || data);
                 setTotal(data.total || 0);
             } else {
@@ -393,9 +399,13 @@ const Transactions = () => {
             }
         } catch { /**/ }
         finally { setLoading(false); }
-    }, [page, isAdmin, user._id]);
+    }, [page, isAdmin, user._id, filterStaff]);
 
     useEffect(() => { fetchTransactions(); }, [fetchTransactions]);
+
+    useEffect(() => {
+        setPage(1);
+    }, [filterStaff]);
 
     useEffect(() => {
         if (!isAdmin) return;
@@ -408,6 +418,10 @@ const Transactions = () => {
         // Fetch loyalty config so TransactionForm shows correct points preview
         getSettings().then(({ data }) => {
             setLoyaltyConfig(data.loyalty || { enabled: true, eligibleFuelTypes: [], pointsPerUnit: 100 });
+        }).catch(() => {});
+        // Fetch staff list for filters
+        getStaff().then(({ data }) => {
+            setStaffList(data || []);
         }).catch(() => {});
     }, [isAdmin]);
 
@@ -453,6 +467,7 @@ const Transactions = () => {
                 t.userId?.name?.toLowerCase().includes(q) ||
                 t.userId?.email?.toLowerCase().includes(q) ||
                 t.fuelType?.toLowerCase().includes(q) ||
+                t.createdBy?.name?.toLowerCase().includes(q) ||
                 String(t.amount).includes(q);
             const matchFuel = filterFuel === 'all' || t.fuelType === filterFuel;
             return matchSearch && matchFuel;
@@ -519,27 +534,44 @@ const Transactions = () => {
             )}
 
             {/* Filters */}
-            <div className="flex flex-wrap gap-3 items-center">
-                {/* Local search */}
-                <div className="relative flex-1 min-w-[200px]">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
-                    <input value={search} onChange={e => setSearch(e.target.value)}
-                        placeholder="Search customer, fuel type, amount…"
-                        className="w-full bg-slate-900 border border-slate-800 text-white rounded-xl pl-9 pr-4 py-2.5 text-sm focus:outline-none focus:border-orange-500 transition-colors placeholder-slate-600"
-                    />
-                    {search && <button onClick={() => setSearch('')} className="absolute right-3 top-1/2 -translate-y-1/2"><X className="w-4 h-4 text-slate-500 hover:text-white" /></button>}
+            <div className="flex flex-wrap gap-4 items-center justify-between">
+                <div className="flex flex-wrap gap-3 items-center flex-1 min-w-0">
+                    {/* Local search */}
+                    <div className="relative flex-1 max-w-md min-w-[200px]">
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+                        <input value={search} onChange={e => setSearch(e.target.value)}
+                            placeholder="Search customer, staff name, fuel type, amount…"
+                            className="w-full bg-slate-900 border border-slate-800 text-white rounded-xl pl-9 pr-4 py-2.5 text-sm focus:outline-none focus:border-orange-500 transition-colors placeholder-slate-600"
+                        />
+                        {search && <button onClick={() => setSearch('')} className="absolute right-3 top-1/2 -translate-y-1/2"><X className="w-4 h-4 text-slate-500 hover:text-white" /></button>}
+                    </div>
+
+                    {/* Fuel type filter */}
+                    <div className="flex gap-1.5 flex-wrap">
+                        {['all', ...pumpFuelTypes].map(f => (
+                            <button key={f} onClick={() => setFilterFuel(f)}
+                                className={`px-3 py-2 rounded-xl text-xs font-medium transition-all border capitalize ${filterFuel === f ? 'text-white border-transparent' : 'text-slate-400 border-slate-800 bg-slate-900 hover:border-slate-700 hover:text-white'}`}
+                                style={filterFuel === f ? { backgroundColor: f === 'all' ? themeColor : FUEL_COLORS[f] || themeColor } : {}}>
+                                {f === 'all' ? 'All Fuels' : f}
+                            </button>
+                        ))}
+                    </div>
                 </div>
 
-                {/* Fuel type filter */}
-                <div className="flex gap-1.5">
-                    {['all', ...pumpFuelTypes].map(f => (
-                        <button key={f} onClick={() => setFilterFuel(f)}
-                            className={`px-3 py-2 rounded-xl text-xs font-medium transition-all border capitalize ${filterFuel === f ? 'text-white border-transparent' : 'text-slate-400 border-slate-800 bg-slate-900 hover:border-slate-700 hover:text-white'}`}
-                            style={filterFuel === f ? { backgroundColor: f === 'all' ? themeColor : FUEL_COLORS[f] || themeColor } : {}}>
-                            {f === 'all' ? 'All Fuels' : f}
-                        </button>
-                    ))}
-                </div>
+                {/* Staff Filter dropdown */}
+                {isAdmin && staffList.length > 0 && (
+                    <div className="flex items-center gap-2 flex-shrink-0">
+                        <Filter className="w-4 h-4 text-slate-500" />
+                        <span className="text-xs text-slate-400 font-medium">Operator:</span>
+                        <select value={filterStaff} onChange={e => setFilterStaff(e.target.value)}
+                            className="bg-slate-900 border border-slate-800 text-slate-300 rounded-xl px-4 py-2 text-xs font-medium focus:outline-none focus:border-orange-500 transition-all cursor-pointer hover:border-slate-750">
+                            <option value="all">All Operators / Staff</option>
+                            {staffList.map(s => (
+                                <option key={s._id} value={s._id}>{s.name} ({s.email})</option>
+                            ))}
+                        </select>
+                    </div>
+                )}
             </div>
 
             {/* Table */}
