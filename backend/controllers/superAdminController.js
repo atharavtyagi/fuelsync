@@ -53,6 +53,62 @@ const getPlatformStats = async (req, res) => {
             { $sort: { _id: 1 } }
         ]);
 
+        // Calculate platform trends
+        const now = new Date();
+        const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const currentWeekStart = new Date(startOfToday.getTime() - 6 * 24 * 60 * 60 * 1000);
+        const priorWeekStart = new Date(startOfToday.getTime() - 13 * 24 * 60 * 60 * 1000);
+
+        // 1. Pumps Trend
+        const currentWeekPumps = await Pump.countDocuments({ createdAt: { $gte: currentWeekStart } });
+        const priorWeekPumps = await Pump.countDocuments({ createdAt: { $gte: priorWeekStart, $lt: currentWeekStart } });
+        let pumpsTrend = 0;
+        if (priorWeekPumps > 0) {
+            pumpsTrend = Math.round(((currentWeekPumps - priorWeekPumps) / priorWeekPumps) * 100);
+        } else if (currentWeekPumps > 0) {
+            pumpsTrend = 100;
+        }
+
+        // 2. Users Trend
+        const currentWeekUsers = await User.countDocuments({ role: { $ne: 'superadmin' }, createdAt: { $gte: currentWeekStart } });
+        const priorWeekUsers = await User.countDocuments({ role: { $ne: 'superadmin' }, createdAt: { $gte: priorWeekStart, $lt: currentWeekStart } });
+        let usersTrend = 0;
+        if (priorWeekUsers > 0) {
+            usersTrend = Math.round(((currentWeekUsers - priorWeekUsers) / priorWeekUsers) * 100);
+        } else if (currentWeekUsers > 0) {
+            usersTrend = 100;
+        }
+
+        // 3. Platform Revenue Trend
+        const currentWeekRevenueAgg = await Transaction.aggregate([
+            { $match: { date: { $gte: currentWeekStart } } },
+            { $group: { _id: null, total: { $sum: '$amount' } } }
+        ]);
+        const currentWeekRevenue = currentWeekRevenueAgg[0]?.total || 0;
+
+        const priorWeekRevenueAgg = await Transaction.aggregate([
+            { $match: { date: { $gte: priorWeekStart, $lt: currentWeekStart } } },
+            { $group: { _id: null, total: { $sum: '$amount' } } }
+        ]);
+        const priorWeekRevenue = priorWeekRevenueAgg[0]?.total || 0;
+
+        let revenueTrend = 0;
+        if (priorWeekRevenue > 0) {
+            revenueTrend = Math.round(((currentWeekRevenue - priorWeekRevenue) / priorWeekRevenue) * 100);
+        } else if (currentWeekRevenue > 0) {
+            revenueTrend = 100;
+        }
+
+        // 4. Trial Pumps Trend
+        const currentWeekTrialPumps = await Pump.countDocuments({ subscriptionStatus: 'trial', createdAt: { $gte: currentWeekStart } });
+        const priorWeekTrialPumps = await Pump.countDocuments({ subscriptionStatus: 'trial', createdAt: { $gte: priorWeekStart, $lt: currentWeekStart } });
+        let trialPumpsTrend = 0;
+        if (priorWeekTrialPumps > 0) {
+            trialPumpsTrend = Math.round(((currentWeekTrialPumps - priorWeekTrialPumps) / priorWeekTrialPumps) * 100);
+        } else if (currentWeekTrialPumps > 0) {
+            trialPumpsTrend = 100;
+        }
+
         res.json({
             overview: {
                 totalPumps,
@@ -62,7 +118,11 @@ const getPlatformStats = async (req, res) => {
                 totalUsers,
                 totalOwners,
                 totalCustomers,
-                totalRevenue: revenueAgg[0]?.total || 0
+                totalRevenue: revenueAgg[0]?.total || 0,
+                pumpsTrend,
+                usersTrend,
+                revenueTrend,
+                trialPumpsTrend
             },
             planDistribution: planDist,
             monthlySignups,

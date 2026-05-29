@@ -187,10 +187,10 @@ const SuperAdminDashboard = () => {
                 </div>
             ) : (
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-                    <StatCard icon={Building2}    label="Total Pumps"       value={stats?.overview?.totalPumps}    sub={`${stats?.overview?.activePumps} active`}        color="bg-orange-500"  trend={12} />
-                    <StatCard icon={Users}         label="Total Users"       value={stats?.overview?.totalUsers}    sub={`${stats?.overview?.totalCustomers} customers`}  color="bg-blue-500"    trend={8}  />
-                    <StatCard icon={IndianRupee}   label="Platform Revenue"  value={`₹${(stats?.overview?.totalRevenue || 0).toLocaleString('en-IN')}`}                   color="bg-emerald-500" trend={24} />
-                    <StatCard icon={Clock}         label="Trial Pumps"       value={stats?.overview?.trialPumps}    sub={`${stats?.overview?.suspendedPumps} suspended`}  color="bg-yellow-500"  trend={-3} />
+                    <StatCard icon={Building2}    label="Total Pumps"       value={stats?.overview?.totalPumps}    sub={`${stats?.overview?.activePumps} active`}        color="bg-orange-500"  trend={stats?.overview?.pumpsTrend} />
+                    <StatCard icon={Users}         label="Total Users"       value={stats?.overview?.totalUsers}    sub={`${stats?.overview?.totalCustomers} customers`}  color="bg-blue-500"    trend={stats?.overview?.usersTrend}  />
+                    <StatCard icon={IndianRupee}   label="Platform Revenue"  value={`₹${(stats?.overview?.totalRevenue || 0).toLocaleString('en-IN')}`}                   color="bg-emerald-500" trend={stats?.overview?.revenueTrend} />
+                    <StatCard icon={Clock}         label="Trial Pumps"       value={stats?.overview?.trialPumps}    sub={`${stats?.overview?.suspendedPumps} suspended`}  color="bg-yellow-500"  trend={stats?.overview?.trialPumpsTrend} />
                 </div>
             )}
 
