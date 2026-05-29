@@ -17,9 +17,10 @@ export const AuthProvider = ({ children }) => {
             // Restore pump info if available
             const pumpInfo = JSON.parse(localStorage.getItem('pumpInfo') || 'null');
             if (pumpInfo) setPump(pumpInfo);
+            refreshUser();
         }
         setLoading(false);
-    }, []);
+    }, [refreshUser]);
 
     const saveUser = (data) => {
         setUser(data);

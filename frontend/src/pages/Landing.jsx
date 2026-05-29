@@ -311,12 +311,12 @@ function HeroSection() {
           <p className="text-slate-700 text-[11px] mb-3 uppercase tracking-[0.2em] font-semibold">Works with dealers of</p>
           <div className="flex items-center justify-center gap-5 flex-wrap">
             {[
-              { name: 'Indian Oil', color: '#e11d48', letter: 'I' },
-              { name: 'HPCL', color: '#2563eb', letter: 'H' },
-              { name: 'BPCL', color: '#16a34a', letter: 'B' },
-              { name: 'Nayara Energy', color: '#7c3aed', letter: 'N' },
-              { name: 'Reliance BP', color: '#0891b2', letter: 'R' },
-              { name: 'Shell', color: '#ca8a04', letter: 'S' },
+              { name: 'Indian Oil', color: '#f97316', letter: 'I' },
+              { name: 'HPCL', color: '#1e40af', letter: 'H' },
+              { name: 'BPCL', color: '#eab308', letter: 'B' },
+              { name: 'Nayara Energy', color: '#06b6d4', letter: 'N' },
+              { name: 'Reliance BP', color: '#16a34a', letter: 'R' },
+              { name: 'Shell', color: '#ef4444', letter: 'S' },
             ].map(co => (
               <div key={co.name} className="flex items-center gap-2 opacity-35 hover:opacity-60 transition-opacity duration-300 cursor-default">
                 <div className="w-5 h-5 rounded-full flex items-center justify-center text-white text-[10px] font-black flex-shrink-0"
