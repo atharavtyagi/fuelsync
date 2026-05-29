@@ -23,14 +23,17 @@ const formatPrice = (price) => {
     return `₹${cleanPrice}`;
 };
 
+const RANDOM_COLORS = ['#ec4899', '#8b5cf6', '#6366f1', '#14b8a6', '#f43f5e', '#a855f7', '#d946ef', '#10b981'];
+const getRandomColor = () => RANDOM_COLORS[Math.floor(Math.random() * RANDOM_COLORS.length)];
+
 const OIL_COMPANIES = [
-    { id: 'Indian Oil', label: 'Indian Oil', short: 'IOCL', color: '#e11d48' },
-    { id: 'HPCL', label: 'HPCL', short: 'HP', color: '#2563eb' },
-    { id: 'BPCL', label: 'BPCL', short: 'BP', color: '#16a34a' },
-    { id: 'Nayara Energy', label: 'Nayara Energy', short: 'NE', color: '#7c3aed' },
-    { id: 'Reliance BP', label: 'Reliance BP', short: 'RBP', color: '#0891b2' },
-    { id: 'Shell', label: 'Shell', short: 'SH', color: '#ca8a04' },
-    { id: 'Other', label: 'Other / Private', short: 'OT', color: '#475569' },
+    { id: 'Indian Oil', label: 'Indian Oil', short: 'IOCL', color: '#f97316' },     // orange
+    { id: 'HPCL', label: 'HPCL', short: 'HP', color: '#1e40af' },                 // dark blue
+    { id: 'BPCL', label: 'BPCL', short: 'BP', color: '#eab308' },                 // yellow
+    { id: 'Nayara Energy', label: 'Nayara Energy', short: 'NE', color: '#06b6d4' }, // sea blue
+    { id: 'Reliance BP', label: 'Reliance BP', short: 'RBP', color: '#16a34a' },   // green
+    { id: 'Shell', label: 'Shell', short: 'SH', color: '#ef4444' },               // red
+    { id: 'Other', label: 'Other / Private', short: 'OT', color: '#6366f1' },       // default random
 ];
 
 const INDIAN_STATES = [
@@ -83,6 +86,7 @@ const Register = () => {
         openingTime: '06:00',
         closingTime: '22:00',
         is24Hours: false,
+        themeColor: '#f97316'
     });
 
     const handleChange = (e) => {
@@ -259,12 +263,18 @@ const Register = () => {
                                             {OIL_COMPANIES.map(co => (
                                                 <button
                                                     key={co.id} type="button"
-                                                    onClick={() => setFormData(p => ({ ...p, companyName: co.id }))}
+                                                    onClick={() => {
+                                                        let color = co.color;
+                                                        if (co.id === 'Other') {
+                                                            color = getRandomColor();
+                                                        }
+                                                        setFormData(p => ({ ...p, companyName: co.id, themeColor: color }));
+                                                    }}
                                                     className={`p-2.5 rounded-xl border-2 text-center transition-all duration-200 ${formData.companyName === co.id ? 'scale-105 shadow-lg' : 'border-slate-700 hover:border-slate-500 bg-slate-800'}`}
-                                                    style={formData.companyName === co.id ? { borderColor: co.color, backgroundColor: co.color + '18' } : {}}
+                                                    style={formData.companyName === co.id ? { borderColor: formData.themeColor || co.color, backgroundColor: (formData.themeColor || co.color) + '18' } : {}}
                                                 >
                                                     <div className="w-7 h-7 rounded-full mx-auto mb-1 flex items-center justify-center text-white text-xs font-black"
-                                                        style={{ backgroundColor: formData.companyName === co.id ? co.color : '#334155' }}>
+                                                        style={{ backgroundColor: formData.companyName === co.id ? (formData.themeColor || co.color) : '#334155' }}>
                                                         {co.short.charAt(0)}
                                                     </div>
                                                     <p className="text-xs font-semibold leading-tight text-slate-300">{co.label}</p>

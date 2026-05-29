@@ -66,10 +66,34 @@ const seedSuperAdminOnStartup = async () => {
     }
 };
 
+const migratePumpThemeColors = async () => {
+    try {
+        const Pump = require('./models/Pump');
+        const pumps = await Pump.find({});
+        console.log(`🔍 Checking theme colors for ${pumps.length} pumps...`);
+        let updatedCount = 0;
+        for (const pump of pumps) {
+            const originalColor = pump.themeColor;
+            await pump.save();
+            if (pump.themeColor !== originalColor) {
+                updatedCount++;
+            }
+        }
+        if (updatedCount > 0) {
+            console.log(`✅ Successfully migrated/updated ${updatedCount} pump theme colors.`);
+        } else {
+            console.log(`ℹ️ All pump theme colors are up to date.`);
+        }
+    } catch (err) {
+        console.error('❌ Error migrating pump theme colors:', err.message);
+    }
+};
+
 mongoose.connect(process.env.MONGO_URI)
     .then(() => {
         console.log('✅ MongoDB Connected');
         seedSuperAdminOnStartup();
+        migratePumpThemeColors();
     })
     .catch(err => {
         console.error('❌ MongoDB connection error:', err);

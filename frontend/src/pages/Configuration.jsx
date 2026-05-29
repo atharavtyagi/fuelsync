@@ -323,25 +323,40 @@ function BrandingTab({ themeColor }) {
             {/* Theme colour picker */}
             <div>
                 <Label>Theme Colour</Label>
-                <p className="text-slate-500 text-xs mb-3">This colour is used across the sidebar, buttons, and UI accents for your pump.</p>
-                <div className="flex flex-wrap gap-3">
-                    {THEME_COLORS.map(tc => (
-                        <button key={tc.value} onClick={() => setForm(p => ({ ...p, themeColor: tc.value }))}
-                            className="relative w-9 h-9 rounded-xl border-2 transition-all hover:scale-110"
-                            style={{ backgroundColor: tc.value, borderColor: form.themeColor === tc.value ? '#fff' : 'transparent' }}
-                            title={tc.label}>
-                            {form.themeColor === tc.value && (
-                                <CheckCircle className="w-4 h-4 text-white absolute inset-0 m-auto drop-shadow" />
-                            )}
-                        </button>
-                    ))}
-                    {/* Custom hex */}
-                    <div className="flex items-center gap-2">
-                        <input type="color" value={form.themeColor} onChange={e => setForm(p => ({ ...p, themeColor: e.target.value }))}
-                            className="w-9 h-9 rounded-xl cursor-pointer border-0 bg-transparent" title="Custom colour" />
-                        <span className="text-slate-400 text-xs font-mono">{form.themeColor}</span>
+                {pump?.companyName && pump.companyName !== 'Other' ? (
+                    <div className="p-4 bg-slate-800/50 rounded-xl border border-slate-700/50 flex items-center justify-between">
+                        <div>
+                            <p className="text-white text-sm font-medium">Locked to Brand Color</p>
+                            <p className="text-slate-400 text-xs mt-0.5">Your theme color is managed automatically based on your oil company brand.</p>
+                        </div>
+                        <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold text-white" style={{ backgroundColor: form.themeColor }}>
+                            <div className="w-2 h-2 rounded-full bg-white animate-pulse" />
+                            {pump.companyName}
+                        </div>
                     </div>
-                </div>
+                ) : (
+                    <>
+                        <p className="text-slate-500 text-xs mb-3">This colour is used across the sidebar, buttons, and UI accents for your pump.</p>
+                        <div className="flex flex-wrap gap-3">
+                            {THEME_COLORS.map(tc => (
+                                <button key={tc.value} type="button" onClick={() => setForm(p => ({ ...p, themeColor: tc.value }))}
+                                    className="relative w-9 h-9 rounded-xl border-2 transition-all hover:scale-110"
+                                    style={{ backgroundColor: tc.value, borderColor: form.themeColor === tc.value ? '#fff' : 'transparent' }}
+                                    title={tc.label}>
+                                    {form.themeColor === tc.value && (
+                                        <CheckCircle className="w-4 h-4 text-white absolute inset-0 m-auto drop-shadow" />
+                                    )}
+                                </button>
+                            ))}
+                            {/* Custom hex */}
+                            <div className="flex items-center gap-2">
+                                <input type="color" value={form.themeColor} onChange={e => setForm(p => ({ ...p, themeColor: e.target.value }))}
+                                    className="w-9 h-9 rounded-xl cursor-pointer border-0 bg-transparent" title="Custom colour" />
+                                <span className="text-slate-400 text-xs font-mono">{form.themeColor}</span>
+                            </div>
+                        </div>
+                    </>
+                )}
 
                 {/* Preview */}
                 <div className="mt-4 p-4 bg-slate-800 rounded-2xl flex items-center gap-4">

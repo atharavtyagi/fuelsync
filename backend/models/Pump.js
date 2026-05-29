@@ -75,4 +75,26 @@ pumpSchema.methods.getPlanLimits = function () {
     return limits[this.subscriptionPlan] || limits.Starter;
 };
 
+// Enforce theme color based on company name
+pumpSchema.pre('save', function (next) {
+    const colors = {
+        'Indian Oil': '#f97316',
+        'HPCL': '#1e40af',
+        'BPCL': '#eab308',
+        'Nayara Energy': '#06b6d4',
+        'Reliance BP': '#16a34a',
+        'Shell': '#ef4444'
+    };
+    
+    if (this.companyName && colors[this.companyName]) {
+        this.themeColor = colors[this.companyName];
+    } else {
+        const RANDOM_COLORS = ['#ec4899', '#8b5cf6', '#6366f1', '#14b8a6', '#f43f5e', '#a855f7', '#d946ef', '#10b981'];
+        if (!this.themeColor || this.themeColor === '#f97316') {
+            this.themeColor = RANDOM_COLORS[Math.floor(Math.random() * RANDOM_COLORS.length)];
+        }
+    }
+    next();
+});
+
 module.exports = mongoose.model('Pump', pumpSchema);

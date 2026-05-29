@@ -19,19 +19,31 @@ const getMyPump = async (req, res) => {
 // @route   PUT /api/pump/me
 const updateMyPump = async (req, res) => {
     try {
+        const pump = await Pump.findById(req.user.pumpId);
+        if (!pump) return res.status(404).json({ message: 'Pump not found' });
+
         const allowedFields = ['name', 'phone', 'address', 'logo', 'themeColor'];
-        const updates = {};
         allowedFields.forEach(field => {
-            if (req.body[field] !== undefined) updates[field] = req.body[field];
+            if (req.body[field] !== undefined) {
+                // If companyName maps to a standard brand, prevent user from changing the themeColor
+                if (field === 'themeColor') {
+                    const colors = {
+                        'Indian Oil': '#f97316',
+                        'HPCL': '#1e40af',
+                        'BPCL': '#eab308',
+                        'Nayara Energy': '#06b6d4',
+                        'Reliance BP': '#16a34a',
+                        'Shell': '#ef4444'
+                    };
+                    if (pump.companyName && colors[pump.companyName]) {
+                        return; // Skip themeColor update for branded pumps
+                    }
+                }
+                pump[field] = req.body[field];
+            }
         });
 
-        const pump = await Pump.findByIdAndUpdate(
-            req.user.pumpId,
-            updates,
-            { new: true }
-        );
-
-        if (!pump) return res.status(404).json({ message: 'Pump not found' });
+        await pump.save();
         res.json(pump);
     } catch (error) {
         res.status(400).json({ message: error.message });

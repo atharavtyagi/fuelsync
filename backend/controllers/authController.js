@@ -29,7 +29,7 @@ const generateSlug = (name) => {
 const registerPump = async (req, res) => {
     const {
         name, email, password,
-        pumpName, companyName, phone, address, state, pincode,
+        pumpName, companyName, themeColor, phone, address, state, pincode,
         subscriptionPlan,
         gstNumber, licenseNumber, dealershipType, fuelTypes, numNozzles,
         openingTime, closingTime, is24Hours
@@ -58,6 +58,7 @@ const registerPump = async (req, res) => {
             slug,
             ownerName: name,
             companyName: companyName || '',
+            themeColor: themeColor || '#f97316',
             businessEmail: email,
             phone: phone || '',
             address: address || '',

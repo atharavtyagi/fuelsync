@@ -24,7 +24,8 @@ const DEMO_PUMPS = [
         address: 'Plot 12, Laxmi Nagar, New Delhi - 110092',
         subscriptionPlan: 'Standard',
         subscriptionStatus: 'active',
-        themeColor: '#f97316'
+        companyName: 'HPCL',
+        themeColor: '#1e40af'
     },
     {
         name: 'Tyagi Petroleum',
@@ -35,7 +36,8 @@ const DEMO_PUMPS = [
         address: 'NH-58, Meerut Road, Ghaziabad - 201001',
         subscriptionPlan: 'Enterprise',
         subscriptionStatus: 'active',
-        themeColor: '#6366f1'
+        companyName: 'Indian Oil',
+        themeColor: '#f97316'
     },
     {
         name: 'Green Fuel Station',
@@ -46,7 +48,8 @@ const DEMO_PUMPS = [
         address: 'Sector 18, Noida, UP - 201301',
         subscriptionPlan: 'Starter',
         subscriptionStatus: 'trial',
-        themeColor: '#10b981'
+        companyName: 'Reliance BP',
+        themeColor: '#16a34a'
     }
 ];
 
