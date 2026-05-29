@@ -10,18 +10,6 @@ export const AuthProvider = ({ children }) => {
     const [pump, setPump] = useState(null);
     const [loading, setLoading] = useState(true);
 
-    useEffect(() => {
-        const userInfo = JSON.parse(localStorage.getItem('userInfo') || 'null');
-        if (userInfo) {
-            setUser(userInfo);
-            // Restore pump info if available
-            const pumpInfo = JSON.parse(localStorage.getItem('pumpInfo') || 'null');
-            if (pumpInfo) setPump(pumpInfo);
-            refreshUser();
-        }
-        setLoading(false);
-    }, [refreshUser]);
-
     const saveUser = (data) => {
         setUser(data);
         localStorage.setItem('userInfo', JSON.stringify(data));
@@ -88,6 +76,18 @@ export const AuthProvider = ({ children }) => {
             console.error('Error refreshing user:', error);
         }
     }, []);
+
+    useEffect(() => {
+        const userInfo = JSON.parse(localStorage.getItem('userInfo') || 'null');
+        if (userInfo) {
+            setUser(userInfo);
+            // Restore pump info if available
+            const pumpInfo = JSON.parse(localStorage.getItem('pumpInfo') || 'null');
+            if (pumpInfo) setPump(pumpInfo);
+            refreshUser();
+        }
+        setLoading(false);
+    }, [refreshUser]);
 
     const logout = () => {
         localStorage.removeItem('userInfo');
