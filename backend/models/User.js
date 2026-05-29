@@ -19,6 +19,12 @@ const userSchema = new mongoose.Schema({
     },
     points: { type: Number, default: 0 },
     phone: { type: String },
+    vehicleNumber: { type: String, trim: true, uppercase: true },
+    vehicleType: {
+        type: String,
+        enum: ['2-Wheeler', '4-Wheeler', 'Commercial', 'Other'],
+        default: '4-Wheeler'
+    },
     address: { type: String },
     bio: { type: String },
     avatar: { type: String },

@@ -174,8 +174,14 @@ const TransactionForm = ({ editingTx, customers, prices, onClose, onSave, themeC
                                         {selectedCustomer.name[0].toUpperCase()}
                                     </div>
                                     <div>
-                                        <p className="text-white text-sm font-medium">{selectedCustomer.email}</p>
-                                        <p className="text-slate-400 text-xs">{selectedCustomer.points.toLocaleString('en-IN')} loyalty points available</p>
+                                        <p className="text-white text-sm font-semibold">{selectedCustomer.name}</p>
+                                        <p className="text-slate-400 text-xs mt-0.5">{selectedCustomer.email} {selectedCustomer.phone ? `· ${selectedCustomer.phone}` : ''}</p>
+                                        {selectedCustomer.vehicleNumber && (
+                                            <p className="text-xs mt-1 font-mono px-1.5 py-0.5 rounded-md w-fit bg-slate-800 text-slate-300 border border-slate-700 flex items-center gap-1">
+                                                🚗 {selectedCustomer.vehicleNumber} ({selectedCustomer.vehicleType})
+                                            </p>
+                                        )}
+                                        <p className="text-slate-500 text-xs mt-1 font-medium">{(selectedCustomer.points || 0).toLocaleString('en-IN')} loyalty points available</p>
                                     </div>
                                     {approvedBalance > 0 && (
                                         <div className="ml-auto text-right">

@@ -128,7 +128,7 @@ const registerPump = async (req, res) => {
 // ─── REGISTER CUSTOMER (under a specific pump via slug) ───────────────────────
 // @route   POST /api/auth/register-customer
 const registerCustomer = async (req, res) => {
-    const { name, email, password, pumpSlug, referCode } = req.body;
+    const { name, email, password, pumpSlug, referCode, phone, vehicleNumber, vehicleType } = req.body;
 
     try {
         // Resolve pump by slug
@@ -168,6 +168,9 @@ const registerCustomer = async (req, res) => {
             password,
             role: 'customer',
             pumpId: pump._id,
+            phone: phone || '',
+            vehicleNumber: vehicleNumber || '',
+            vehicleType: vehicleType || '4-Wheeler',
             referralCode,
             referredBy
         });

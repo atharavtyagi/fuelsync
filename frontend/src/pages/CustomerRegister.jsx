@@ -18,7 +18,8 @@ const CustomerRegister = () => {
     const [error, setError] = useState('');
 
     const [formData, setFormData] = useState({
-        name: '', email: '', password: '', referCode: ''
+        name: '', email: '', password: '', referCode: '',
+        phone: '', vehicleNumber: '', vehicleType: '4-Wheeler'
     });
 
     useEffect(() => {
@@ -44,6 +45,9 @@ const CustomerRegister = () => {
         e.preventDefault();
         if (!formData.name.trim()) { setError('Full name is required'); return; }
         if (!formData.email.trim() || !/\S+@\S+\.\S+/.test(formData.email)) { setError('Valid email is required'); return; }
+        if (!formData.phone.trim()) { setError('Phone number is required'); return; }
+        if (formData.phone.trim().length < 10) { setError('Phone number must be at least 10 digits'); return; }
+        if (!formData.vehicleNumber.trim()) { setError('Vehicle number is required'); return; }
         if (formData.password.length < 8) { setError('Password must be at least 8 characters'); return; }
 
         setLoading(true);
@@ -145,20 +149,55 @@ const CustomerRegister = () => {
                             <label className="block text-sm font-medium text-slate-300 mb-1.5">Full Name</label>
                             <input type="text" name="name" value={formData.name} onChange={handleChange}
                                 placeholder="Your full name"
-                                className="w-full bg-slate-800 border border-slate-700 text-white placeholder-slate-500 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-1 transition-all"
-                                style={{ '--tw-ring-color': themeColor }}
-                                onFocus={e => e.target.style.borderColor = themeColor}
-                                onBlur={e => e.target.style.borderColor = ''}
-                            />
-                        </div>
-                        <div>
-                            <label className="block text-sm font-medium text-slate-300 mb-1.5">Email Address</label>
-                            <input type="email" name="email" value={formData.email} onChange={handleChange}
-                                placeholder="you@example.com"
                                 className="w-full bg-slate-800 border border-slate-700 text-white placeholder-slate-500 rounded-xl px-4 py-3 text-sm focus:outline-none transition-all"
                                 onFocus={e => e.target.style.borderColor = themeColor}
                                 onBlur={e => e.target.style.borderColor = ''}
                             />
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label className="block text-sm font-medium text-slate-300 mb-1.5">Email Address</label>
+                                <input type="email" name="email" value={formData.email} onChange={handleChange}
+                                    placeholder="you@example.com"
+                                    className="w-full bg-slate-800 border border-slate-700 text-white placeholder-slate-500 rounded-xl px-4 py-3 text-sm focus:outline-none transition-all"
+                                    onFocus={e => e.target.style.borderColor = themeColor}
+                                    onBlur={e => e.target.style.borderColor = ''}
+                                />
+                            </div>
+                            <div>
+                                <label className="block text-sm font-medium text-slate-300 mb-1.5">Phone Number</label>
+                                <input type="tel" name="phone" value={formData.phone} onChange={handleChange}
+                                    placeholder="9876543210"
+                                    maxLength={10}
+                                    className="w-full bg-slate-800 border border-slate-700 text-white placeholder-slate-500 rounded-xl px-4 py-3 text-sm focus:outline-none transition-all"
+                                    onFocus={e => e.target.style.borderColor = themeColor}
+                                    onBlur={e => e.target.style.borderColor = ''}
+                                />
+                            </div>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label className="block text-sm font-medium text-slate-300 mb-1.5">Vehicle Number</label>
+                                <input type="text" name="vehicleNumber" value={formData.vehicleNumber} onChange={handleChange}
+                                    placeholder="DL3CAB1234"
+                                    className="w-full bg-slate-800 border border-slate-700 text-white placeholder-slate-500 rounded-xl px-4 py-3 text-sm focus:outline-none transition-all uppercase"
+                                    onFocus={e => e.target.style.borderColor = themeColor}
+                                    onBlur={e => e.target.style.borderColor = ''}
+                                />
+                            </div>
+                            <div>
+                                <label className="block text-sm font-medium text-slate-300 mb-1.5">Vehicle Type</label>
+                                <select name="vehicleType" value={formData.vehicleType} onChange={handleChange}
+                                    className="w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-4 py-3 text-sm focus:outline-none transition-all"
+                                    onFocus={e => e.target.style.borderColor = themeColor}
+                                    onBlur={e => e.target.style.borderColor = ''}
+                                >
+                                    <option value="2-Wheeler">2-Wheeler</option>
+                                    <option value="4-Wheeler">4-Wheeler</option>
+                                    <option value="Commercial">Commercial</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
                         </div>
                         <div>
                             <label className="block text-sm font-medium text-slate-300 mb-1.5">Password</label>

@@ -7,7 +7,8 @@ import {
     Award, Trash2, CheckCircle, AlertTriangle, Loader2,
     Star, TrendingUp, Users, ToggleLeft, ToggleRight,
     RefreshCw, ChevronLeft, ChevronRight, Eye, Phone,
-    MapPin, Clock, Activity, Gift, Shield, Send, ArrowRight, FileEdit
+    MapPin, Clock, Activity, Gift, Shield, Send, ArrowRight, FileEdit,
+    Car, Tag
 } from 'lucide-react';
 
 // ── Helpers ───────────────────────────────────────────────────
@@ -103,6 +104,8 @@ const CustomerDrawer = ({ customer, onClose, onDelete, onToggle, themeColor }) =
                         {[
                             { icon: Mail,     label: 'Email',   value: customer.email },
                             { icon: Phone,    label: 'Phone',   value: customer.phone || 'Not provided' },
+                            { icon: Car,      label: 'Vehicle Number', value: customer.vehicleNumber || 'Not provided' },
+                            { icon: Tag,      label: 'Vehicle Type', value: customer.vehicleType || 'Not provided' },
                             { icon: MapPin,   label: 'Address', value: customer.address || 'Not provided' },
                             { icon: Calendar, label: 'Joined',  value: new Date(customer.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' }) },
                         ].map(row => (
