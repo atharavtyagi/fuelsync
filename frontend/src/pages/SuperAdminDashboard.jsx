@@ -71,9 +71,14 @@ const SuperAdminDashboard = () => {
     const [newRenewalDate, setNewRenewalDate]   = useState('');
     const [newTrialEndDate, setNewTrialEndDate] = useState('');
     const [activeTab, setActiveTab]             = useState('all'); // all | trial | suspended
+    const [lastUpdated, setLastUpdated]         = useState(new Date());
 
     const fetchStats = async () => {
-        try { const { data } = await getPlatformStats(); setStats(data); }
+        try { 
+            const { data } = await getPlatformStats(); 
+            setStats(data); 
+            setLastUpdated(new Date());
+        }
         catch (err) { console.error(err); }
         finally { setLoading(false); }
     };
@@ -165,7 +170,7 @@ const SuperAdminDashboard = () => {
                         Platform Overview
                     </h1>
                     <p className="text-slate-400 text-sm mt-1">
-                        FuelSync SaaS — Super Admin · Last updated {new Date().toLocaleTimeString('en-IN')}
+                        FuelSync SaaS — Super Admin · Last updated {lastUpdated.toLocaleTimeString('en-IN')}
                     </p>
                 </div>
                 <button onClick={() => { fetchStats(); fetchPumps(); }}
