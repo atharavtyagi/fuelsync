@@ -76,7 +76,7 @@ pumpSchema.methods.getPlanLimits = function () {
 };
 
 // Enforce theme color based on company name
-pumpSchema.pre('save', function (next) {
+pumpSchema.pre('save', function () {
     const colors = {
         'Indian Oil': '#f97316',
         'HPCL': '#1e40af',
@@ -94,7 +94,6 @@ pumpSchema.pre('save', function (next) {
             this.themeColor = RANDOM_COLORS[Math.floor(Math.random() * RANDOM_COLORS.length)];
         }
     }
-    next();
 });
 
 module.exports = mongoose.model('Pump', pumpSchema);
