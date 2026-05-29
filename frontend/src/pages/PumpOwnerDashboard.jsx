@@ -183,9 +183,9 @@ const PumpOwnerDashboard = () => {
 
             {/* ── Stats Grid ── */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <StatCard icon={TrendingUp} label="Total Revenue"        value={`₹${(stats.totalSales || 0).toLocaleString('en-IN')}`} sub="All time" color={themeColor} trend={12} />
-                <StatCard icon={Users}      label="Total Customers"       value={stats.totalCustomers || 0} sub={`+${stats.newCustomers || 0} this week`} color="#6366f1" trend={8} />
-                <StatCard icon={Receipt}    label="Today's Transactions"  value={stats.transactionsToday || 0} color="#10b981" trend={stats.transactionsToday > 0 ? 5 : 0} />
+                <StatCard icon={TrendingUp} label="Total Revenue"        value={`₹${(stats.totalSales || 0).toLocaleString('en-IN')}`} sub="All time" color={themeColor} trend={stats.revenueTrend} />
+                <StatCard icon={Users}      label="Total Customers"       value={stats.totalCustomers || 0} sub={`+${stats.newCustomers || 0} this week`} color="#6366f1" trend={stats.customerTrend} />
+                <StatCard icon={Receipt}    label="Today's Transactions"  value={stats.transactionsToday || 0} color="#10b981" trend={stats.transactionTrend} />
                 <StatCard icon={Gift}       label="Loyalty Points Issued" value={(stats.totalPoints || 0).toLocaleString()} sub={`${(stats.redeemedValue || 0).toLocaleString()} redeemed`} color="#f59e0b" />
             </div>
 

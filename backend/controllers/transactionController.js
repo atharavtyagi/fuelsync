@@ -191,6 +191,64 @@ const getAnalytics = async (req, res) => {
         lastWeekStart.setDate(todayStart.getDate() - 6);
         lastWeekStart.setHours(0, 0, 0, 0);
 
+        const startOfToday = new Date(todayStart.getFullYear(), todayStart.getMonth(), todayStart.getDate());
+        const currentWeekStart = new Date(startOfToday.getTime() - 6 * 24 * 60 * 60 * 1000);
+        const priorWeekStart = new Date(startOfToday.getTime() - 13 * 24 * 60 * 60 * 1000);
+
+        // Current week sales and transaction count
+        const currentWeekSalesAgg = await Transaction.aggregate([
+            { $match: { pumpId: require('mongoose').Types.ObjectId.createFromHexString(pumpId.toString()), date: { $gte: currentWeekStart } } },
+            { $group: { _id: null, total: { $sum: '$amount' }, count: { $sum: 1 } } }
+        ]);
+        const currentWeekSales = currentWeekSalesAgg[0]?.total || 0;
+        const currentWeekTxCount = currentWeekSalesAgg[0]?.count || 0;
+
+        // Prior week sales and transaction count
+        const priorWeekSalesAgg = await Transaction.aggregate([
+            { $match: { 
+                pumpId: require('mongoose').Types.ObjectId.createFromHexString(pumpId.toString()), 
+                date: { $gte: priorWeekStart, $lt: currentWeekStart } 
+            } },
+            { $group: { _id: null, total: { $sum: '$amount' }, count: { $sum: 1 } } }
+        ]);
+        const priorWeekSales = priorWeekSalesAgg[0]?.total || 0;
+        const priorWeekTxCount = priorWeekSalesAgg[0]?.count || 0;
+
+        let revenueTrend = 0;
+        if (priorWeekSales > 0) {
+            revenueTrend = Math.round(((currentWeekSales - priorWeekSales) / priorWeekSales) * 100);
+        } else if (currentWeekSales > 0) {
+            revenueTrend = 100;
+        }
+
+        let transactionTrend = 0;
+        if (priorWeekTxCount > 0) {
+            transactionTrend = Math.round(((currentWeekTxCount - priorWeekTxCount) / priorWeekTxCount) * 100);
+        } else if (currentWeekTxCount > 0) {
+            transactionTrend = 100;
+        }
+
+        // Current week new customers
+        const currentWeekCustomers = await User.countDocuments({
+            pumpId,
+            role: 'customer',
+            createdAt: { $gte: currentWeekStart }
+        });
+
+        // Prior week new customers
+        const priorWeekCustomers = await User.countDocuments({
+            pumpId,
+            role: 'customer',
+            createdAt: { $gte: priorWeekStart, $lt: currentWeekStart }
+        });
+
+        let customerTrend = 0;
+        if (priorWeekCustomers > 0) {
+            customerTrend = Math.round(((currentWeekCustomers - priorWeekCustomers) / priorWeekCustomers) * 100);
+        } else if (currentWeekCustomers > 0) {
+            customerTrend = 100;
+        }
+
         // 1. Total Sales & Liters (All time, this pump)
         const totalSalesAgg = await Transaction.aggregate([
             { $match: { pumpId: require('mongoose').Types.ObjectId.createFromHexString(pumpId.toString()) } },
@@ -273,7 +331,10 @@ const getAnalytics = async (req, res) => {
                 redeemedValue: redeemedAgg[0]?.total || 0,
                 transactionsToday,
                 newCustomers,
-                totalCustomers
+                totalCustomers,
+                revenueTrend,
+                customerTrend,
+                transactionTrend
             },
             chartData,
             fuelBreakdown,
