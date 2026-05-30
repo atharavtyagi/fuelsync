@@ -38,7 +38,7 @@ const timeAgo = (date) => {
 const NotificationBell = () => {
     const { user, pump } = useAuth();
     const navigate = useNavigate();
-    const themeColor = pump?.themeColor || '#15803d';
+    const themeColor = user?.role === 'superadmin' ? '#f97316' : (pump?.themeColor || '#15803d');
 
     const [notifications, setNotifications] = useState([]);
     const [unreadCount, setUnreadCount]     = useState(0);
@@ -47,7 +47,7 @@ const NotificationBell = () => {
     const panelRef = useRef(null);
 
     const fetchNotifications = useCallback(async () => {
-        if (!user || user.role === 'superadmin') return;
+        if (!user) return;
         try {
             const { data } = await getNotifications();
             setNotifications(data.notifications || []);
@@ -121,7 +121,7 @@ const NotificationBell = () => {
 
     const readCount = notifications.filter(n => n.isRead).length;
 
-    if (!user || user.role === 'superadmin') return null;
+    if (!user) return null;
 
     return (
         <div className="relative" ref={panelRef}>

@@ -49,17 +49,54 @@ export default function SAAllPumps() {
     const handleSuspend = async (id) => {
         if (!window.confirm('Suspend this pump?')) return;
         setActionLoading(id + '-s');
-        try { await suspendPump(id); fetchPumps(); } catch (e) { console.error(e); }
+        try {
+            await suspendPump(id);
+            fetchPumps();
+            if (detailsModal && detailsModal.pump._id === id) {
+                const { data } = await getPumpById(id);
+                setDetailsModal(data);
+            }
+        } catch (e) { console.error(e); }
         finally { setActionLoading(null); }
     };
     const handleActivate = async (id) => {
         setActionLoading(id + '-a');
-        try { await activatePump(id); fetchPumps(); } catch (e) { console.error(e); }
+        try {
+            await activatePump(id);
+            fetchPumps();
+            if (detailsModal && detailsModal.pump._id === id) {
+                const { data } = await getPumpById(id);
+                setDetailsModal(data);
+            }
+        } catch (e) { console.error(e); }
         finally { setActionLoading(null); }
+    };
+    const handleApprove = async (id) => {
+        setActionLoading(id + '-approve');
+        try {
+            const sevenDaysFromNow = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+            await updateSubscription(id, {
+                subscriptionStatus: 'trial',
+                trialEndDate: sevenDaysFromNow
+            });
+            fetchPumps();
+            if (detailsModal && detailsModal.pump._id === id) {
+                const { data } = await getPumpById(id);
+                setDetailsModal(data);
+            }
+        } catch (e) {
+            console.error('Error approving pump:', e);
+        } finally {
+            setActionLoading(null);
+        }
     };
     const handleUpdateSub = async () => {
         setActionLoading(subscriptionModal._id + '-sub');
-        try { await updateSubscription(subscriptionModal._id, { subscriptionPlan: newPlan }); setSubscriptionModal(null); fetchPumps(); }
+        try {
+            await updateSubscription(subscriptionModal._id, { subscriptionPlan: newPlan });
+            setSubscriptionModal(null);
+            fetchPumps();
+        }
         catch (e) { console.error(e); } finally { setActionLoading(null); }
     };
 
@@ -382,8 +419,67 @@ export default function SAAllPumps() {
                             </div>
                         </div>
 
-                        <div className="flex pt-2 border-t border-slate-800">
-                            <button onClick={() => setDetailsModal(null)} className="w-full py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold rounded-xl text-sm transition-colors">
+                        <div className="flex flex-col sm:flex-row gap-3 pt-2 border-t border-slate-800">
+                            {detailsModal.pump.subscriptionStatus === 'pending' && (
+                                <>
+                                    <button
+                                        onClick={() => handleApprove(detailsModal.pump._id)}
+                                        disabled={!!actionLoading}
+                                        className="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl text-sm transition-colors flex items-center justify-center gap-1.5 disabled:opacity-50"
+                                    >
+                                        {actionLoading === detailsModal.pump._id + '-approve' ? (
+                                            <Loader2 className="w-4 h-4 animate-spin" />
+                                        ) : (
+                                            <CheckCircle className="w-4 h-4" />
+                                        )}
+                                        Approve Pump (7d Trial)
+                                    </button>
+                                    <button
+                                        onClick={() => handleSuspend(detailsModal.pump._id)}
+                                        disabled={!!actionLoading}
+                                        className="flex-1 py-2.5 bg-red-600 hover:bg-red-700 text-white font-semibold rounded-xl text-sm transition-colors flex items-center justify-center gap-1.5 disabled:opacity-50"
+                                    >
+                                        {actionLoading === detailsModal.pump._id + '-s' ? (
+                                            <Loader2 className="w-4 h-4 animate-spin" />
+                                        ) : (
+                                            <XCircle className="w-4 h-4" />
+                                        )}
+                                        Disapprove / Reject
+                                    </button>
+                                </>
+                            )}
+                            {detailsModal.pump.subscriptionStatus === 'suspended' && (
+                                <button
+                                    onClick={() => handleActivate(detailsModal.pump._id)}
+                                    disabled={!!actionLoading}
+                                    className="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl text-sm transition-colors flex items-center justify-center gap-1.5 disabled:opacity-50"
+                                >
+                                    {actionLoading === detailsModal.pump._id + '-a' ? (
+                                        <Loader2 className="w-4 h-4 animate-spin" />
+                                    ) : (
+                                        <CheckCircle className="w-4 h-4" />
+                                    )}
+                                    Activate Pump
+                                </button>
+                            )}
+                            {detailsModal.pump.subscriptionStatus !== 'pending' && detailsModal.pump.subscriptionStatus !== 'suspended' && (
+                                <button
+                                    onClick={() => handleSuspend(detailsModal.pump._id)}
+                                    disabled={!!actionLoading}
+                                    className="flex-1 py-2.5 bg-red-600 hover:bg-red-700 text-white font-semibold rounded-xl text-sm transition-colors flex items-center justify-center gap-1.5 disabled:opacity-50"
+                                >
+                                    {actionLoading === detailsModal.pump._id + '-s' ? (
+                                        <Loader2 className="w-4 h-4 animate-spin" />
+                                    ) : (
+                                        <XCircle className="w-4 h-4" />
+                                    )}
+                                    Suspend Pump
+                                </button>
+                            )}
+                            <button
+                                onClick={() => setDetailsModal(null)}
+                                className="flex-1 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold rounded-xl text-sm transition-colors"
+                            >
                                 Close Details
                             </button>
                         </div>

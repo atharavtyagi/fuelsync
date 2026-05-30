@@ -228,6 +228,23 @@ const suspendPump = async (req, res) => {
             console.error(err);
         }
 
+        // Notify pump owner
+        try {
+            const owner = await User.findOne({ pumpId: pump._id, role: 'owner' });
+            if (owner) {
+                await notify({
+                    userId: owner._id,
+                    title: 'Account Suspended',
+                    message: `Your petrol pump "${pump.name}" account has been suspended by the platform administrator.`,
+                    type: 'error',
+                    category: 'system',
+                    link: '/dashboard'
+                });
+            }
+        } catch (err) {
+            console.error(err);
+        }
+
         res.json({ message: `Pump "${pump.name}" has been suspended`, pump });
     } catch (error) {
         res.status(500).json({ message: error.message });
@@ -256,6 +273,23 @@ const activatePump = async (req, res) => {
                     type: 'success',
                     category: 'system',
                     link: '/super-admin/pumps'
+                });
+            }
+        } catch (err) {
+            console.error(err);
+        }
+
+        // Notify pump owner
+        try {
+            const owner = await User.findOne({ pumpId: pump._id, role: 'owner' });
+            if (owner) {
+                await notify({
+                    userId: owner._id,
+                    title: 'Account Activated!',
+                    message: `Your petrol pump "${pump.name}" account has been activated. You now have full access.`,
+                    type: 'success',
+                    category: 'system',
+                    link: '/dashboard'
                 });
             }
         } catch (err) {
@@ -294,6 +328,37 @@ const updateSubscription = async (req, res) => {
                     type: 'success',
                     category: 'system',
                     link: '/super-admin/pumps'
+                });
+            }
+        } catch (err) {
+            console.error(err);
+        }
+
+        // Notify pump owner
+        try {
+            const owner = await User.findOne({ pumpId: pump._id, role: 'owner' });
+            if (owner) {
+                let title = 'Subscription Updated';
+                let message = `Your subscription for "${pump.name}" has been updated.`;
+                let type = 'info';
+
+                if (updates.subscriptionStatus === 'trial') {
+                    title = 'Pump Approved!';
+                    message = `Congratulations! Your petrol pump "${pump.name}" has been approved for a 7-day free trial.`;
+                    type = 'success';
+                } else if (updates.subscriptionStatus === 'active') {
+                    title = 'Subscription Activated!';
+                    message = `Your petrol pump "${pump.name}" is now fully active on the ${pump.subscriptionPlan} plan.`;
+                    type = 'success';
+                }
+
+                await notify({
+                    userId: owner._id,
+                    title,
+                    message,
+                    type,
+                    category: 'system',
+                    link: '/dashboard'
                 });
             }
         } catch (err) {
