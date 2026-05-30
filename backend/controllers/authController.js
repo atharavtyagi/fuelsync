@@ -117,6 +117,10 @@ const registerPump = async (req, res) => {
             pumpId: pump._id,
             pumpSlug: pump.slug,
             pumpName: pump.name,
+            themeColor: pump.themeColor,
+            logo: pump.logo || null,
+            subscriptionPlan: pump.subscriptionPlan,
+            subscriptionStatus: pump.subscriptionStatus,
             token: generateToken(user._id, user.role, pump._id),
         });
     } catch (error) {
@@ -197,6 +201,10 @@ const registerCustomer = async (req, res) => {
             pumpId: pump._id,
             pumpSlug: pump.slug,
             pumpName: pump.name,
+            themeColor: pump.themeColor,
+            logo: pump.logo || null,
+            subscriptionPlan: pump.subscriptionPlan,
+            subscriptionStatus: pump.subscriptionStatus,
             points: user.points,
             referralCode: user.referralCode,
             token: generateToken(user._id, user.role, pump._id),
