@@ -11,6 +11,7 @@ const planColors = {
 const statusConfig = {
     active:    { color: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30', icon: CheckCircle, label: 'Active' },
     trial:     { color: 'bg-yellow-500/10 text-yellow-400 border-yellow-500/30',   icon: Clock,       label: 'Trial' },
+    pending:   { color: 'bg-indigo-500/10 text-indigo-400 border-indigo-500/30',   icon: Clock,       label: 'Pending' },
     suspended: { color: 'bg-red-500/10 text-red-400 border-red-500/30',            icon: XCircle,     label: 'Suspended' },
 };
 
@@ -288,8 +289,9 @@ export default function SAAllPumps() {
                                     <div className="flex justify-between items-center text-sm">
                                         <span className="text-slate-400">Status</span>
                                         <span className={`capitalize text-xs px-2.5 py-0.5 rounded-full border font-medium ${
-                                            detailsModal.pump.subscriptionStatus === 'active' ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30' :
-                                            detailsModal.pump.subscriptionStatus === 'trial' ? 'bg-yellow-500/10 text-yellow-400 border-yellow-500/30' :
+                                            detailsModal.pump.subscriptionStatus === 'active'  ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30' :
+                                            detailsModal.pump.subscriptionStatus === 'trial'   ? 'bg-yellow-500/10 text-yellow-400 border-yellow-500/30' :
+                                            detailsModal.pump.subscriptionStatus === 'pending' ? 'bg-indigo-500/10 text-indigo-400 border-indigo-500/30' :
                                             'bg-red-500/10 text-red-400 border-red-500/30'
                                         }`}>
                                             {detailsModal.pump.subscriptionStatus}

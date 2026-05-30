@@ -153,9 +153,10 @@ export default function SASubscriptions() {
                                             </span>
                                         </td>
                                         <td className="px-5 py-4">
-                                            <span className={`text-xs px-2.5 py-1 rounded-full border font-medium ${
-                                                pump.subscriptionStatus === 'active' ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30' :
-                                                pump.subscriptionStatus === 'trial'  ? 'bg-yellow-500/10 text-yellow-400 border-yellow-500/30' :
+                                            <span className={`text-xs px-2.5 py-1 rounded-full border font-medium capitalize ${
+                                                pump.subscriptionStatus === 'active'  ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30' :
+                                                pump.subscriptionStatus === 'trial'   ? 'bg-yellow-500/10 text-yellow-400 border-yellow-500/30' :
+                                                pump.subscriptionStatus === 'pending' ? 'bg-indigo-500/10 text-indigo-400 border-indigo-500/30' :
                                                 'bg-red-500/10 text-red-400 border-red-500/30'
                                             }`}>
                                                 {pump.subscriptionStatus}
@@ -179,17 +180,40 @@ export default function SASubscriptions() {
                                             }
                                         </td>
                                         <td className="px-5 py-4">
-                                            <button onClick={() => {
-                                                setModal(pump);
-                                                setNewPlan(pump.subscriptionPlan);
-                                                setNewStatus(pump.subscriptionStatus);
-                                                setNewBillingCycle(pump.billingCycle || 'monthly');
-                                                setNewRenewalDate(pump.renewalDate ? new Date(pump.renewalDate).toISOString().split('T')[0] : '');
-                                                setNewTrialEndDate(pump.trialEndDate ? new Date(pump.trialEndDate).toISOString().split('T')[0] : '');
-                                            }}
-                                                className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 rounded-lg text-xs font-medium transition-colors">
-                                                <Crown className="w-3 h-3" /> Change Plan
-                                            </button>
+                                            <div className="flex items-center gap-2">
+                                                {pump.subscriptionStatus === 'pending' && (
+                                                    <button onClick={async () => {
+                                                        try {
+                                                            setActionLoading(true);
+                                                            const sevenDaysFromNow = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+                                                            await updateSubscription(pump._id, {
+                                                                subscriptionStatus: 'trial',
+                                                                trialEndDate: sevenDaysFromNow
+                                                            });
+                                                            fetch();
+                                                        } catch (e) {
+                                                            console.error('Error approving pump:', e);
+                                                        } finally {
+                                                            setActionLoading(false);
+                                                        }
+                                                    }}
+                                                        disabled={actionLoading}
+                                                        className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-medium transition-colors disabled:opacity-50">
+                                                        Approve
+                                                    </button>
+                                                )}
+                                                <button onClick={() => {
+                                                    setModal(pump);
+                                                    setNewPlan(pump.subscriptionPlan);
+                                                    setNewStatus(pump.subscriptionStatus);
+                                                    setNewBillingCycle(pump.billingCycle || 'monthly');
+                                                    setNewRenewalDate(pump.renewalDate ? new Date(pump.renewalDate).toISOString().split('T')[0] : '');
+                                                    setNewTrialEndDate(pump.trialEndDate ? new Date(pump.trialEndDate).toISOString().split('T')[0] : '');
+                                                }}
+                                                    className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 rounded-lg text-xs font-medium transition-colors">
+                                                    <Crown className="w-3 h-3" /> Change Plan
+                                                </button>
+                                            </div>
                                         </td>
                                     </tr>
                                 ))}
@@ -235,8 +259,16 @@ export default function SASubscriptions() {
                                         {/* Status Select */}
                                         <div className="mt-4">
                                             <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Subscription Status</label>
-                                            <select value={newStatus} onChange={e => setNewStatus(e.target.value)}
+                                            <select value={newStatus} onChange={e => {
+                                                const val = e.target.value;
+                                                setNewStatus(val);
+                                                if (val === 'trial' && (!newTrialEndDate || newTrialEndDate === '')) {
+                                                    const future = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+                                                    setNewTrialEndDate(future.toISOString().split('T')[0]);
+                                                }
+                                            }}
                                                 className="w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-orange-500 transition-colors">
+                                                <option value="pending">Pending Approval</option>
                                                 <option value="trial">Free Trial</option>
                                                 <option value="active">Active (Paid)</option>
                                                 <option value="suspended">Suspended</option>

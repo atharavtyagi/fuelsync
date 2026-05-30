@@ -63,7 +63,7 @@ const superAdminOnly = (req, res, next) => {
 };
 
 /**
- * Check that pump subscription is active (not suspended/cancelled)
+ * Check that pump subscription is active (not suspended/cancelled/expired/pending)
  */
 const checkSubscription = async (req, res, next) => {
     // Superadmin bypasses subscription check
@@ -80,16 +80,47 @@ const checkSubscription = async (req, res, next) => {
             return res.status(404).json({ message: 'Pump not found' });
         }
 
-        if (!pump.isActive || pump.subscriptionStatus === 'suspended') {
+        const isOwner = req.user.role === 'owner';
+
+        // 1. Pending Approval Check
+        if (pump.subscriptionStatus === 'pending') {
             return res.status(403).json({
-                message: 'Your pump account has been suspended. Please contact support.'
+                status: 'pending_approval',
+                message: 'Your petrol pump registration is pending approval from the administrator. Please wait while we verify your details.'
             });
         }
 
+        // 2. Suspended Check
+        if (!pump.isActive || pump.subscriptionStatus === 'suspended') {
+            return res.status(403).json({
+                status: 'suspended',
+                message: isOwner 
+                    ? 'Your pump account has been suspended. Please contact support.' 
+                    : 'The subscription for this petrol pump has been suspended. Please contact the pump owner.'
+            });
+        }
+
+        // 3. Cancelled Check
         if (pump.subscriptionStatus === 'cancelled') {
             return res.status(403).json({
-                message: 'Your subscription has been cancelled. Please renew to continue.'
+                status: 'cancelled',
+                message: isOwner 
+                    ? 'Your subscription has been cancelled. Please renew to continue.' 
+                    : 'The subscription for this petrol pump has been cancelled. Please contact the pump owner.'
             });
+        }
+
+        // 4. Trial Expiry Check
+        if (pump.subscriptionStatus === 'trial') {
+            const now = new Date();
+            if (pump.trialEndDate && now > new Date(pump.trialEndDate)) {
+                return res.status(403).json({
+                    status: 'trial_expired',
+                    message: isOwner 
+                        ? 'Your free trial has ended. Please contact the administrator to activate your subscription.' 
+                        : 'The subscription for this petrol pump has expired. Please contact the pump owner.'
+                });
+            }
         }
 
         // Attach pump to request for downstream use

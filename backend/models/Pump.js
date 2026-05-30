@@ -37,15 +37,15 @@ const pumpSchema = new mongoose.Schema({
     },
     subscriptionStatus: {
         type: String,
-        enum: ['active', 'trial', 'suspended', 'cancelled'],
-        default: 'trial'
+        enum: ['pending', 'active', 'trial', 'suspended', 'cancelled'],
+        default: 'pending'
     },
     billingCycle: {
         type: String,
         enum: ['monthly', 'quarterly', 'yearly'],
         default: 'monthly'
     },
-    trialEndDate: { type: Date, default: () => new Date(Date.now() + 14 * 24 * 60 * 60 * 1000) },
+    trialEndDate: { type: Date, default: () => new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) },
     renewalDate: { type: Date },
     isActive: { type: Boolean, default: true },
     // Plan limits

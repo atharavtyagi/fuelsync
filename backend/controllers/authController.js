@@ -76,8 +76,8 @@ const registerPump = async (req, res) => {
             },
             subscriptionPlan: subscriptionPlan || 'Starter',
             billingCycle: billingCycle || 'monthly',
-            subscriptionStatus: 'trial',
-            trialEndDate: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000)
+            subscriptionStatus: 'pending',
+            trialEndDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
         });
 
         // Create owner user
