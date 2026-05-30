@@ -150,7 +150,7 @@ const NotificationBell = () => {
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={{ opacity: 0, y: 8, scale: 0.96 }}
                         transition={{ duration: 0.15 }}
-                        className="absolute right-0 mt-2 w-96 bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl z-50 overflow-hidden flex flex-col"
+                        className="fixed sm:absolute left-4 right-4 sm:left-auto sm:right-0 top-[72px] sm:top-full sm:mt-2 w-auto sm:w-96 bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl z-50 overflow-hidden flex flex-col"
                         style={{ maxHeight: '85vh' }}
                     >
                         {/* Header */}
@@ -170,14 +170,16 @@ const NotificationBell = () => {
                                         className="flex items-center gap-1 text-xs font-medium px-2 py-1 rounded-lg hover:bg-slate-800 transition-colors"
                                         style={{ color: themeColor }}
                                         title="Mark all as read">
-                                        <CheckCheck className="w-3.5 h-3.5" /> All read
+                                        <CheckCheck className="w-3.5 h-3.5" />
+                                        <span className="hidden sm:inline">All read</span>
                                     </button>
                                 )}
                                 {readCount > 0 && (
                                     <button onClick={handleClearRead}
                                         className="flex items-center gap-1 text-xs font-medium text-slate-500 px-2 py-1 rounded-lg hover:bg-slate-800 transition-colors"
                                         title="Clear read notifications">
-                                        <Trash2 className="w-3.5 h-3.5" /> Clear
+                                        <Trash2 className="w-3.5 h-3.5" />
+                                        <span className="hidden sm:inline">Clear</span>
                                     </button>
                                 )}
                                 <button onClick={() => setIsOpen(false)}
