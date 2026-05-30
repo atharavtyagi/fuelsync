@@ -122,7 +122,7 @@ export default function SASubscriptions() {
                         <table className="w-full">
                             <thead>
                                 <tr className="border-b border-slate-800">
-                                    {['PUMP', 'CURRENT PLAN', 'BILLING CYCLE', 'STATUS', 'CHARGE', 'TRIAL END', 'ACTION'].map(h => (
+                                    {['PUMP', 'CURRENT PLAN', 'BILLING CYCLE', 'STATUS', 'CHARGE', 'RENEWAL / TRIAL END', 'ACTION'].map(h => (
                                         <th key={h} className="text-left text-xs font-semibold text-slate-400 px-5 py-3">{h}</th>
                                     ))}
                                 </tr>
@@ -171,7 +171,12 @@ export default function SASubscriptions() {
                                             })()}
                                         </td>
                                         <td className="px-5 py-4 text-slate-400 text-xs">
-                                            {pump.trialEndDate ? new Date(pump.trialEndDate).toLocaleDateString('en-IN') : '—'}
+                                            {pump.subscriptionStatus === 'active' 
+                                                ? (pump.renewalDate ? new Date(pump.renewalDate).toLocaleDateString('en-IN') : '—')
+                                                : pump.subscriptionStatus === 'trial' 
+                                                    ? (pump.trialEndDate ? new Date(pump.trialEndDate).toLocaleDateString('en-IN') : '—')
+                                                    : '—'
+                                            }
                                         </td>
                                         <td className="px-5 py-4">
                                             <button onClick={() => {
