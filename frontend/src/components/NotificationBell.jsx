@@ -150,7 +150,7 @@ const NotificationBell = () => {
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={{ opacity: 0, y: 8, scale: 0.96 }}
                         transition={{ duration: 0.15 }}
-                        className="fixed sm:absolute left-4 right-4 sm:left-auto sm:right-0 top-[72px] sm:top-full sm:mt-2 w-auto sm:w-96 bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl z-50 overflow-hidden flex flex-col"
+                        className="fixed lg:absolute left-4 right-4 sm:left-auto sm:right-6 lg:right-0 top-[72px] lg:top-full lg:mt-2 w-auto sm:w-96 bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl z-50 overflow-hidden flex flex-col"
                         style={{ maxHeight: '85vh' }}
                     >
                         {/* Header */}
