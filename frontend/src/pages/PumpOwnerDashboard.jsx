@@ -5,7 +5,7 @@ import {
     TrendingUp, Users, Receipt, Fuel, Gift, Copy,
     ArrowUpRight, ArrowDownRight, Loader2, Crown, ExternalLink,
     Zap, AlertTriangle, CheckCircle, Tag, BarChart3,
-    MessageSquare, Settings, Target, Clock, Star
+    MessageSquare, Settings, Target, Clock, Star, Edit3
 } from 'lucide-react';
 import {
     AreaChart, Area, XAxis, YAxis, CartesianGrid,
