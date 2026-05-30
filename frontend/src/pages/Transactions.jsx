@@ -93,8 +93,22 @@ const TransactionForm = ({ editingTx, customers, prices, onClose, onSave, themeC
     const eligibleFuels  = loyaltyConfig?.eligibleFuelTypes || [];   // empty = all eligible
     const fuelEligible   = loyaltyOn && (eligibleFuels.length === 0 || eligibleFuels.includes(form.fuelType));
     const ppu            = loyaltyConfig?.pointsPerUnit || 100;
-    let   pointsEarned   = (baseAmt && fuelEligible) ? Math.floor(baseAmt / ppu) : 0;
-    if (fuelEligible && form.isDoublePoints) pointsEarned *= 2;
+    const fuelRates      = loyaltyConfig?.fuelRates || {};
+    const fuelSpecificRate = fuelRates[form.fuelType];
+
+    let pointsEarned = 0;
+    if (baseAmt && fuelEligible) {
+        if (fuelSpecificRate !== undefined && fuelSpecificRate !== null && fuelSpecificRate !== '') {
+            pointsEarned = baseAmt * (parseFloat(fuelSpecificRate) / 100);
+        } else {
+            pointsEarned = baseAmt / ppu;
+        }
+        pointsEarned = Math.round(pointsEarned * 100) / 100;
+    }
+    if (fuelEligible && form.isDoublePoints) {
+        pointsEarned *= 2;
+        pointsEarned = Math.round(pointsEarned * 100) / 100;
+    }
 
     const handleSubmit = async (e) => {
         e.preventDefault();

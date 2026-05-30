@@ -37,7 +37,13 @@ const settingsSchema = mongoose.Schema({
         // Which fuel types earn points. Empty array = ALL fuel types earn points.
         eligibleFuelTypes: { type: [String], default: [] },
         // Points per ₹ unit (mirrors general.pointsPerUnit for quick access)
-        pointsPerUnit: { type: Number, default: 100 }
+        pointsPerUnit: { type: Number, default: 100 },
+        // Fuel-specific rates (points per ₹100 spent)
+        fuelRates: {
+            type: Map,
+            of: Number,
+            default: {}
+        }
     }
 }, {
     timestamps: true

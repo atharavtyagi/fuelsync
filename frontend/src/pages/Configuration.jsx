@@ -385,7 +385,7 @@ function BrandingTab({ themeColor }) {
 // ── ③ GENERAL / LOYALTY SETTINGS TAB ────────────────────────────
 function GeneralTab({ themeColor, pumpFuelTypes = ['Petrol', 'Diesel', 'CNG'] }) {
     const BLANK_GENERAL = { appName: '', currency: '₹', pointsPerUnit: 100, timezone: 'Asia/Kolkata (IST)' };
-    const BLANK_LOYALTY = { enabled: true, eligibleFuelTypes: [], pointsPerUnit: 100 };
+    const BLANK_LOYALTY = { enabled: true, eligibleFuelTypes: [], pointsPerUnit: 100, fuelRates: {} };
 
     const [form, setForm]       = useState({ general: BLANK_GENERAL, loyalty: BLANK_LOYALTY });
     const [original, setOriginal] = useState(null);
@@ -408,6 +408,7 @@ function GeneralTab({ themeColor, pumpFuelTypes = ['Petrol', 'Diesel', 'CNG'] })
                         enabled:           data.loyalty?.enabled           !== false,
                         eligibleFuelTypes: data.loyalty?.eligibleFuelTypes || [],
                         pointsPerUnit:     data.loyalty?.pointsPerUnit     ?? 100,
+                        fuelRates:         data.loyalty?.fuelRates         || {},
                     },
                 };
                 setForm(init);
@@ -422,6 +423,24 @@ function GeneralTab({ themeColor, pumpFuelTypes = ['Petrol', 'Diesel', 'CNG'] })
     const updG  = (field, val) => setForm(p => ({ ...p, general: { ...p.general, [field]: val } }));
     const updL  = (field, val) => setForm(p => ({ ...p, loyalty: { ...p.loyalty, [field]: val } }));
 
+    const updFuelRate = (fuel, val) => {
+        setForm(p => {
+            const rates = { ...(p.loyalty.fuelRates || {}) };
+            if (val === '') {
+                delete rates[fuel];
+            } else {
+                rates[fuel] = val;
+            }
+            return {
+                ...p,
+                loyalty: {
+                    ...p.loyalty,
+                    fuelRates: rates
+                }
+            };
+        });
+    };
+
     const toggleFuelEligibility = (fuel) => {
         const cur = form.loyalty.eligibleFuelTypes;
         updL('eligibleFuelTypes', cur.includes(fuel) ? cur.filter(f => f !== fuel) : [...cur, fuel]);
@@ -430,7 +449,22 @@ function GeneralTab({ themeColor, pumpFuelTypes = ['Petrol', 'Diesel', 'CNG'] })
     const handleSave = async () => {
         setSaving(true);
         try {
-            await updateSettings({ general: form.general, loyalty: form.loyalty });
+            const cleanedRates = {};
+            if (form.loyalty.fuelRates) {
+                Object.entries(form.loyalty.fuelRates).forEach(([fuel, val]) => {
+                    if (val !== '' && val !== null && val !== undefined) {
+                        cleanedRates[fuel] = Number(val);
+                    }
+                });
+            }
+            const payload = {
+                general: form.general,
+                loyalty: {
+                    ...form.loyalty,
+                    fuelRates: cleanedRates
+                }
+            };
+            await updateSettings(payload);
             setOriginal(JSON.parse(JSON.stringify(form)));
             setSavedMsg('Settings saved!');
             setTimeout(() => setSavedMsg(''), 3500);
@@ -500,37 +534,65 @@ function GeneralTab({ themeColor, pumpFuelTypes = ['Petrol', 'Diesel', 'CNG'] })
 
                 {/* Per-fuel-type eligibility — only shown when loyalty is on */}
                 {form.loyalty.enabled && (
-                    <div>
-                        <Label>Fuel Types That Earn Points</Label>
-                        <p className="text-slate-500 text-xs mb-3">
-                            Select which fuels earn points. Leave <strong className="text-slate-400">all unselected</strong> to give points on every fuel type.
-                        </p>
-                        <div className="flex flex-wrap gap-2">
-                            {pumpFuelTypes.map(fuel => {
-                                const cfg      = FUEL_CFG[fuel] || FUEL_CFG.Petrol;
-                                const selected = form.loyalty.eligibleFuelTypes.includes(fuel);
-                                return (
-                                    <button key={fuel} type="button"
-                                        onClick={() => toggleFuelEligibility(fuel)}
-                                        className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium border transition-all ${
-                                            selected
-                                                ? 'text-white border-transparent shadow-lg'
-                                                : 'bg-slate-800 border-slate-700 text-slate-400 hover:text-white hover:border-slate-600'
-                                        }`}
-                                        style={selected ? { backgroundColor: cfg.color, borderColor: cfg.color, boxShadow: `0 4px 12px ${cfg.color}40` } : {}}>
-                                        <span className={`w-2 h-2 rounded-full ${selected ? 'bg-white' : cfg.dot}`} />
-                                        {fuel}
-                                        {selected && <span className="text-[10px] opacity-80">✓ earns pts</span>}
-                                    </button>
-                                );
-                            })}
-                        </div>
-                        {form.loyalty.eligibleFuelTypes.length === 0 && (
-                            <p className="text-slate-500 text-xs mt-2 flex items-center gap-1">
-                                <span className="text-emerald-400">✓</span>
-                                All fuel types earn points (no restriction)
+                    <div className="space-y-5">
+                        <div>
+                            <Label>Fuel Types That Earn Points</Label>
+                            <p className="text-slate-500 text-xs mb-3">
+                                Select which fuels earn points. Leave <strong className="text-slate-400">all unselected</strong> to give points on every fuel type.
                             </p>
-                        )}
+                            <div className="flex flex-wrap gap-2">
+                                {pumpFuelTypes.map(fuel => {
+                                    const cfg      = FUEL_CFG[fuel] || FUEL_CFG.Petrol;
+                                    const selected = form.loyalty.eligibleFuelTypes.includes(fuel);
+                                    return (
+                                        <button key={fuel} type="button"
+                                            onClick={() => toggleFuelEligibility(fuel)}
+                                            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium border transition-all ${
+                                                selected
+                                                    ? 'text-white border-transparent shadow-lg'
+                                                    : 'bg-slate-800 border-slate-700 text-slate-400 hover:text-white hover:border-slate-600'
+                                            }`}
+                                            style={selected ? { backgroundColor: cfg.color, borderColor: cfg.color, boxShadow: `0 4px 12px ${cfg.color}40` } : {}}>
+                                            <span className={`w-2 h-2 rounded-full ${selected ? 'bg-white' : cfg.dot}`} />
+                                            {fuel}
+                                            {selected && <span className="text-[10px] opacity-80">✓ earns pts</span>}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                            {form.loyalty.eligibleFuelTypes.length === 0 && (
+                                <p className="text-slate-500 text-xs mt-2 flex items-center gap-1">
+                                    <span className="text-emerald-400">✓</span>
+                                    All fuel types earn points (no restriction)
+                                </p>
+                            )}
+                        </div>
+
+                        {/* Fuel-specific rates override */}
+                        <div className="pt-2 border-t border-slate-800">
+                            <Label>Fuel-Specific Point Rates (Optional)</Label>
+                            <p className="text-slate-500 text-xs mb-3">
+                                Set how many points are earned per ₹100 spent for each fuel type individually. Leave empty to use the global rate.
+                            </p>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                {pumpFuelTypes.map(fuel => {
+                                    const rate = form.loyalty.fuelRates?.[fuel] !== undefined ? form.loyalty.fuelRates[fuel] : '';
+                                    return (
+                                        <div key={fuel} className="flex items-center justify-between p-3 bg-slate-800/40 border border-slate-800 rounded-xl">
+                                            <span className="text-slate-300 text-sm font-medium">{fuel}</span>
+                                            <div className="flex items-center gap-2">
+                                                <input type="number" min={0} step={0.01}
+                                                    value={rate}
+                                                    onChange={e => updFuelRate(fuel, e.target.value)}
+                                                    placeholder="Global rate"
+                                                    className="w-24 bg-slate-700 border border-slate-600 text-white rounded-lg px-2.5 py-1.5 text-sm text-right focus:outline-none focus:border-orange-500" />
+                                                <span className="text-slate-400 text-xs">pts / ₹100</span>
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        </div>
                     </div>
                 )}
 
@@ -549,6 +611,18 @@ function GeneralTab({ themeColor, pumpFuelTypes = ['Petrol', 'Diesel', 'CNG'] })
                             {pumpFuelTypes.map(fuel => {
                                 const cfg      = FUEL_CFG[fuel] || FUEL_CFG.Petrol;
                                 const eligible = activeFuels.includes(fuel);
+                                const fuelRate = form.loyalty.fuelRates?.[fuel];
+                                
+                                let previewPts = 0;
+                                if (eligible) {
+                                    if (fuelRate !== undefined && fuelRate !== null && fuelRate !== '') {
+                                        previewPts = 1000 * (parseFloat(fuelRate) / 100);
+                                    } else {
+                                        previewPts = 1000 / ppu;
+                                    }
+                                    previewPts = Math.round(previewPts * 100) / 100;
+                                }
+                                
                                 return (
                                     <div key={fuel} className="flex items-center justify-between">
                                         <div className="flex items-center gap-2">
@@ -556,7 +630,7 @@ function GeneralTab({ themeColor, pumpFuelTypes = ['Petrol', 'Diesel', 'CNG'] })
                                             <span className="text-slate-300 text-sm">{fuel}</span>
                                         </div>
                                         {eligible
-                                            ? <span className="text-emerald-400 text-sm font-bold">+{Math.floor(1000 / ppu)} pts</span>
+                                            ? <span className="text-emerald-400 text-sm font-bold">+{previewPts} pts</span>
                                             : <span className="text-slate-600 text-sm">No points</span>
                                         }
                                     </div>

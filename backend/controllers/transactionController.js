@@ -53,11 +53,25 @@ const addTransaction = async (req, res) => {
         );
 
         // Calculate Points Earned
-        // Use the pointsPerUnit from loyalty config or general settings (fallback 100)
-        const pointsUnit = loyalty?.pointsPerUnit || settings?.general?.pointsPerUnit || 100;
-        let pointsEarned = fuelEligible ? Math.floor(amount / pointsUnit) : 0;
-        if (fuelEligible && (isDoublePoints === true || isDoublePoints === 'true')) {
-            pointsEarned *= 2;
+        let pointsEarned = 0;
+        if (fuelEligible) {
+            const fuelRates = loyalty?.fuelRates || new Map();
+            const fuelSpecificRate = typeof fuelRates.get === 'function' ? fuelRates.get(fuelType) : fuelRates[fuelType];
+            
+            if (fuelSpecificRate !== undefined && fuelSpecificRate !== null && fuelSpecificRate !== '') {
+                pointsEarned = amount * (Number(fuelSpecificRate) / 100);
+            } else {
+                const pointsUnit = loyalty?.pointsPerUnit || settings?.general?.pointsPerUnit || 100;
+                pointsEarned = amount / pointsUnit;
+            }
+            
+            // Round to 2 decimal places to prevent float precision issues
+            pointsEarned = Math.round(pointsEarned * 100) / 100;
+            
+            if (isDoublePoints === true || isDoublePoints === 'true') {
+                pointsEarned *= 2;
+                pointsEarned = Math.round(pointsEarned * 100) / 100;
+            }
         }
 
         const transaction = await Transaction.create({

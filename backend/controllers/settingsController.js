@@ -29,7 +29,10 @@ const updateSettings = async (req, res) => {
             if (req.body.branding) settings.branding = { ...settings.branding.toObject(), ...req.body.branding };
             if (req.body.security) settings.security = { ...settings.security.toObject(), ...req.body.security };
             if (req.body.notifications) settings.notifications = { ...settings.notifications.toObject(), ...req.body.notifications };
-            if (req.body.loyalty) settings.loyalty = { ...(settings.loyalty?.toObject?.() || {}), ...req.body.loyalty };
+            if (req.body.loyalty) {
+                settings.loyalty = { ...(settings.loyalty?.toObject?.() || {}), ...req.body.loyalty };
+                settings.markModified('loyalty');
+            }
             await settings.save();
         }
 
