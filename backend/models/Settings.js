@@ -17,7 +17,7 @@ const settingsSchema = mongoose.Schema({
     branding: {
         businessName: { type: String, default: '' },
         logo: { type: String, default: '' },
-        themeColor: { type: String, default: '#f97316' },
+        themeColor: { type: String, default: '#15803d' },
         tagline: { type: String, default: '' }
     },
     security: {

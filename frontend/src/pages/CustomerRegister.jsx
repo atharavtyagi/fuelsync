@@ -62,7 +62,7 @@ const CustomerRegister = () => {
         }
     };
 
-    const themeColor = pump?.themeColor || '#f97316';
+    const themeColor = pump?.themeColor || '#15803d';
 
     if (pumpLoading) {
         return (

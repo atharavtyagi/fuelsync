@@ -146,7 +146,7 @@ const CustomerDrawer = ({ customer, onClose, onDelete, onToggle, themeColor }) =
 // ── Main page ─────────────────────────────────────────────────
 const Customers = () => {
     const { pump } = useAuth();
-    const themeColor = pump?.themeColor || '#f97316';
+    const themeColor = pump?.themeColor || '#15803d';
 
     const [customers, setCustomers]     = useState([]);
     const [total, setTotal]             = useState(0);

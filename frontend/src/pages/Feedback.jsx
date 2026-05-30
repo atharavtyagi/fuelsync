@@ -65,7 +65,7 @@ function DeleteModal({ onConfirm, onClose }) {
 // ── Main page ────────────────────────────────────────────────
 const Feedback = () => {
     const { pump } = useAuth();
-    const themeColor = pump?.themeColor || '#f97316';
+    const themeColor = pump?.themeColor || '#15803d';
 
     const [feedbacks, setFeedbacks]     = useState([]);
     const [loading, setLoading]         = useState(true);

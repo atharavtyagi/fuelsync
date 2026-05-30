@@ -8,7 +8,7 @@ const Navbar = ({ onMenuClick }) => {
     const { user, pump, logout, isCustomer } = useAuth();
     const { searchQuery, setSearchQuery } = useSearch();
     const navigate = useNavigate();
-    const themeColor = pump?.themeColor || '#f97316';
+    const themeColor = pump?.themeColor || '#15803d';
 
     const handleLogout = () => {
         logout();

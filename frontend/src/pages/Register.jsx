@@ -86,7 +86,7 @@ const Register = () => {
         openingTime: '06:00',
         closingTime: '22:00',
         is24Hours: false,
-        themeColor: '#f97316'
+        themeColor: '#15803d'
     });
 
     const handleChange = (e) => {

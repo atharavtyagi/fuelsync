@@ -176,7 +176,7 @@ const SubscriptionPage = () => {
     const currentPlan  = pumpData?.subscriptionPlan  || pump?.subscriptionPlan  || 'Starter';
     const status       = pumpData?.subscriptionStatus || pump?.subscriptionStatus || 'active';
     const trialEnd     = pumpData?.trialEndDate;
-    const themeColor   = pump?.themeColor || '#f97316';
+    const themeColor   = pump?.themeColor || '#15803d';
 
     const currentPlanDef   = plans.find(p => p.id === currentPlan) || plans[0];
     const currentPlanIndex = plans.findIndex(p => p.id === currentPlan);

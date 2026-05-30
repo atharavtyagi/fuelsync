@@ -2,10 +2,18 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Trash2, Edit3, Star, Zap, Droplet, Calendar, IndianRupee, ChevronDown } from 'lucide-react';
 
 const FUEL_COLORS = {
-    Petrol:  { bg: 'bg-orange-500/10', text: 'text-orange-400', border: 'border-orange-500/20', dot: '#f97316' },
-    Diesel:  { bg: 'bg-blue-500/10',   text: 'text-blue-400',   border: 'border-blue-500/20',   dot: '#3b82f6' },
-    CNG:     { bg: 'bg-emerald-500/10',text: 'text-emerald-400',border: 'border-emerald-500/20',dot: '#10b981' },
-    Electric:{ bg: 'bg-purple-500/10', text: 'text-purple-400', border: 'border-purple-500/20', dot: '#8b5cf6' },
+    Petrol:            { bg: 'bg-green-700/10',   text: 'text-green-400',   border: 'border-green-700/20',   dot: '#15803d' },
+    'Premium Petrol':  { bg: 'bg-red-500/10',     text: 'text-red-400',     border: 'border-red-500/20',     dot: '#ef4444' },
+    Premium:           { bg: 'bg-red-500/10',     text: 'text-red-400',     border: 'border-red-500/20',     dot: '#ef4444' },
+    Diesel:            { bg: 'bg-blue-800/10',    text: 'text-blue-400',    border: 'border-blue-800/20',    dot: '#1e40af' },
+    CNG:               { bg: 'bg-yellow-500/10',  text: 'text-yellow-400',  border: 'border-yellow-500/20',  dot: '#eab308' },
+    LPG:               { bg: 'bg-green-400/10',   text: 'text-green-300',   border: 'border-green-400/20',   dot: '#4ade80' },
+    rpg:               { bg: 'bg-green-400/10',   text: 'text-green-300',   border: 'border-green-400/20',   dot: '#4ade80' },
+    RPG:               { bg: 'bg-green-400/10',   text: 'text-green-300',   border: 'border-green-400/20',   dot: '#4ade80' },
+    'EV Charging':     { bg: 'bg-green-500/10',   text: 'text-green-400',   border: 'border-green-500/20',   dot: '#22c55e' },
+    Electric:          { bg: 'bg-green-500/10',   text: 'text-green-400',   border: 'border-green-500/20',   dot: '#22c55e' },
+    EV:                { bg: 'bg-green-500/10',   text: 'text-green-400',   border: 'border-green-500/20',   dot: '#22c55e' },
+    ev:                { bg: 'bg-green-500/10',   text: 'text-green-400',   border: 'border-green-500/20',   dot: '#22c55e' },
 };
 
 const TransactionTable = ({ transactions, showUser = false, onEdit, onDelete, themeColor = '#f97316' }) => {

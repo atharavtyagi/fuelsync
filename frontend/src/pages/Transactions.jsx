@@ -17,12 +17,17 @@ import {
 
 // All known fuel colours — grows as new types added
 const FUEL_COLORS = {
-    Petrol:            '#f97316',
-    'Premium Petrol':  '#a855f7',
-    Diesel:            '#3b82f6',
-    CNG:               '#10b981',
-    LPG:               '#f59e0b',
-    'EV Charging':     '#3b82f6',
+    Petrol:            '#15803d',
+    'Premium Petrol':  '#ef4444',
+    Premium:           '#ef4444',
+    Diesel:            '#1e40af',
+    CNG:               '#eab308',
+    LPG:               '#4ade80',
+    rpg:               '#4ade80',
+    RPG:               '#4ade80',
+    'EV Charging':     '#22c55e',
+    EV:                '#22c55e',
+    ev:                '#22c55e',
 };
 
 const inputCls  = 'w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-orange-500 transition-colors placeholder-slate-500';
@@ -394,7 +399,7 @@ const TransactionForm = ({ editingTx, customers, prices, onClose, onSave, themeC
 const Transactions = () => {
     const { user, pump } = useAuth();
     const { searchQuery } = useSearch();
-    const themeColor = pump?.themeColor || '#f97316';
+    const themeColor = pump?.themeColor || '#15803d';
     const isAdmin    = user?.role === 'owner' || user?.role === 'staff';
     // Only show fuel types that this pump actually offers
     const pumpFuelTypes = pump?.fuelTypes?.length > 0 ? pump.fuelTypes : ['Petrol', 'Diesel', 'CNG'];

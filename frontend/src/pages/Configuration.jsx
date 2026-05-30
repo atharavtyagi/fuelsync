@@ -12,23 +12,29 @@ import {
 
 // ── Shared helpers ────────────────────────────────────────────
 const FUEL_CFG = {
-    Petrol:            { color: '#f97316', bg: 'bg-orange-500/10',  border: 'border-orange-500/20',  dot: 'bg-orange-400'  },
-    'Premium Petrol':  { color: '#a855f7', bg: 'bg-purple-500/10',  border: 'border-purple-500/20',  dot: 'bg-purple-400'  },
-    Diesel:            { color: '#6366f1', bg: 'bg-indigo-500/10',  border: 'border-indigo-500/20',  dot: 'bg-indigo-400'  },
-    CNG:               { color: '#10b981', bg: 'bg-emerald-500/10', border: 'border-emerald-500/20', dot: 'bg-emerald-400' },
-    LPG:               { color: '#f59e0b', bg: 'bg-yellow-500/10',  border: 'border-yellow-500/20',  dot: 'bg-yellow-400'  },
-    'EV Charging':     { color: '#3b82f6', bg: 'bg-blue-500/10',    border: 'border-blue-500/20',    dot: 'bg-blue-400'    },
+    Petrol:            { color: '#15803d', bg: 'bg-green-700/10',   border: 'border-green-700/20',   dot: 'bg-green-600'   },
+    'Premium Petrol':  { color: '#ef4444', bg: 'bg-red-500/10',     border: 'border-red-500/20',     dot: 'bg-red-400'     },
+    Premium:           { color: '#ef4444', bg: 'bg-red-500/10',     border: 'border-red-500/20',     dot: 'bg-red-400'     },
+    Diesel:            { color: '#1e40af', bg: 'bg-blue-800/10',    border: 'border-blue-800/20',    dot: 'bg-blue-700'    },
+    CNG:               { color: '#eab308', bg: 'bg-yellow-500/10',  border: 'border-yellow-500/20',  dot: 'bg-yellow-400'  },
+    LPG:               { color: '#4ade80', bg: 'bg-green-400/10',   border: 'border-green-400/20',   dot: 'bg-green-300'   },
+    rpg:               { color: '#4ade80', bg: 'bg-green-400/10',   border: 'border-green-400/20',   dot: 'bg-green-300'   },
+    RPG:               { color: '#4ade80', bg: 'bg-green-400/10',   border: 'border-green-400/20',   dot: 'bg-green-300'   },
+    'EV Charging':     { color: '#22c55e', bg: 'bg-green-500/10',   border: 'border-green-500/20',   dot: 'bg-green-400'   },
+    EV:                { color: '#22c55e', bg: 'bg-green-500/10',   border: 'border-green-500/20',   dot: 'bg-green-400'   },
+    ev:                { color: '#22c55e', bg: 'bg-green-500/10',   border: 'border-green-500/20',   dot: 'bg-green-400'   },
 };
 
 const THEME_COLORS = [
-    { label: 'Orange',  value: '#f97316' },
-    { label: 'Blue',    value: '#3b82f6' },
-    { label: 'Purple',  value: '#8b5cf6' },
-    { label: 'Green',   value: '#10b981' },
-    { label: 'Rose',    value: '#f43f5e' },
-    { label: 'Amber',   value: '#f59e0b' },
-    { label: 'Cyan',    value: '#06b6d4' },
-    { label: 'Indigo',  value: '#6366f1' },
+    { label: 'Dark Green',value: '#15803d' },
+    { label: 'Blue',      value: '#3b82f6' },
+    { label: 'Purple',    value: '#8b5cf6' },
+    { label: 'Green',     value: '#10b981' },
+    { label: 'Rose',      value: '#f43f5e' },
+    { label: 'Amber',     value: '#f59e0b' },
+    { label: 'Cyan',      value: '#06b6d4' },
+    { label: 'Indigo',    value: '#6366f1' },
+    { label: 'Orange',    value: '#f97316' },
 ];
 
 const inputCls = 'w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-orange-500 transition-colors placeholder-slate-500';
@@ -265,7 +271,7 @@ function BrandingTab({ themeColor }) {
         const load = async () => {
             try {
                 const { data } = await api.get('/pump/me');
-                const init = { name: data.name || '', phone: data.phone || '', address: data.address || '', themeColor: data.themeColor || '#f97316' };
+                const init = { name: data.name || '', phone: data.phone || '', address: data.address || '', themeColor: data.themeColor || '#15803d' };
                 setForm(init);
                 setOriginal(init);
             } catch { /* use pump context */ }
@@ -855,7 +861,7 @@ function NotificationsTab({ themeColor }) {
 const Configuration = () => {
     const { pump } = useAuth();
     const [activeTab, setActiveTab] = useState('fuel');
-    const themeColor = pump?.themeColor || '#f97316';
+    const themeColor = pump?.themeColor || '#15803d';
 
     // Fix SAAllUsers import error while we're here
     const tabs = [

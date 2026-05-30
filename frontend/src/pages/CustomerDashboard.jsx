@@ -18,12 +18,17 @@ import { AreaChart, Area, ResponsiveContainer, Tooltip, XAxis } from 'recharts';
 
 // ── Fuel colour map ───────────────────────────────────────────
 const FUEL_COLORS = {
-    Petrol:           '#f97316',
-    'Premium Petrol': '#a855f7',
-    Diesel:           '#3b82f6',
-    CNG:              '#10b981',
-    LPG:              '#f59e0b',
-    'EV Charging':    '#3b82f6',
+    Petrol:           '#15803d',
+    'Premium Petrol': '#ef4444',
+    Premium:          '#ef4444',
+    Diesel:           '#1e40af',
+    CNG:              '#eab308',
+    LPG:              '#4ade80',
+    rpg:              '#4ade80',
+    RPG:              '#4ade80',
+    'EV Charging':    '#22c55e',
+    EV:               '#22c55e',
+    ev:               '#22c55e',
 };
 
 // ── Tier helper ───────────────────────────────────────────────
@@ -162,7 +167,7 @@ const QuickStat = ({ label, value, sub, icon: Icon, color, to, delay }) => {
 // ── Main dashboard ────────────────────────────────────────────
 const CustomerDashboard = () => {
     const { user, pump, refreshUser } = useAuth();
-    const themeColor = pump?.themeColor || '#f97316';
+    const themeColor = pump?.themeColor || '#15803d';
 
     const [prices,      setPrices]      = useState([]);
     const [promotions,  setPromotions]  = useState([]);

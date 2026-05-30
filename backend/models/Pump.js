@@ -29,7 +29,7 @@ const pumpSchema = new mongoose.Schema({
         is24Hours: { type: Boolean, default: false }
     },
     logo: { type: String },
-    themeColor: { type: String, default: '#f97316' }, // Default orange
+    themeColor: { type: String, default: '#15803d' }, // Default dark green
     subscriptionPlan: {
         type: String,
         enum: ['Starter', 'Standard', 'Enterprise'],
@@ -90,7 +90,7 @@ pumpSchema.pre('save', function () {
         this.themeColor = colors[this.companyName];
     } else {
         const RANDOM_COLORS = ['#ec4899', '#8b5cf6', '#6366f1', '#14b8a6', '#f43f5e', '#a855f7', '#d946ef', '#10b981'];
-        if (!this.themeColor || this.themeColor === '#f97316') {
+        if (!this.themeColor || this.themeColor === '#15803d' || this.themeColor === '#f97316') {
             this.themeColor = RANDOM_COLORS[Math.floor(Math.random() * RANDOM_COLORS.length)];
         }
     }

@@ -56,7 +56,7 @@ const Profile = () => {
     const [copied, setCopied]           = useState('');
     const [pendingRequest, setPendingRequest] = useState(null);  // for customers
 
-    const themeColor = pump?.themeColor || '#f97316';
+    const themeColor = pump?.themeColor || '#15803d';
     const plan       = pump?.subscriptionPlan || 'Starter';
     const planCfg    = planColors[plan] || planColors.Starter;
     const initials   = profile.name

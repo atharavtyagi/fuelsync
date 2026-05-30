@@ -18,12 +18,17 @@ import RateFuelSyncWidget from '../components/RateFuelSyncWidget';
 
 // All possible fuel type configs (colour, bg, border)
 const FUEL_CONFIG = {
-    Petrol:          { color: '#f97316', bg: 'bg-orange-500/10',  border: 'border-orange-500/20'  },
-    'Premium Petrol':{ color: '#a855f7', bg: 'bg-purple-500/10',  border: 'border-purple-500/20'  },
-    Diesel:          { color: '#6366f1', bg: 'bg-indigo-500/10',  border: 'border-indigo-500/20'  },
-    CNG:             { color: '#10b981', bg: 'bg-emerald-500/10', border: 'border-emerald-500/20' },
-    LPG:             { color: '#f59e0b', bg: 'bg-yellow-500/10',  border: 'border-yellow-500/20'  },
-    'EV Charging':   { color: '#3b82f6', bg: 'bg-blue-500/10',    border: 'border-blue-500/20'    },
+    Petrol:          { color: '#15803d', bg: 'bg-green-700/10',   border: 'border-green-700/20'   },
+    'Premium Petrol':{ color: '#ef4444', bg: 'bg-red-500/10',     border: 'border-red-500/20'     },
+    Premium:         { color: '#ef4444', bg: 'bg-red-500/10',     border: 'border-red-500/20'     },
+    Diesel:          { color: '#1e40af', bg: 'bg-blue-800/10',    border: 'border-blue-800/20'    },
+    CNG:             { color: '#eab308', bg: 'bg-yellow-500/10',  border: 'border-yellow-500/20'  },
+    LPG:             { color: '#4ade80', bg: 'bg-green-400/10',   border: 'border-green-400/20'   },
+    rpg:             { color: '#4ade80', bg: 'bg-green-400/10',   border: 'border-green-400/20'   },
+    RPG:             { color: '#4ade80', bg: 'bg-green-400/10',   border: 'border-green-400/20'   },
+    'EV Charging':   { color: '#22c55e', bg: 'bg-green-500/10',   border: 'border-green-500/20'   },
+    EV:              { color: '#22c55e', bg: 'bg-green-500/10',   border: 'border-green-500/20'   },
+    ev:              { color: '#22c55e', bg: 'bg-green-500/10',   border: 'border-green-500/20'   },
 };
 const FUEL_COLORS = Object.fromEntries(Object.entries(FUEL_CONFIG).map(([k, v]) => [k, v.color]));
 
@@ -62,7 +67,7 @@ const PumpOwnerDashboard = () => {
     const [copied, setCopied]       = useState(false);
     const [fuelPrices, setFuelPrices] = useState([]);
 
-    const themeColor = pump?.themeColor || '#f97316';
+    const themeColor = pump?.themeColor || '#15803d';
 
     const fetchData = async () => {
         try {

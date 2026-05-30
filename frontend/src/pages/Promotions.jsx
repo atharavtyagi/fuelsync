@@ -397,7 +397,7 @@ const PromoCard = ({ promo, onEdit, onDelete, onToggle, themeColor }) => {
 // ── Main Page ─────────────────────────────────────────────────
 const Promotions = () => {
     const { pump } = useAuth();
-    const themeColor = pump?.themeColor || '#f97316';
+    const themeColor = pump?.themeColor || '#15803d';
 
     const [promotions, setPromotions]   = useState([]);
     const [loading, setLoading]         = useState(true);

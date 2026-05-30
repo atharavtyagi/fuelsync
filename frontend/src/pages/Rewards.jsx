@@ -497,7 +497,7 @@ function CustomerView({ themeColor }) {
 // ── Router ────────────────────────────────────────────────────
 const Rewards = () => {
     const { user, pump } = useAuth();
-    const themeColor = pump?.themeColor || '#f97316';
+    const themeColor = pump?.themeColor || '#15803d';
     const isAdmin = user?.role === 'owner' || user?.role === 'staff';
 
     return isAdmin ? <OwnerView themeColor={themeColor} /> : <CustomerView themeColor={themeColor} />;

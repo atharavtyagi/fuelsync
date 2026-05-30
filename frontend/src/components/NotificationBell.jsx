@@ -38,7 +38,7 @@ const timeAgo = (date) => {
 const NotificationBell = () => {
     const { user, pump } = useAuth();
     const navigate = useNavigate();
-    const themeColor = pump?.themeColor || '#f97316';
+    const themeColor = pump?.themeColor || '#15803d';
 
     const [notifications, setNotifications] = useState([]);
     const [unreadCount, setUnreadCount]     = useState(0);

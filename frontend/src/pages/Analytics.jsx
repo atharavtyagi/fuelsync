@@ -15,7 +15,20 @@ import {
 } from 'lucide-react';
 
 // ── Palette ───────────────────────────────────────────────────
-const FUEL_COLORS  = { Petrol: '#f97316', Diesel: '#3b82f6', CNG: '#10b981', Electric: '#8b5cf6' };
+const FUEL_COLORS  = {
+    Petrol:            '#15803d',
+    'Premium Petrol':  '#ef4444',
+    Premium:           '#ef4444',
+    Diesel:            '#1e40af',
+    CNG:               '#eab308',
+    LPG:               '#4ade80',
+    rpg:               '#4ade80',
+    RPG:               '#4ade80',
+    'EV Charging':     '#22c55e',
+    Electric:          '#22c55e',
+    EV:                '#22c55e',
+    ev:                '#22c55e'
+};
 const CHART_STYLE  = {
     tooltip: { backgroundColor: '#1e293b', border: '1px solid #334155', borderRadius: '12px', color: '#e2e8f0' },
     grid:    '#1e293b',
@@ -81,7 +94,7 @@ const ChartCard = ({ title, subtitle, children, action, delay = 0 }) => (
 // ── Main component ────────────────────────────────────────────
 const Analytics = () => {
     const { pump } = useAuth();
-    const themeColor = pump?.themeColor || '#f97316';
+    const themeColor = pump?.themeColor || '#15803d';
 
     const [analytics, setAnalytics] = useState(null);
     const [loading, setLoading]     = useState(true);

@@ -60,7 +60,7 @@ const Sidebar = ({ isOpen, setIsOpen }) => {
 
     const mainItems   = isOwner ? ownerNavItems   : isStaff ? staffNavItems : customerNavItems;
     const bottomItems = isOwner ? ownerBottomItems : [];
-    const themeColor  = pump?.themeColor || '#f97316';
+    const themeColor  = pump?.themeColor || '#15803d';
 
     const handleLogout = () => { logout(); navigate('/login'); };
 

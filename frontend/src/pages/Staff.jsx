@@ -159,7 +159,7 @@ const AddStaffModal = ({ onClose, onSubmit, themeColor }) => {
 // ── Main Page ──────────────────────────────────────────────────
 const Staff = () => {
     const { pump } = useAuth();
-    const themeColor = pump?.themeColor || '#f97316';
+    const themeColor = pump?.themeColor || '#15803d';
 
     const [staffList, setStaffList] = useState([]);
     const [loading, setLoading] = useState(true);

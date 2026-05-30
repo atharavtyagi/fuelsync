@@ -58,7 +58,7 @@ const registerPump = async (req, res) => {
             slug,
             ownerName: name,
             companyName: companyName || '',
-            themeColor: themeColor || '#f97316',
+            themeColor: themeColor || '#15803d',
             businessEmail: email,
             phone: phone || '',
             address: address || '',
