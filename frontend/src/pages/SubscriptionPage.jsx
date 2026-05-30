@@ -9,7 +9,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { getMyPump } from '../api/pump';
 import api from '../api/index';
-import { getPlanDetails } from '../config/plans';
+import { getPlanDetails, getPlanPrice } from '../config/plans';
 
 // ── Plans config (reads from localStorage if super-admin changed it)
 const DEFAULT_PLANS = [
@@ -181,6 +181,18 @@ const SubscriptionPage = () => {
     const currentPlanDef   = plans.find(p => p.id === currentPlan) || plans[0];
     const currentPlanIndex = plans.findIndex(p => p.id === currentPlan);
 
+    const cycle = pumpData?.billingCycle || 'monthly';
+    const rawPrice = getPlanPrice(currentPlan);
+    let displayPrice = rawPrice;
+    let displayPeriod = '/month';
+    if (cycle === 'quarterly') {
+        displayPrice = rawPrice * 3;
+        displayPeriod = '/quarter';
+    } else if (cycle === 'yearly') {
+        displayPrice = rawPrice * 12;
+        displayPeriod = '/year';
+    }
+
     const handleConfirmUpgrade = async () => {
         if (!selectedPlan) return;
         setUpgrading(true);
@@ -278,8 +290,8 @@ const SubscriptionPage = () => {
                             <p className="text-slate-400 text-sm">{currentPlanDef.description}</p>
                         </div>
                         <div className="flex-shrink-0 text-right">
-                            <p className="text-3xl font-extrabold text-white">₹{currentPlanDef.price}</p>
-                            <p className="text-slate-400 text-sm">{currentPlanDef.period}</p>
+                            <p className="text-3xl font-extrabold text-white">₹{displayPrice.toLocaleString('en-IN')}</p>
+                            <p className="text-slate-400 text-sm">{displayPeriod}</p>
                             {pumpData?.name && (
                                 <p className="text-slate-500 text-xs mt-2">{pumpData.name} · /join/{pumpData.slug}</p>
                             )}
@@ -449,9 +461,9 @@ const SubscriptionPage = () => {
                         {[
                             { label: 'Plan',           value: currentPlan },
                             { label: 'Status',         value: statusCfg.label },
-                            { label: 'Billing Cycle',  value: 'Monthly' },
+                            { label: 'Billing Cycle',  value: cycle.charAt(0).toUpperCase() + cycle.slice(1) },
                             { label: 'Next Renewal',   value: status === 'trial' && trialEnd ? new Date(trialEnd).toLocaleDateString('en-IN') : '—' },
-                            { label: 'Amount Due',     value: status === 'trial' ? 'After trial ends' : `₹${currentPlanDef.price}/mo` },
+                            { label: 'Amount Due',     value: status === 'trial' ? 'After trial ends' : `₹${displayPrice.toLocaleString('en-IN')}${displayPeriod}` },
                         ].map(row => (
                             <div key={row.label} className="flex justify-between py-2 border-b border-slate-800/60 last:border-0">
                                 <span className="text-slate-400 text-sm">{row.label}</span>

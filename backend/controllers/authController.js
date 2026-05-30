@@ -30,7 +30,7 @@ const registerPump = async (req, res) => {
     const {
         name, email, password,
         pumpName, companyName, themeColor, phone, address, state, pincode,
-        subscriptionPlan,
+        subscriptionPlan, billingCycle,
         gstNumber, licenseNumber, dealershipType, fuelTypes, numNozzles,
         openingTime, closingTime, is24Hours
     } = req.body;
@@ -75,6 +75,7 @@ const registerPump = async (req, res) => {
                 is24Hours: is24Hours || false
             },
             subscriptionPlan: subscriptionPlan || 'Starter',
+            billingCycle: billingCycle || 'monthly',
             subscriptionStatus: 'trial',
             trialEndDate: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000)
         });
@@ -121,6 +122,7 @@ const registerPump = async (req, res) => {
             logo: pump.logo || null,
             subscriptionPlan: pump.subscriptionPlan,
             subscriptionStatus: pump.subscriptionStatus,
+            billingCycle: pump.billingCycle || 'monthly',
             token: generateToken(user._id, user.role, pump._id),
         });
     } catch (error) {
@@ -286,7 +288,7 @@ const loginUser = async (req, res) => {
 
         let pumpData = null;
         if (user.pumpId) {
-            pumpData = await Pump.findById(user.pumpId).select('name slug themeColor logo subscriptionPlan subscriptionStatus isActive');
+            pumpData = await Pump.findById(user.pumpId).select('name slug themeColor logo subscriptionPlan subscriptionStatus billingCycle isActive');
             if (pumpData && (pumpData.subscriptionStatus === 'suspended' || !pumpData.isActive)) {
                 // Only block non-superadmin users
                 if (user.role !== 'superadmin') {
@@ -309,6 +311,7 @@ const loginUser = async (req, res) => {
             logo: pumpData?.logo || null,
             subscriptionPlan: pumpData?.subscriptionPlan || null,
             subscriptionStatus: pumpData?.subscriptionStatus || null,
+            billingCycle: pumpData?.billingCycle || 'monthly',
             points: user.points,
             referralCode: user.referralCode,
             token: generateToken(user._id, user.role, user.pumpId),

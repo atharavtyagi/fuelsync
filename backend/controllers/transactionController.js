@@ -304,6 +304,16 @@ const getAnalytics = async (req, res) => {
             date: { $gte: todayStart }
         });
 
+        // 4b. Today's Sales
+        const todaySalesAgg = await Transaction.aggregate([
+            { $match: { 
+                pumpId: require('mongoose').Types.ObjectId.createFromHexString(pumpId.toString()), 
+                date: { $gte: todayStart } 
+            } },
+            { $group: { _id: null, total: { $sum: '$amount' } } }
+        ]);
+        const todaySales = todaySalesAgg[0]?.total || 0;
+
         // 5. New Customers Today
         const newCustomers = await User.countDocuments({
             pumpId,
@@ -361,6 +371,7 @@ const getAnalytics = async (req, res) => {
                 totalPoints: totalPointsAgg[0]?.total || 0,
                 redeemedValue: redeemedAgg[0]?.total || 0,
                 transactionsToday,
+                todaySales,
                 newCustomers,
                 totalCustomers,
                 revenueTrend,

@@ -19,6 +19,8 @@ export default function SASubscriptions() {
     const [newStatus, setNewStatus]   = useState('');
     const [newRenewalDate, setNewRenewalDate] = useState('');
     const [newTrialEndDate, setNewTrialEndDate] = useState('');
+    const [newBillingCycle, setNewBillingCycle] = useState('monthly');
+    const [revCycle, setRevCycle]     = useState('monthly');
     const [actionLoading, setActionLoading] = useState(false);
 
     const fetch = async () => {
@@ -34,6 +36,7 @@ export default function SASubscriptions() {
             await updateSubscription(modal._id, {
                 subscriptionPlan: newPlan,
                 subscriptionStatus: newStatus,
+                billingCycle: newBillingCycle,
                 renewalDate: newStatus === 'active' ? (newRenewalDate || null) : null,
                 trialEndDate: newStatus === 'trial' ? (newTrialEndDate || null) : null
             });
@@ -42,7 +45,28 @@ export default function SASubscriptions() {
         catch (e) { console.error(e); } finally { setActionLoading(false); }
     };
 
-    const mrr = pumps.reduce((sum, p) => sum + (planInfo[p.subscriptionPlan]?.price || 0), 0);
+    const cycleCounts = pumps.reduce((acc, p) => {
+        const cycle = p.billingCycle || 'monthly';
+        acc[cycle] = (acc[cycle] || 0) + 1;
+        return acc;
+    }, { monthly: 0, quarterly: 0, yearly: 0 });
+
+    const getCalculatedRevenue = () => {
+        let total = 0;
+        pumps.forEach(p => {
+            const basePrice = planInfo[p.subscriptionPlan]?.price || 0;
+            if (revCycle === 'monthly') {
+                total += basePrice;
+            } else if (revCycle === 'quarterly') {
+                total += basePrice * 3;
+            } else if (revCycle === 'yearly') {
+                total += basePrice * 12;
+            }
+        });
+        return total;
+    };
+
+    const calculatedRevenue = getCalculatedRevenue();
 
     return (
         <div className="min-h-screen bg-slate-950 p-6">
@@ -54,9 +78,27 @@ export default function SASubscriptions() {
             {/* MRR summary */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
                 <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 md:col-span-1">
-                    <p className="text-slate-400 text-xs mb-1">Est. Monthly Revenue</p>
-                    <p className="text-3xl font-bold text-emerald-400">₹{mrr.toLocaleString('en-IN')}</p>
-                    <p className="text-slate-500 text-xs mt-1">across {pumps.length} pumps</p>
+                    <div className="flex items-center justify-between mb-1">
+                        <p className="text-slate-400 text-xs">Est. Revenue</p>
+                        <select 
+                            value={revCycle} 
+                            onChange={e => setRevCycle(e.target.value)}
+                            className="bg-slate-800 border border-slate-700 text-white rounded px-2 py-0.5 text-[10px] focus:outline-none"
+                        >
+                            <option value="monthly">Monthly (MRR)</option>
+                            <option value="quarterly">Quarterly</option>
+                            <option value="yearly">Yearly (ARR)</option>
+                        </select>
+                    </div>
+                    <p className="text-3xl font-bold text-emerald-400">₹{calculatedRevenue.toLocaleString('en-IN')}</p>
+                    <div className="text-slate-500 text-xs mt-1 space-y-0.5">
+                        <div>across {pumps.length} pumps</div>
+                        <div className="flex gap-2 mt-1.5 pt-1.5 border-t border-slate-800 text-[10px] text-slate-400">
+                            <span>M: {cycleCounts.monthly}</span>
+                            <span>Q: {cycleCounts.quarterly}</span>
+                            <span>Y: {cycleCounts.yearly}</span>
+                        </div>
+                    </div>
                 </div>
                 {Object.entries(planInfo).map(([plan, info]) => (
                     <div key={plan} className="bg-slate-900 border border-slate-800 rounded-2xl p-5">
@@ -80,7 +122,7 @@ export default function SASubscriptions() {
                         <table className="w-full">
                             <thead>
                                 <tr className="border-b border-slate-800">
-                                    {['PUMP', 'CURRENT PLAN', 'STATUS', 'MONTHLY CHARGE', 'TRIAL END', 'ACTION'].map(h => (
+                                    {['PUMP', 'CURRENT PLAN', 'BILLING CYCLE', 'STATUS', 'CHARGE', 'TRIAL END', 'ACTION'].map(h => (
                                         <th key={h} className="text-left text-xs font-semibold text-slate-400 px-5 py-3">{h}</th>
                                     ))}
                                 </tr>
@@ -106,6 +148,11 @@ export default function SASubscriptions() {
                                             </span>
                                         </td>
                                         <td className="px-5 py-4">
+                                            <span className="text-xs px-2 py-1 rounded bg-slate-800 text-slate-300 capitalize font-medium">
+                                                {pump.billingCycle || 'monthly'}
+                                            </span>
+                                        </td>
+                                        <td className="px-5 py-4">
                                             <span className={`text-xs px-2.5 py-1 rounded-full border font-medium ${
                                                 pump.subscriptionStatus === 'active' ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30' :
                                                 pump.subscriptionStatus === 'trial'  ? 'bg-yellow-500/10 text-yellow-400 border-yellow-500/30' :
@@ -115,7 +162,13 @@ export default function SASubscriptions() {
                                             </span>
                                         </td>
                                         <td className="px-5 py-4 text-white font-semibold text-sm">
-                                            ₹{(planInfo[pump.subscriptionPlan]?.price || 0).toLocaleString('en-IN')}
+                                            {(() => {
+                                                const base = planInfo[pump.subscriptionPlan]?.price || 0;
+                                                const cycle = pump.billingCycle || 'monthly';
+                                                if (cycle === 'quarterly') return `₹${(base * 3).toLocaleString('en-IN')} / qtr`;
+                                                if (cycle === 'yearly') return `₹${(base * 12).toLocaleString('en-IN')} / yr`;
+                                                return `₹${base.toLocaleString('en-IN')} / mo`;
+                                            })()}
                                         </td>
                                         <td className="px-5 py-4 text-slate-400 text-xs">
                                             {pump.trialEndDate ? new Date(pump.trialEndDate).toLocaleDateString('en-IN') : '—'}
@@ -125,6 +178,7 @@ export default function SASubscriptions() {
                                                 setModal(pump);
                                                 setNewPlan(pump.subscriptionPlan);
                                                 setNewStatus(pump.subscriptionStatus);
+                                                setNewBillingCycle(pump.billingCycle || 'monthly');
                                                 setNewRenewalDate(pump.renewalDate ? new Date(pump.renewalDate).toISOString().split('T')[0] : '');
                                                 setNewTrialEndDate(pump.trialEndDate ? new Date(pump.trialEndDate).toISOString().split('T')[0] : '');
                                             }}
@@ -147,31 +201,43 @@ export default function SASubscriptions() {
                         <h3 className="text-white font-semibold text-lg mb-1">Change Plan</h3>
                         <p className="text-slate-400 text-sm mb-4">{modal.name}</p>
                         <div className="space-y-2 mb-4">
-                            {Object.entries(planInfo).map(([plan, info]) => (
-                                <button key={plan} onClick={() => setNewPlan(plan)}
-                                    className={`w-full flex justify-between items-center px-4 py-3 rounded-xl border transition-all ${newPlan === plan ? 'border-orange-500 bg-orange-500/10' : 'border-slate-700 hover:border-slate-600'}`}>
-                                    <div>
-                                        <p className={`font-semibold text-sm ${newPlan === plan ? 'text-orange-400' : 'text-white'}`}>{plan}</p>
-                                        <p className="text-slate-500 text-xs">{info.features}</p>
-                                    </div>
-                                    <div className="flex items-center gap-2 text-slate-400 text-sm">
-                                        ₹{info.price}/mo
-                                        {newPlan === plan && <CheckCircle className="w-4 h-4 text-orange-400" />}
-                                    </div>
-                                </button>
-                            ))}
-                        </div>
-                        {/* Status Select */}
-                        <div className="mt-4">
-                            <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Subscription Status</label>
-                            <select value={newStatus} onChange={e => setNewStatus(e.target.value)}
-                                className="w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-orange-500 transition-colors">
-                                <option value="trial">Free Trial</option>
-                                <option value="active">Active (Paid)</option>
-                                <option value="suspended">Suspended</option>
-                                <option value="cancelled">Cancelled</option>
-                            </select>
-                        </div>
+                                            {Object.entries(planInfo).map(([plan, info]) => (
+                                                <button key={plan} onClick={() => setNewPlan(plan)}
+                                                    className={`w-full flex justify-between items-center px-4 py-3 rounded-xl border transition-all ${newPlan === plan ? 'border-orange-500 bg-orange-500/10' : 'border-slate-700 hover:border-slate-600'}`}>
+                                                    <div>
+                                                        <p className={`font-semibold text-sm ${newPlan === plan ? 'text-orange-400' : 'text-white'}`}>{plan}</p>
+                                                        <p className="text-slate-500 text-xs">{info.features}</p>
+                                                    </div>
+                                                    <div className="flex items-center gap-2 text-slate-400 text-sm">
+                                                        {newBillingCycle === 'quarterly' ? `₹${(info.price * 3).toLocaleString('en-IN')}/qtr` :
+                                                         newBillingCycle === 'yearly' ? `₹${(info.price * 12).toLocaleString('en-IN')}/yr` :
+                                                         `₹${info.price.toLocaleString('en-IN')}/mo`}
+                                                        {newPlan === plan && <CheckCircle className="w-4 h-4 text-orange-400" />}
+                                                    </div>
+                                                </button>
+                                            ))}
+                                        </div>
+                                        {/* Billing Cycle Select */}
+                                        <div className="mt-4">
+                                            <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Billing Cycle</label>
+                                            <select value={newBillingCycle} onChange={e => setNewBillingCycle(e.target.value)}
+                                                className="w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-orange-500 transition-colors">
+                                                <option value="monthly">Monthly</option>
+                                                <option value="quarterly">Quarterly</option>
+                                                <option value="yearly">Yearly</option>
+                                            </select>
+                                        </div>
+                                        {/* Status Select */}
+                                        <div className="mt-4">
+                                            <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Subscription Status</label>
+                                            <select value={newStatus} onChange={e => setNewStatus(e.target.value)}
+                                                className="w-full bg-slate-800 border border-slate-700 text-white rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-orange-500 transition-colors">
+                                                <option value="trial">Free Trial</option>
+                                                <option value="active">Active (Paid)</option>
+                                                <option value="suspended">Suspended</option>
+                                                <option value="cancelled">Cancelled</option>
+                                            </select>
+                                        </div>
 
                         {/* Date Picker depending on Status */}
                         {newStatus === 'trial' && (

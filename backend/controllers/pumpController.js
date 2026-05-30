@@ -85,6 +85,7 @@ const getPumpStats = async (req, res) => {
                 slug: pump?.slug,
                 subscriptionPlan: pump?.subscriptionPlan,
                 subscriptionStatus: pump?.subscriptionStatus,
+                billingCycle: pump?.billingCycle || 'monthly',
                 trialEndDate: pump?.trialEndDate
             }
         });

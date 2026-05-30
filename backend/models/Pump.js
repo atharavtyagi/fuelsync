@@ -42,7 +42,7 @@ const pumpSchema = new mongoose.Schema({
     },
     billingCycle: {
         type: String,
-        enum: ['monthly', 'yearly'],
+        enum: ['monthly', 'quarterly', 'yearly'],
         default: 'monthly'
     },
     trialEndDate: { type: Date, default: () => new Date(Date.now() + 14 * 24 * 60 * 60 * 1000) },
