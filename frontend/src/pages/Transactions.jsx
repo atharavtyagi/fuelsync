@@ -92,22 +92,41 @@ const TransactionForm = ({ editingTx, customers, prices, onClose, onSave, themeC
     const loyaltyOn      = loyaltyConfig?.enabled !== false;
     const eligibleFuels  = loyaltyConfig?.eligibleFuelTypes || [];   // empty = all eligible
     const fuelEligible   = loyaltyOn && (eligibleFuels.length === 0 || eligibleFuels.includes(form.fuelType));
-    const ppu            = loyaltyConfig?.pointsPerUnit || 100;
-    const fuelRates      = loyaltyConfig?.fuelRates || {};
-    const fuelSpecificRate = fuelRates[form.fuelType];
+    const systemType     = loyaltyConfig?.pointsSystemType || 'currency';
 
     let pointsEarned = 0;
-    if (baseAmt && fuelEligible) {
-        if (fuelSpecificRate !== undefined && fuelSpecificRate !== null && fuelSpecificRate !== '') {
-            pointsEarned = baseAmt * (parseFloat(fuelSpecificRate) / 100);
+    if (fuelEligible) {
+        if (systemType === 'volume') {
+            const litersVal = parseFloat(form.liters) || 0;
+            if (litersVal > 0) {
+                const fuelRatesVolume = loyaltyConfig?.fuelRatesVolume || {};
+                const fuelSpecificRateVolume = fuelRatesVolume[form.fuelType];
+                if (fuelSpecificRateVolume !== undefined && fuelSpecificRateVolume !== null && fuelSpecificRateVolume !== '') {
+                    pointsEarned = litersVal * parseFloat(fuelSpecificRateVolume);
+                } else {
+                    const pointsPerLitre = loyaltyConfig?.pointsPerLitre ?? 1;
+                    pointsEarned = litersVal * pointsPerLitre;
+                }
+            }
         } else {
-            pointsEarned = baseAmt / ppu;
+            // currency mode
+            const ppu = loyaltyConfig?.pointsPerUnit || 100;
+            const fuelRates = loyaltyConfig?.fuelRates || {};
+            const fuelSpecificRate = fuelRates[form.fuelType];
+            if (baseAmt > 0) {
+                if (fuelSpecificRate !== undefined && fuelSpecificRate !== null && fuelSpecificRate !== '') {
+                    pointsEarned = baseAmt * (parseFloat(fuelSpecificRate) / 100);
+                } else {
+                    pointsEarned = baseAmt / ppu;
+                }
+            }
         }
         pointsEarned = Math.round(pointsEarned * 100) / 100;
-    }
-    if (fuelEligible && form.isDoublePoints) {
-        pointsEarned *= 2;
-        pointsEarned = Math.round(pointsEarned * 100) / 100;
+
+        if (form.isDoublePoints) {
+            pointsEarned *= 2;
+            pointsEarned = Math.round(pointsEarned * 100) / 100;
+        }
     }
 
     const handleSubmit = async (e) => {

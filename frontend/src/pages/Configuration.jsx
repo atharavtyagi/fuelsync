@@ -385,7 +385,7 @@ function BrandingTab({ themeColor }) {
 // ── ③ GENERAL / LOYALTY SETTINGS TAB ────────────────────────────
 function GeneralTab({ themeColor, pumpFuelTypes = ['Petrol', 'Diesel', 'CNG'] }) {
     const BLANK_GENERAL = { appName: '', currency: '₹', pointsPerUnit: 100, timezone: 'Asia/Kolkata (IST)' };
-    const BLANK_LOYALTY = { enabled: true, eligibleFuelTypes: [], pointsPerUnit: 100, fuelRates: {} };
+    const BLANK_LOYALTY = { enabled: true, eligibleFuelTypes: [], pointsPerUnit: 100, fuelRates: {}, pointsSystemType: 'currency', pointsPerLitre: 1, fuelRatesVolume: {} };
 
     const [form, setForm]       = useState({ general: BLANK_GENERAL, loyalty: BLANK_LOYALTY });
     const [original, setOriginal] = useState(null);
@@ -409,6 +409,9 @@ function GeneralTab({ themeColor, pumpFuelTypes = ['Petrol', 'Diesel', 'CNG'] })
                         eligibleFuelTypes: data.loyalty?.eligibleFuelTypes || [],
                         pointsPerUnit:     data.loyalty?.pointsPerUnit     ?? 100,
                         fuelRates:         data.loyalty?.fuelRates         || {},
+                        pointsSystemType:  data.loyalty?.pointsSystemType  || 'currency',
+                        pointsPerLitre:    data.loyalty?.pointsPerLitre    ?? 1,
+                        fuelRatesVolume:   data.loyalty?.fuelRatesVolume   || {},
                     },
                 };
                 setForm(init);
@@ -441,6 +444,24 @@ function GeneralTab({ themeColor, pumpFuelTypes = ['Petrol', 'Diesel', 'CNG'] })
         });
     };
 
+    const updFuelRateVolume = (fuel, val) => {
+        setForm(p => {
+            const rates = { ...(p.loyalty.fuelRatesVolume || {}) };
+            if (val === '') {
+                delete rates[fuel];
+            } else {
+                rates[fuel] = val;
+            }
+            return {
+                ...p,
+                loyalty: {
+                    ...p.loyalty,
+                    fuelRatesVolume: rates
+                }
+            };
+        });
+    };
+
     const toggleFuelEligibility = (fuel) => {
         const cur = form.loyalty.eligibleFuelTypes;
         updL('eligibleFuelTypes', cur.includes(fuel) ? cur.filter(f => f !== fuel) : [...cur, fuel]);
@@ -457,11 +478,20 @@ function GeneralTab({ themeColor, pumpFuelTypes = ['Petrol', 'Diesel', 'CNG'] })
                     }
                 });
             }
+            const cleanedRatesVolume = {};
+            if (form.loyalty.fuelRatesVolume) {
+                Object.entries(form.loyalty.fuelRatesVolume).forEach(([fuel, val]) => {
+                    if (val !== '' && val !== null && val !== undefined) {
+                        cleanedRatesVolume[fuel] = Number(val);
+                    }
+                });
+            }
             const payload = {
                 general: form.general,
                 loyalty: {
                     ...form.loyalty,
-                    fuelRates: cleanedRates
+                    fuelRates: cleanedRates,
+                    fuelRatesVolume: cleanedRatesVolume
                 }
             };
             await updateSettings(payload);
@@ -499,21 +529,6 @@ function GeneralTab({ themeColor, pumpFuelTypes = ['Petrol', 'Diesel', 'CNG'] })
                     <input className={inputCls} value={form.general.currency} onChange={e => updG('currency', e.target.value)} placeholder="₹" maxLength={3} />
                 </div>
 
-                {/* Points rate */}
-                <div>
-                    <Label>Points Per ₹ Spent</Label>
-                    <div className="flex items-center gap-3 bg-slate-800 border border-slate-700 rounded-xl px-4 py-3">
-                        <Gift className="w-4 h-4 text-orange-400 flex-shrink-0" />
-                        <span className="text-slate-300 text-sm">1 point per every</span>
-                        <input type="number" min={1} step={1}
-                            value={form.loyalty.pointsPerUnit}
-                            onChange={e => updL('pointsPerUnit', Number(e.target.value))}
-                            className="w-20 bg-slate-700 border border-slate-600 text-white rounded-lg px-3 py-1.5 text-sm text-center focus:outline-none focus:border-orange-500" />
-                        <span className="text-slate-300 text-sm">₹ spent</span>
-                    </div>
-                    <p className="text-slate-500 text-xs mt-1.5">E.g. set to 50 → customer gets 1 point per ₹50 spent</p>
-                </div>
-
                 {/* Master loyalty toggle */}
                 <div className="flex items-center justify-between p-4 bg-slate-800 border border-slate-700 rounded-xl">
                     <div className="flex items-center gap-3">
@@ -532,9 +547,73 @@ function GeneralTab({ themeColor, pumpFuelTypes = ['Petrol', 'Diesel', 'CNG'] })
                     </button>
                 </div>
 
-                {/* Per-fuel-type eligibility — only shown when loyalty is on */}
+                {/* Per-fuel-type eligibility & configurations — only shown when loyalty is on */}
                 {form.loyalty.enabled && (
-                    <div className="space-y-5">
+                    <div className="space-y-6">
+                        {/* Points calculation mode selection */}
+                        <div className="pt-2 border-t border-slate-800">
+                            <Label>Points Calculation System</Label>
+                            <p className="text-slate-500 text-xs mb-3">
+                                Choose whether points are earned based on the monetary amount spent or the volume of fuel filled in liters.
+                            </p>
+                            <div className="grid grid-cols-2 gap-3">
+                                <button type="button"
+                                    onClick={() => updL('pointsSystemType', 'currency')}
+                                    className={`flex flex-col items-center justify-center p-4 rounded-xl border text-center transition-all ${
+                                        form.loyalty.pointsSystemType !== 'volume'
+                                            ? 'bg-slate-850 border-slate-700 text-white shadow-lg'
+                                            : 'bg-slate-900/40 border-slate-800 text-slate-400 hover:text-white hover:border-slate-700'
+                                    }`}
+                                    style={form.loyalty.pointsSystemType !== 'volume' ? { borderLeft: `3px solid ${themeColor}`, boxShadow: `0 4px 12px ${themeColor}10` } : {}}>
+                                    <span className="text-sm font-semibold mb-1">By Amount Spent (₹)</span>
+                                    <span className="text-[11px] opacity-70">Earn points per ₹ spent</span>
+                                </button>
+                                <button type="button"
+                                    onClick={() => updL('pointsSystemType', 'volume')}
+                                    className={`flex flex-col items-center justify-center p-4 rounded-xl border text-center transition-all ${
+                                        form.loyalty.pointsSystemType === 'volume'
+                                            ? 'bg-slate-850 border-slate-700 text-white shadow-lg'
+                                            : 'bg-slate-900/40 border-slate-800 text-slate-400 hover:text-white hover:border-slate-700'
+                                    }`}
+                                    style={form.loyalty.pointsSystemType === 'volume' ? { borderLeft: `3px solid ${themeColor}`, boxShadow: `0 4px 12px ${themeColor}10` } : {}}>
+                                    <span className="text-sm font-semibold mb-1">By Volume (Liters)</span>
+                                    <span className="text-[11px] opacity-70">Earn points per Litre filled</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        {/* Points rate depending on selected mode */}
+                        <div>
+                            {form.loyalty.pointsSystemType === 'volume' ? (
+                                <>
+                                    <Label>Global Points Rate (Liters)</Label>
+                                    <div className="flex items-center gap-3 bg-slate-800 border border-slate-700 rounded-xl px-4 py-3">
+                                        <Gift className="w-4 h-4 text-orange-400 flex-shrink-0" />
+                                        <input type="number" min={0.01} step={0.01}
+                                            value={form.loyalty.pointsPerLitre}
+                                            onChange={e => updL('pointsPerLitre', parseFloat(e.target.value) || 0)}
+                                            className="w-20 bg-slate-700 border border-slate-600 text-white rounded-lg px-3 py-1.5 text-sm text-center focus:outline-none focus:border-orange-500" />
+                                        <span className="text-slate-300 text-sm">point(s) per every 1 Litre filled</span>
+                                    </div>
+                                    <p className="text-slate-500 text-xs mt-1.5">E.g. set to 1.5 → customer gets 1.5 points per litre</p>
+                                </>
+                            ) : (
+                                <>
+                                    <Label>Global Points Rate (Spent Amount)</Label>
+                                    <div className="flex items-center gap-3 bg-slate-800 border border-slate-700 rounded-xl px-4 py-3">
+                                        <Gift className="w-4 h-4 text-orange-400 flex-shrink-0" />
+                                        <span className="text-slate-300 text-sm">1 point per every</span>
+                                        <input type="number" min={1} step={1}
+                                            value={form.loyalty.pointsPerUnit}
+                                            onChange={e => updL('pointsPerUnit', Number(e.target.value))}
+                                            className="w-20 bg-slate-700 border border-slate-600 text-white rounded-lg px-3 py-1.5 text-sm text-center focus:outline-none focus:border-orange-500" />
+                                        <span className="text-slate-300 text-sm">₹ spent</span>
+                                    </div>
+                                    <p className="text-slate-500 text-xs mt-1.5">E.g. set to 50 → customer gets 1 point per ₹50 spent</p>
+                                </>
+                            )}
+                        </div>
+
                         <div>
                             <Label>Fuel Types That Earn Points</Label>
                             <p className="text-slate-500 text-xs mb-3">
@@ -570,28 +649,57 @@ function GeneralTab({ themeColor, pumpFuelTypes = ['Petrol', 'Diesel', 'CNG'] })
 
                         {/* Fuel-specific rates override */}
                         <div className="pt-2 border-t border-slate-800">
-                            <Label>Fuel-Specific Point Rates (Optional)</Label>
-                            <p className="text-slate-500 text-xs mb-3">
-                                Set how many points are earned per ₹100 spent for each fuel type individually. Leave empty to use the global rate.
-                            </p>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                {pumpFuelTypes.map(fuel => {
-                                    const rate = form.loyalty.fuelRates?.[fuel] !== undefined ? form.loyalty.fuelRates[fuel] : '';
-                                    return (
-                                        <div key={fuel} className="flex items-center justify-between p-3 bg-slate-800/40 border border-slate-800 rounded-xl">
-                                            <span className="text-slate-300 text-sm font-medium">{fuel}</span>
-                                            <div className="flex items-center gap-2">
-                                                <input type="number" min={0} step={0.01}
-                                                    value={rate}
-                                                    onChange={e => updFuelRate(fuel, e.target.value)}
-                                                    placeholder="Global rate"
-                                                    className="w-24 bg-slate-700 border border-slate-600 text-white rounded-lg px-2.5 py-1.5 text-sm text-right focus:outline-none focus:border-orange-500" />
-                                                <span className="text-slate-400 text-xs">pts / ₹100</span>
-                                            </div>
-                                        </div>
-                                    );
-                                })}
-                            </div>
+                            {form.loyalty.pointsSystemType === 'volume' ? (
+                                <>
+                                    <Label>Fuel-Specific Point Rates (Optional)</Label>
+                                    <p className="text-slate-500 text-xs mb-3">
+                                        Set how many points are earned per 1 Litre filled for each fuel type individually. Leave empty to use the global rate.
+                                    </p>
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                        {pumpFuelTypes.map(fuel => {
+                                            const rate = form.loyalty.fuelRatesVolume?.[fuel] !== undefined ? form.loyalty.fuelRatesVolume[fuel] : '';
+                                            return (
+                                                <div key={fuel} className="flex items-center justify-between p-3 bg-slate-800/40 border border-slate-800 rounded-xl">
+                                                    <span className="text-slate-300 text-sm font-medium">{fuel}</span>
+                                                    <div className="flex items-center gap-2">
+                                                        <input type="number" min={0} step={0.01}
+                                                            value={rate}
+                                                            onChange={e => updFuelRateVolume(fuel, e.target.value)}
+                                                            placeholder="Global rate"
+                                                            className="w-24 bg-slate-700 border border-slate-600 text-white rounded-lg px-2.5 py-1.5 text-sm text-right focus:outline-none focus:border-orange-500" />
+                                                        <span className="text-slate-400 text-xs">pts / Litre</span>
+                                                    </div>
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                </>
+                            ) : (
+                                <>
+                                    <Label>Fuel-Specific Point Rates (Optional)</Label>
+                                    <p className="text-slate-500 text-xs mb-3">
+                                        Set how many points are earned per ₹100 spent for each fuel type individually. Leave empty to use the global rate.
+                                    </p>
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                        {pumpFuelTypes.map(fuel => {
+                                            const rate = form.loyalty.fuelRates?.[fuel] !== undefined ? form.loyalty.fuelRates[fuel] : '';
+                                            return (
+                                                <div key={fuel} className="flex items-center justify-between p-3 bg-slate-800/40 border border-slate-800 rounded-xl">
+                                                    <span className="text-slate-300 text-sm font-medium">{fuel}</span>
+                                                    <div className="flex items-center gap-2">
+                                                        <input type="number" min={0} step={0.01}
+                                                            value={rate}
+                                                            onChange={e => updFuelRate(fuel, e.target.value)}
+                                                            placeholder="Global rate"
+                                                            className="w-24 bg-slate-700 border border-slate-600 text-white rounded-lg px-2.5 py-1.5 text-sm text-right focus:outline-none focus:border-orange-500" />
+                                                        <span className="text-slate-400 text-xs">pts / ₹100</span>
+                                                    </div>
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                </>
+                            )}
                         </div>
                     </div>
                 )}
@@ -601,7 +709,9 @@ function GeneralTab({ themeColor, pumpFuelTypes = ['Petrol', 'Diesel', 'CNG'] })
                     <div className="flex items-center gap-2 mb-3">
                         <Star className={`w-4 h-4 ${form.loyalty.enabled ? 'text-orange-400' : 'text-slate-500'}`} />
                         <p className={`text-sm font-semibold ${form.loyalty.enabled ? 'text-orange-400' : 'text-slate-500'}`}>
-                            Loyalty Preview — ₹1,000 Transaction
+                            {form.loyalty.pointsSystemType === 'volume'
+                                ? 'Loyalty Preview — 10 Litres Transaction'
+                                : 'Loyalty Preview — ₹1,000 Transaction'}
                         </p>
                     </div>
                     {!form.loyalty.enabled ? (
@@ -611,14 +721,23 @@ function GeneralTab({ themeColor, pumpFuelTypes = ['Petrol', 'Diesel', 'CNG'] })
                             {pumpFuelTypes.map(fuel => {
                                 const cfg      = FUEL_CFG[fuel] || FUEL_CFG.Petrol;
                                 const eligible = activeFuels.includes(fuel);
-                                const fuelRate = form.loyalty.fuelRates?.[fuel];
                                 
                                 let previewPts = 0;
                                 if (eligible) {
-                                    if (fuelRate !== undefined && fuelRate !== null && fuelRate !== '') {
-                                        previewPts = 1000 * (parseFloat(fuelRate) / 100);
+                                    if (form.loyalty.pointsSystemType === 'volume') {
+                                        const fuelRateVol = form.loyalty.fuelRatesVolume?.[fuel];
+                                        if (fuelRateVol !== undefined && fuelRateVol !== null && fuelRateVol !== '') {
+                                            previewPts = 10 * parseFloat(fuelRateVol);
+                                        } else {
+                                            previewPts = 10 * (form.loyalty.pointsPerLitre ?? 1);
+                                        }
                                     } else {
-                                        previewPts = 1000 / ppu;
+                                        const fuelRate = form.loyalty.fuelRates?.[fuel];
+                                        if (fuelRate !== undefined && fuelRate !== null && fuelRate !== '') {
+                                            previewPts = 1000 * (parseFloat(fuelRate) / 100);
+                                        } else {
+                                            previewPts = 1000 / ppu;
+                                        }
                                     }
                                     previewPts = Math.round(previewPts * 100) / 100;
                                 }

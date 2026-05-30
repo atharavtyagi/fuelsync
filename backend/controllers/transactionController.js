@@ -55,14 +55,31 @@ const addTransaction = async (req, res) => {
         // Calculate Points Earned
         let pointsEarned = 0;
         if (fuelEligible) {
-            const fuelRates = loyalty?.fuelRates || new Map();
-            const fuelSpecificRate = typeof fuelRates.get === 'function' ? fuelRates.get(fuelType) : fuelRates[fuelType];
-            
-            if (fuelSpecificRate !== undefined && fuelSpecificRate !== null && fuelSpecificRate !== '') {
-                pointsEarned = amount * (Number(fuelSpecificRate) / 100);
+            const systemType = loyalty?.pointsSystemType || 'currency';
+
+            if (systemType === 'volume') {
+                const fuelRatesVolume = loyalty?.fuelRatesVolume || new Map();
+                const fuelSpecificRateVolume = typeof fuelRatesVolume.get === 'function'
+                    ? fuelRatesVolume.get(fuelType)
+                    : fuelRatesVolume[fuelType];
+
+                if (fuelSpecificRateVolume !== undefined && fuelSpecificRateVolume !== null && fuelSpecificRateVolume !== '') {
+                    pointsEarned = liters * Number(fuelSpecificRateVolume);
+                } else {
+                    const pointsPerLitre = loyalty?.pointsPerLitre ?? 1;
+                    pointsEarned = liters * pointsPerLitre;
+                }
             } else {
-                const pointsUnit = loyalty?.pointsPerUnit || settings?.general?.pointsPerUnit || 100;
-                pointsEarned = amount / pointsUnit;
+                // Default: currency mode
+                const fuelRates = loyalty?.fuelRates || new Map();
+                const fuelSpecificRate = typeof fuelRates.get === 'function' ? fuelRates.get(fuelType) : fuelRates[fuelType];
+                
+                if (fuelSpecificRate !== undefined && fuelSpecificRate !== null && fuelSpecificRate !== '') {
+                    pointsEarned = amount * (Number(fuelSpecificRate) / 100);
+                } else {
+                    const pointsUnit = loyalty?.pointsPerUnit || settings?.general?.pointsPerUnit || 100;
+                    pointsEarned = amount / pointsUnit;
+                }
             }
             
             // Round to 2 decimal places to prevent float precision issues

@@ -43,6 +43,23 @@ const settingsSchema = mongoose.Schema({
             type: Map,
             of: Number,
             default: {}
+        },
+        // Points calculation mode: 'currency' or 'volume'
+        pointsSystemType: {
+            type: String,
+            enum: ['currency', 'volume'],
+            default: 'currency'
+        },
+        // Points per Litre (volume system)
+        pointsPerLitre: {
+            type: Number,
+            default: 1
+        },
+        // Fuel-specific rates per Litre (volume system)
+        fuelRatesVolume: {
+            type: Map,
+            of: Number,
+            default: {}
         }
     }
 }, {
