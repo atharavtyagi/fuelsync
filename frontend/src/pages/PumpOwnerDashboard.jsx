@@ -12,7 +12,7 @@ import {
     Tooltip, ResponsiveContainer, PieChart, Pie, Cell, BarChart, Bar
 } from 'recharts';
 import { useAuth } from '../context/AuthContext';
-import { getAnalytics, getPrices } from '../api/transactions';
+import { getAnalytics, getPrices, getSettings, updateSettings } from '../api/transactions';
 import { getJoinLink } from '../api/pump';
 import RateFuelSyncWidget from '../components/RateFuelSyncWidget';
 
@@ -66,8 +66,39 @@ const PumpOwnerDashboard = () => {
     const [joinLink, setJoinLink]   = useState('');
     const [copied, setCopied]       = useState(false);
     const [fuelPrices, setFuelPrices] = useState([]);
+    const [dailyGoal, setDailyGoal] = useState(10000);
+    const [isEditingGoal, setIsEditingGoal] = useState(false);
+    const [goalInput, setGoalInput] = useState('10000');
 
     const themeColor = pump?.themeColor || '#15803d';
+
+    const fetchSettings = async () => {
+        try {
+            const { data } = await getSettings();
+            const val = data.general?.dailyRevenueGoal ?? 10000;
+            setDailyGoal(val);
+            setGoalInput(val.toString());
+        } catch (err) { console.error('Settings error:', err); }
+    };
+
+    const handleSaveGoal = async () => {
+        const newVal = parseInt(goalInput) || 0;
+        if (newVal <= 0) return;
+        try {
+            const { data: curSettings } = await getSettings();
+            const payload = {
+                general: {
+                    ...curSettings.general,
+                    dailyRevenueGoal: newVal
+                }
+            };
+            await updateSettings(payload);
+            setDailyGoal(newVal);
+            setIsEditingGoal(false);
+        } catch (err) {
+            console.error('Error updating goal settings:', err);
+        }
+    };
 
     const fetchData = async () => {
         try {
@@ -86,6 +117,7 @@ const PumpOwnerDashboard = () => {
 
     useEffect(() => {
         fetchData();
+        fetchSettings();
         const interval = setInterval(fetchData, 10000);
         return () => clearInterval(interval);
     }, []);
@@ -135,9 +167,6 @@ const PumpOwnerDashboard = () => {
     const topCustomers  = analytics?.topCustomers || [];
     const maxRevenue    = Math.max(...chartData.map(d => d.sales || 0), 1);
 
-    // Simulate a daily goal at 80% of weekly average
-    const weeklyAvg = chartData.length ? chartData.reduce((s, d) => s + (d.sales || 0), 0) / chartData.length : 0;
-    const dailyGoal = Math.round(weeklyAvg * 1.2) || 10000;
     const todaySales = stats.todaySales || 0;
     const goalPct = Math.min(100, Math.round((todaySales / dailyGoal) * 100));
 
@@ -319,26 +348,57 @@ const PumpOwnerDashboard = () => {
 
                 {/* Daily Revenue Goal */}
                 <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5">
-                    <div className="flex items-center gap-2 mb-4">
-                        <Target className="w-4 h-4 text-orange-400" />
-                        <h3 className="text-white font-semibold">Today's Revenue Goal</h3>
-                    </div>
-                    <div className="flex items-end justify-between mb-2">
-                        <div>
-                            <p className="text-3xl font-bold text-white">₹{todaySales.toLocaleString('en-IN')}</p>
-                            <p className="text-slate-400 text-xs">of ₹{dailyGoal.toLocaleString('en-IN')} goal</p>
+                    <div className="flex items-center justify-between mb-4">
+                        <div className="flex items-center gap-2">
+                            <Target className="w-4 h-4 text-orange-400" />
+                            <h3 className="text-white font-semibold">Today's Revenue Goal</h3>
                         </div>
-                        <span className={`text-lg font-bold ${goalPct >= 100 ? 'text-emerald-400' : goalPct >= 60 ? 'text-orange-400' : 'text-red-400'}`}>
-                            {goalPct}%
-                        </span>
+                        {isOwner && (
+                            <button type="button" onClick={() => { setGoalInput(dailyGoal.toString()); setIsEditingGoal(true); }} className="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition-colors" title="Edit goal">
+                                <Edit3 className="w-3.5 h-3.5" />
+                            </button>
+                        )}
                     </div>
-                    <div className="w-full bg-slate-800 rounded-full h-3">
-                        <div className="h-3 rounded-full transition-all duration-1000"
-                            style={{ width: `${goalPct}%`, backgroundColor: goalPct >= 100 ? '#10b981' : goalPct >= 60 ? themeColor : '#ef4444' }} />
-                    </div>
-                    <p className="text-slate-500 text-xs mt-2">
-                        {goalPct >= 100 ? '🎉 Goal achieved!' : `₹${(dailyGoal - todaySales).toLocaleString('en-IN')} remaining`}
-                    </p>
+                    
+                    {isEditingGoal ? (
+                        <div className="space-y-3">
+                            <div className="flex items-center gap-2">
+                                <span className="text-slate-400 text-sm">₹</span>
+                                <input type="number"
+                                    value={goalInput}
+                                    onChange={e => setGoalInput(e.target.value)}
+                                    className="flex-1 bg-slate-850 border border-slate-700 rounded-xl px-3 py-1.5 text-sm text-white focus:outline-none focus:border-orange-500"
+                                    placeholder="Enter goal" />
+                            </div>
+                            <div className="flex justify-end gap-2 text-xs">
+                                <button type="button" onClick={() => setIsEditingGoal(false)} className="px-2.5 py-1.5 bg-slate-800 hover:bg-slate-750 text-slate-400 hover:text-white rounded-lg transition-colors">
+                                    Cancel
+                                </button>
+                                <button type="button" onClick={handleSaveGoal} className="px-2.5 py-1.5 bg-orange-500 hover:bg-orange-600 text-white font-medium rounded-lg transition-colors">
+                                    Save
+                                </button>
+                            </div>
+                        </div>
+                    ) : (
+                        <>
+                            <div className="flex items-end justify-between mb-2">
+                                <div>
+                                    <p className="text-3xl font-bold text-white">₹{todaySales.toLocaleString('en-IN')}</p>
+                                    <p className="text-slate-400 text-xs">of ₹{dailyGoal.toLocaleString('en-IN')} goal</p>
+                                </div>
+                                <span className={`text-lg font-bold ${goalPct >= 100 ? 'text-emerald-400' : goalPct >= 60 ? 'text-orange-400' : 'text-red-400'}`}>
+                                    {goalPct}%
+                                </span>
+                            </div>
+                            <div className="w-full bg-slate-800 rounded-full h-3">
+                                <div className="h-3 rounded-full transition-all duration-1000"
+                                    style={{ width: `${goalPct}%`, backgroundColor: goalPct >= 100 ? '#10b981' : goalPct >= 60 ? themeColor : '#ef4444' }} />
+                            </div>
+                            <p className="text-slate-500 text-xs mt-2">
+                                {goalPct >= 100 ? '🎉 Goal achieved!' : `₹${(Math.max(0, dailyGoal - todaySales)).toLocaleString('en-IN')} remaining`}
+                            </p>
+                        </>
+                    )}
                 </div>
 
                 {/* Quick Insights */}

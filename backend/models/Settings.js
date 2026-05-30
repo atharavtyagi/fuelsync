@@ -12,7 +12,8 @@ const settingsSchema = mongoose.Schema({
         appName: { type: String, default: 'FuelSync' },
         currency: { type: String, default: '₹' },
         pointsPerUnit: { type: Number, default: 1 },
-        timezone: { type: String, default: 'Asia/Kolkata (IST)' }
+        timezone: { type: String, default: 'Asia/Kolkata (IST)' },
+        dailyRevenueGoal: { type: Number, default: 10000 }
     },
     branding: {
         businessName: { type: String, default: '' },

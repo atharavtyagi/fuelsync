@@ -390,7 +390,7 @@ function BrandingTab({ themeColor }) {
 
 // ── ③ GENERAL / LOYALTY SETTINGS TAB ────────────────────────────
 function GeneralTab({ themeColor, pumpFuelTypes = ['Petrol', 'Diesel', 'CNG'] }) {
-    const BLANK_GENERAL = { appName: '', currency: '₹', pointsPerUnit: 100, timezone: 'Asia/Kolkata (IST)' };
+    const BLANK_GENERAL = { appName: '', currency: '₹', pointsPerUnit: 100, timezone: 'Asia/Kolkata (IST)', dailyRevenueGoal: 10000 };
     const BLANK_LOYALTY = { enabled: true, eligibleFuelTypes: [], pointsPerUnit: 100, fuelRates: {}, pointsSystemType: 'currency', pointsPerLitre: 1, fuelRatesVolume: {} };
 
     const [form, setForm]       = useState({ general: BLANK_GENERAL, loyalty: BLANK_LOYALTY });
@@ -409,6 +409,7 @@ function GeneralTab({ themeColor, pumpFuelTypes = ['Petrol', 'Diesel', 'CNG'] })
                         currency:      data.general?.currency      || '₹',
                         pointsPerUnit: data.general?.pointsPerUnit ?? 100,
                         timezone:      data.general?.timezone      || 'Asia/Kolkata (IST)',
+                        dailyRevenueGoal: data.general?.dailyRevenueGoal ?? 10000,
                     },
                     loyalty: {
                         enabled:           data.loyalty?.enabled           !== false,
@@ -533,6 +534,19 @@ function GeneralTab({ themeColor, pumpFuelTypes = ['Petrol', 'Diesel', 'CNG'] })
                 <div>
                     <Label>Currency Symbol</Label>
                     <input className={inputCls} value={form.general.currency} onChange={e => updG('currency', e.target.value)} placeholder="₹" maxLength={3} />
+                </div>
+
+                <div>
+                    <Label>Daily Revenue Goal</Label>
+                    <div className="relative">
+                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-sm font-medium">{form.general.currency}</span>
+                        <input type="number" min={0} step={100}
+                            className={`${inputCls} pl-8`}
+                            value={form.general.dailyRevenueGoal}
+                            onChange={e => updG('dailyRevenueGoal', Number(e.target.value) || 0)}
+                            placeholder="10000" />
+                    </div>
+                    <p className="text-slate-500 text-xs mt-1">Set the daily target sales amount shown on your owner dashboard goal progress card</p>
                 </div>
 
                 {/* Master loyalty toggle */}
