@@ -89,11 +89,45 @@ const migratePumpThemeColors = async () => {
     }
 };
 
+const migrateTicketNumbers = async () => {
+    try {
+        const PlatformFeedback = require('./models/PlatformFeedback');
+        const tickets = await PlatformFeedback.find({
+            category: { $in: ['Bug Report', 'Support'] },
+            ticketNumber: { $exists: false }
+        });
+        if (tickets.length > 0) {
+            console.log(`🔍 Migrating ${tickets.length} legacy tickets to assign unique ticket numbers...`);
+            let count = 0;
+            for (const ticket of tickets) {
+                let unique = false;
+                let tNo;
+                while (!unique) {
+                    tNo = 'FS-' + Math.floor(100000 + Math.random() * 900000);
+                    const exists = await PlatformFeedback.findOne({ ticketNumber: tNo });
+                    if (!exists) {
+                        unique = true;
+                    }
+                }
+                ticket.ticketNumber = tNo;
+                await ticket.save();
+                count++;
+            }
+            console.log(`✅ Successfully assigned ticket numbers to ${count} legacy tickets.`);
+        } else {
+            console.log(`ℹ️ All ticket numbers are up to date.`);
+        }
+    } catch (err) {
+        console.error('❌ Error migrating ticket numbers:', err.message);
+    }
+};
+
 mongoose.connect(process.env.MONGO_URI)
     .then(() => {
         console.log('✅ MongoDB Connected');
         seedSuperAdminOnStartup();
         migratePumpThemeColors();
+        migrateTicketNumbers();
     })
     .catch(err => {
         console.error('❌ MongoDB connection error:', err);

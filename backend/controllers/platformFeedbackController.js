@@ -128,6 +128,7 @@ const markPlatformFeedbackRead = async (req, res) => {
         if (['Bug Report', 'Support'].includes(ticket.category)) {
             try {
                 await notify({
+                    pumpId: ticket.pumpId,
                     userId: ticket.userId,
                     title: 'Support Ticket Resolved',
                     message: comment 
@@ -252,6 +253,7 @@ const addTicketComment = async (req, res) => {
             if (req.user.role === 'superadmin') {
                 // Notify user
                 await notify({
+                    pumpId: ticket.pumpId,
                     userId: ticket.userId,
                     title: 'New Reply on Support Ticket',
                     message: `Support Team: "${text.substring(0, 45)}..."`,

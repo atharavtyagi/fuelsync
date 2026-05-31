@@ -188,6 +188,11 @@ export default function SAIssues() {
                                                     <span className="text-xs px-2 py-0.5 rounded-md bg-slate-800 border border-slate-700 text-slate-400 font-medium">
                                                         {issue.category}
                                                     </span>
+                                                    {issue.ticketNumber && (
+                                                        <span className="text-[10px] font-mono text-slate-500">
+                                                            #{issue.ticketNumber}
+                                                        </span>
+                                                    )}
                                                     {issue.comments?.length > 0 && (
                                                         <span className="text-xs px-2 py-0.5 rounded-md bg-orange-500/15 border border-orange-500/30 text-orange-400 font-medium flex items-center gap-1">
                                                             <MessageSquare className="w-3 h-3" /> {issue.comments.length} replies
@@ -257,6 +262,11 @@ export default function SAIssues() {
                                 <div>
                                     <div className="flex items-center gap-2">
                                         <span className="text-white font-bold text-base">{activeTicket.pumpId?.name || 'Platform Ticket'}</span>
+                                        {activeTicket.ticketNumber && (
+                                            <span className="text-xs font-mono text-slate-400">
+                                                #{activeTicket.ticketNumber}
+                                            </span>
+                                        )}
                                         <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wider ${activeTicket.status === 'resolved' ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' : 'bg-red-500/15 text-red-400 border border-red-500/30'}`}>
                                             {activeTicket.status || 'open'}
                                         </span>

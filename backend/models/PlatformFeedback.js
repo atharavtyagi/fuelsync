@@ -27,6 +27,11 @@ const platformFeedbackSchema = new mongoose.Schema({
             return !['Bug Report', 'Support'].includes(this.category);
         }
     },
+    ticketNumber: {
+        type: String,
+        unique: true,
+        sparse: true
+    },
     category: {
         type: String,
         enum: ['UI/UX', 'Performance', 'Features', 'Pricing', 'Support', 'Bug Report', 'Other'],
@@ -73,5 +78,21 @@ const platformFeedbackSchema = new mongoose.Schema({
         }
     ]
 }, { timestamps: true });
+
+platformFeedbackSchema.pre('save', async function(next) {
+    if (!this.ticketNumber && ['Bug Report', 'Support'].includes(this.category)) {
+        let unique = false;
+        let tNo;
+        while (!unique) {
+            tNo = 'FS-' + Math.floor(100000 + Math.random() * 900000);
+            const exists = await this.constructor.findOne({ ticketNumber: tNo });
+            if (!exists) {
+                unique = true;
+            }
+        }
+        this.ticketNumber = tNo;
+    }
+    next();
+});
 
 module.exports = mongoose.model('PlatformFeedback', platformFeedbackSchema);

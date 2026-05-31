@@ -106,9 +106,16 @@ export default function SupportTickets() {
                                                 : 'bg-slate-900/40 border-slate-800 hover:border-slate-750'
                                         }`}>
                                         <div className="flex items-center justify-between">
-                                            <span className="text-xs px-2 py-0.5 rounded-md bg-slate-800 border border-slate-700 text-slate-400 font-semibold uppercase">
-                                                {ticket.category}
-                                            </span>
+                                            <div className="flex items-center gap-2">
+                                                <span className="text-xs px-2 py-0.5 rounded-md bg-slate-800 border border-slate-700 text-slate-400 font-semibold uppercase">
+                                                    {ticket.category}
+                                                </span>
+                                                {ticket.ticketNumber && (
+                                                    <span className="text-[10px] font-mono text-slate-500">
+                                                        #{ticket.ticketNumber}
+                                                    </span>
+                                                )}
+                                            </div>
                                             <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wider ${
                                                 isResolved 
                                                     ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' 
@@ -146,6 +153,11 @@ export default function SupportTickets() {
                                     <div>
                                         <div className="flex items-center gap-2">
                                             <span className="text-white font-bold text-sm">Ticket Details</span>
+                                            {activeTicket.ticketNumber && (
+                                                <span className="text-xs font-mono text-slate-400">
+                                                    #{activeTicket.ticketNumber}
+                                                </span>
+                                            )}
                                             <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wider ${
                                                 activeTicket.status === 'resolved' 
                                                     ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' 
