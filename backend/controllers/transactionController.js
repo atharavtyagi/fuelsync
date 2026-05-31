@@ -109,17 +109,32 @@ const addTransaction = async (req, res) => {
         if (user.referredBy && !user.isReferralRewardClaimed) {
             const referrer = await User.findById(user.referredBy);
             if (referrer) {
-                referrer.points += 500;
+                let bonusPoints = 500;
+                if (settings?.loyalty?.referralBonusPoints !== undefined) {
+                    bonusPoints = settings.loyalty.referralBonusPoints;
+                }
+                referrer.points += bonusPoints;
                 await referrer.save();
+
+                // Create transaction history entry for referrer
+                await Transaction.create({
+                    pumpId,
+                    userId: referrer._id,
+                    fuelType: 'Referral Bonus',
+                    liters: 0,
+                    amount: 0,
+                    pointsEarned: bonusPoints,
+                    date: new Date()
+                });
 
                 await notify({
                     pumpId,
                     userId: referrer._id,
-                    title: '🎉 Referral Bonus!',
-                    message: `You earned 500 bonus points for referring ${user.name}!`,
+                    title: '🎉 Referral Bonus Earned!',
+                    message: `You earned ${bonusPoints} bonus points for referring ${user.name}!`,
                     type: 'success',
                     category: 'points',
-                    link: '/customer/rewards'
+                    link: '/customer/transactions'
                 });
 
                 user.isReferralRewardClaimed = true;

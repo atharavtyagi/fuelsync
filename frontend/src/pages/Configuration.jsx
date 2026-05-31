@@ -391,7 +391,7 @@ function BrandingTab({ themeColor }) {
 // ── ③ GENERAL / LOYALTY SETTINGS TAB ────────────────────────────
 function GeneralTab({ themeColor, pumpFuelTypes = ['Petrol', 'Diesel', 'CNG'] }) {
     const BLANK_GENERAL = { appName: '', currency: '₹', pointsPerUnit: 100, timezone: 'Asia/Kolkata (IST)', dailyRevenueGoal: 10000 };
-    const BLANK_LOYALTY = { enabled: true, eligibleFuelTypes: [], pointsPerUnit: 100, fuelRates: {}, pointsSystemType: 'currency', pointsPerLitre: 1, fuelRatesVolume: {} };
+    const BLANK_LOYALTY = { enabled: true, eligibleFuelTypes: [], pointsPerUnit: 100, fuelRates: {}, pointsSystemType: 'currency', pointsPerLitre: 1, fuelRatesVolume: {}, referralBonusPoints: 500 };
 
     const [form, setForm]       = useState({ general: BLANK_GENERAL, loyalty: BLANK_LOYALTY });
     const [original, setOriginal] = useState(null);
@@ -419,6 +419,7 @@ function GeneralTab({ themeColor, pumpFuelTypes = ['Petrol', 'Diesel', 'CNG'] })
                         pointsSystemType:  data.loyalty?.pointsSystemType  || 'currency',
                         pointsPerLitre:    data.loyalty?.pointsPerLitre    ?? 1,
                         fuelRatesVolume:   data.loyalty?.fuelRatesVolume   || {},
+                        referralBonusPoints: data.loyalty?.referralBonusPoints ?? 500,
                     },
                 };
                 setForm(init);
@@ -632,6 +633,21 @@ function GeneralTab({ themeColor, pumpFuelTypes = ['Petrol', 'Diesel', 'CNG'] })
                                     <p className="text-slate-500 text-xs mt-1.5">E.g. set to 50 → customer gets 1 point per ₹50 spent</p>
                                 </>
                             )}
+                        </div>
+
+                        <div className="pt-4 border-t border-slate-800">
+                            <Label>Referral Bonus Points</Label>
+                            <p className="text-slate-500 text-xs mb-3">
+                                Set how many loyalty points are immediately awarded to a customer when a friend signs up using their referral code.
+                            </p>
+                            <div className="flex items-center gap-3 bg-slate-800 border border-slate-700 rounded-xl px-4 py-3">
+                                <Gift className="w-4 h-4 text-orange-400 flex-shrink-0" />
+                                <input type="number" min={0} step={1}
+                                    value={form.loyalty.referralBonusPoints || 0}
+                                    onChange={e => updL('referralBonusPoints', parseInt(e.target.value) || 0)}
+                                    className="w-24 bg-slate-700 border border-slate-600 text-white rounded-lg px-3 py-1.5 text-sm text-center focus:outline-none focus:border-orange-500" />
+                                <span className="text-slate-300 text-sm">points awarded per referral</span>
+                            </div>
                         </div>
 
                         <div>

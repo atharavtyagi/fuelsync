@@ -29,6 +29,7 @@ const FUEL_COLORS = {
     'EV Charging':    '#22c55e',
     EV:               '#22c55e',
     ev:               '#22c55e',
+    'Referral Bonus':  '#a855f7',
 };
 
 // ── Tier helper ───────────────────────────────────────────────
@@ -333,14 +334,20 @@ const CustomerDashboard = () => {
                                             <Fuel className="w-3.5 h-3.5" style={{ color: FUEL_COLORS[t.fuelType] || themeColor }} />
                                         </div>
                                         <div>
-                                            <p className="text-white text-xs font-medium">{t.fuelType} · {t.liters}L</p>
+                                            <p className="text-white text-xs font-medium">
+                                                {t.fuelType === 'Referral Bonus' ? t.fuelType : `${t.fuelType} · ${t.liters}L`}
+                                            </p>
                                             <p className="text-slate-500 text-[10px]">
                                                 {new Date(t.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
                                             </p>
                                         </div>
                                     </div>
                                     <div className="text-right">
-                                        <p className="text-white text-xs font-bold">₹{t.amount.toLocaleString('en-IN')}</p>
+                                        {t.fuelType === 'Referral Bonus' ? (
+                                            <p className="text-slate-500 text-xs font-medium">—</p>
+                                        ) : (
+                                            <p className="text-white text-xs font-bold">₹{t.amount.toLocaleString('en-IN')}</p>
+                                        )}
                                         <p className="text-emerald-400 text-[10px]">+{t.pointsEarned} pts</p>
                                     </div>
                                 </div>

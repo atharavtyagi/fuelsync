@@ -61,6 +61,10 @@ const settingsSchema = mongoose.Schema({
             type: Map,
             of: Number,
             default: {}
+        },
+        referralBonusPoints: {
+            type: Number,
+            default: 500
         }
     }
 }, {

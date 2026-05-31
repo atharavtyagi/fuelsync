@@ -14,6 +14,7 @@ const FUEL_COLORS = {
     Electric:          { bg: 'bg-green-500/10',   text: 'text-green-400',   border: 'border-green-500/20',   dot: '#22c55e' },
     EV:                { bg: 'bg-green-500/10',   text: 'text-green-400',   border: 'border-green-500/20',   dot: '#22c55e' },
     ev:                { bg: 'bg-green-500/10',   text: 'text-green-400',   border: 'border-green-500/20',   dot: '#22c55e' },
+    'Referral Bonus':  { bg: 'bg-purple-500/10',  text: 'text-purple-400',  border: 'border-purple-500/20',  dot: '#a855f7' },
 };
 
 const TransactionTable = ({ transactions, showUser = false, onEdit, onDelete, themeColor = '#f97316' }) => {
@@ -118,17 +119,29 @@ const TransactionTable = ({ transactions, showUser = false, onEdit, onDelete, th
 
                                     {/* Liters */}
                                     <td className="px-5 py-4 whitespace-nowrap">
-                                        <span className="text-slate-300 text-sm font-medium">{Number(t.liters).toFixed(1)}</span>
-                                        <span className="text-slate-600 text-xs ml-1">L</span>
+                                        {t.fuelType === 'Referral Bonus' ? (
+                                            <span className="text-slate-500 text-sm font-medium">—</span>
+                                        ) : (
+                                            <>
+                                                <span className="text-slate-300 text-sm font-medium">{Number(t.liters).toFixed(1)}</span>
+                                                <span className="text-slate-600 text-xs ml-1">L</span>
+                                            </>
+                                        )}
                                     </td>
 
                                     {/* Amount */}
                                     <td className="px-5 py-4 whitespace-nowrap">
-                                        <span className="text-white font-bold text-sm">₹{Number(t.amount).toLocaleString('en-IN')}</span>
-                                        {t.redeemedPoints > 0 && (
-                                            <p className="text-slate-500 text-xs mt-0.5 line-through">
-                                                ₹{(Number(t.amount) + Number(t.redeemedPoints)).toLocaleString('en-IN')}
-                                            </p>
+                                        {t.fuelType === 'Referral Bonus' ? (
+                                            <span className="text-slate-500 text-sm font-medium">—</span>
+                                        ) : (
+                                            <>
+                                                <span className="text-white font-bold text-sm">₹{Number(t.amount).toLocaleString('en-IN')}</span>
+                                                {t.redeemedPoints > 0 && (
+                                                    <p className="text-slate-500 text-xs mt-0.5 line-through">
+                                                        ₹{(Number(t.amount) + Number(t.redeemedPoints)).toLocaleString('en-IN')}
+                                                    </p>
+                                                )}
+                                            </>
                                         )}
                                     </td>
 
