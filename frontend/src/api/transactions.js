@@ -51,7 +51,7 @@ export const deletePlatformFeedback = (id) => api.delete(`/platform-feedback/${i
 export const getMyTickets = () => api.get('/platform-feedback/my-tickets');
 export const getTicketById = (id) => api.get(`/platform-feedback/${id}`);
 export const addTicketComment = (id, text) => api.post(`/platform-feedback/${id}/comments`, { text });
-export const resolveTicket = (id) => api.put(`/platform-feedback/${id}/resolve`);
+export const resolveTicket = (id, data) => api.put(`/platform-feedback/${id}/resolve`, data);
 
 // ── Profile Change Requests ────────────────────────────────────
 export const submitProfileChangeRequest = (data) => api.post('/profile-requests', data);

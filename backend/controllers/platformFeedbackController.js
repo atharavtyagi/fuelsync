@@ -103,21 +103,35 @@ const getAllPlatformFeedback = async (req, res) => {
 // ─── MARK AS READ / RESOLVE (super admin only) ──────────────────────────────
 // @route  PUT /api/platform-feedback/:id/read
 const markPlatformFeedbackRead = async (req, res) => {
+    const { comment } = req.body;
     try {
-        const feedback = await PlatformFeedback.findByIdAndUpdate(
-            req.params.id,
-            { isRead: true, status: 'resolved' },
-            { new: true }
-        );
-        if (!feedback) return res.status(404).json({ message: 'Feedback/Ticket not found' });
+        const ticket = await PlatformFeedback.findById(req.params.id);
+        if (!ticket) return res.status(404).json({ message: 'Feedback/Ticket not found' });
+
+        ticket.isRead = true;
+        ticket.status = 'resolved';
+
+        if (comment && comment.trim()) {
+            ticket.comments.push({
+                senderId: req.user._id,
+                senderRole: req.user.role,
+                senderName: req.user.name,
+                text: comment.trim(),
+                createdAt: new Date()
+            });
+        }
+
+        await ticket.save();
 
         // Notify user if it is a Bug Report or Support ticket
-        if (['Bug Report', 'Support'].includes(feedback.category)) {
+        if (['Bug Report', 'Support'].includes(ticket.category)) {
             try {
                 await notify({
-                    userId: feedback.userId,
+                    userId: ticket.userId,
                     title: 'Support Ticket Resolved',
-                    message: `Your ticket regarding "${feedback.comment.substring(0, 30)}..." has been resolved.`,
+                    message: comment 
+                        ? `Resolved: "${comment.substring(0, 45)}..."` 
+                        : `Your ticket regarding "${ticket.comment.substring(0, 20)}..." has been resolved.`,
                     type: 'success',
                     category: 'system',
                     link: '/support-tickets'
@@ -126,7 +140,7 @@ const markPlatformFeedbackRead = async (req, res) => {
                 console.error('Failed to send resolve notification:', err);
             }
         }
-        res.json({ message: 'Ticket resolved successfully', feedback });
+        res.json({ message: 'Ticket resolved successfully', feedback: ticket });
     } catch (error) {
         res.status(500).json({ message: error.message });
     }

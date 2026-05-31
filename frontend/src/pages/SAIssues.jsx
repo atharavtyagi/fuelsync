@@ -26,6 +26,10 @@ export default function SAIssues() {
     const [sendLoading, setSendLoading] = useState(false);
     const commentsEndRef = useRef(null);
 
+    // Resolution comment modal state
+    const [resolvingTicketId, setResolvingTicketId] = useState(null);
+    const [resolutionText, setResolutionText] = useState('Fixed');
+
     const fetchIssues = async (silent = false) => {
         if (!silent) setLoading(true);
         try {
@@ -49,16 +53,22 @@ export default function SAIssues() {
         }
     }, [activeTicket]);
 
-    const handleResolve = async (id) => {
-        setActionLoading(id + '-resolve');
+    const handleResolve = async (e) => {
+        if (e) e.preventDefault();
+        if (!resolvingTicketId) return;
+        setActionLoading(resolvingTicketId + '-resolve');
         try {
-            await resolveTicket(id);
-            setFeedbacks(prev => prev.map(fb => fb._id === id ? { ...fb, isRead: true, status: 'resolved' } : fb));
-            if (activeTicket && activeTicket._id === id) {
-                setActiveTicket(prev => ({ ...prev, isRead: true, status: 'resolved' }));
+            const { data } = await resolveTicket(resolvingTicketId, { comment: resolutionText.trim() });
+            const updatedTicket = data.feedback || data;
+
+            setFeedbacks(prev => prev.map(fb => fb._id === resolvingTicketId ? { ...fb, isRead: true, status: 'resolved', comments: updatedTicket.comments } : fb));
+            if (activeTicket && activeTicket._id === resolvingTicketId) {
+                setActiveTicket(updatedTicket);
             }
-        } catch (e) {
-            console.error(e);
+            setResolvingTicketId(null);
+            setResolutionText('Fixed');
+        } catch (err) {
+            console.error(err);
         } finally {
             setActionLoading(null);
         }
@@ -203,7 +213,7 @@ export default function SAIssues() {
                                                 View Discussion
                                             </button>
                                             {!isResolved && (
-                                                <button onClick={() => handleResolve(issue._id)}
+                                                <button onClick={() => { setResolvingTicketId(issue._id); setResolutionText('Fixed'); }}
                                                     disabled={actionLoading === issue._id + '-resolve'}
                                                     className="px-3.5 py-1.5 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 disabled:opacity-50">
                                                     {actionLoading === issue._id + '-resolve' ? (
@@ -236,7 +246,7 @@ export default function SAIssues() {
             {/* Dynamic Conversation / Chat Modal */}
             <AnimatePresence>
                 {activeTicket && (
-                    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-end" onClick={() => setActiveTicket(null)}>
+                    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 flex items-center justify-end" onClick={() => setActiveTicket(null)}>
                         <motion.div initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }} transition={{ type: 'tween', duration: 0.3 }}
                             onClick={e => e.stopPropagation()}
                             className="bg-slate-900 border-l border-slate-800 w-full max-w-lg h-screen flex flex-col shadow-2xl">
@@ -254,7 +264,7 @@ export default function SAIssues() {
                                 </div>
                                 <div className="flex items-center gap-2">
                                     {activeTicket.status !== 'resolved' && (
-                                        <button onClick={() => handleResolve(activeTicket._id)}
+                                        <button onClick={() => { setResolvingTicketId(activeTicket._id); setResolutionText('Fixed'); }}
                                             className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold flex items-center gap-1 transition-colors">
                                             <CheckCircle className="w-3.5 h-3.5" /> Resolve Ticket
                                         </button>
@@ -277,7 +287,7 @@ export default function SAIssues() {
                                             <span className="text-white text-xs font-bold">{activeTicket.userId?.name}</span>
                                             <span className="text-[10px] text-slate-500">Author ({activeTicket.userId?.role})</span>
                                         </div>
-                                        <p className="text-slate-200 text-sm mt-1 leading-relaxed bg-slate-900/40 p-3 rounded-xl border border-slate-800/50">{activeTicket.comment}</p>
+                                        <p className="text-slate-200 text-sm mt-1.5 leading-relaxed bg-slate-900/40 p-3 rounded-xl border border-slate-800/50">{activeTicket.comment}</p>
                                         <span className="text-[10px] text-slate-500 mt-2 block">{new Date(activeTicket.createdAt).toLocaleString('en-IN')}</span>
                                     </div>
                                 </div>
@@ -328,6 +338,52 @@ export default function SAIssues() {
                                     </form>
                                 )}
                             </div>
+                        </motion.div>
+                    </div>
+                )}
+            </AnimatePresence>
+
+            {/* Resolution Comment Modal */}
+            <AnimatePresence>
+                {resolvingTicketId && (
+                    <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-in fade-in duration-200" onClick={() => setResolvingTicketId(null)}>
+                        <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }} transition={{ duration: 0.15 }}
+                            onClick={e => e.stopPropagation()}
+                            className="bg-slate-900 border border-slate-850 rounded-3xl p-6 max-w-md w-full shadow-2xl space-y-4">
+                            <div className="flex items-center gap-3">
+                                <div className="w-10 h-10 rounded-xl bg-emerald-500/10 flex items-center justify-center text-emerald-400">
+                                    <CheckCircle className="w-5 h-5" />
+                                </div>
+                                <h3 className="text-white font-bold text-lg">Resolve Support Ticket</h3>
+                            </div>
+                            <p className="text-slate-400 text-xs leading-relaxed">
+                                Enter the resolution details or fixed reason below. This will be posted as the closing reply to the ticket and sent to the user.
+                            </p>
+                            <form onSubmit={handleResolve} className="space-y-4">
+                                <textarea
+                                    value={resolutionText}
+                                    onChange={e => setResolutionText(e.target.value)}
+                                    placeholder="e.g. This issue has been fixed. / We updated the layout settings."
+                                    required
+                                    rows={3}
+                                    className="w-full bg-slate-850 border border-slate-800 text-white rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-orange-500 transition-colors placeholder-slate-500 resize-none"
+                                />
+                                <div className="flex gap-3">
+                                    <button type="button" onClick={() => setResolvingTicketId(null)}
+                                        className="flex-1 py-2.5 bg-slate-800 hover:bg-slate-750 text-slate-300 rounded-xl text-sm font-semibold border border-slate-700 transition-colors">
+                                        Cancel
+                                    </button>
+                                    <button type="submit" disabled={actionLoading === resolvingTicketId + '-resolve' || !resolutionText.trim()}
+                                        className="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-xl text-sm font-semibold transition-colors flex items-center justify-center gap-1.5">
+                                        {actionLoading === resolvingTicketId + '-resolve' ? (
+                                            <Loader2 className="w-4 h-4 animate-spin" />
+                                        ) : (
+                                            <CheckCircle className="w-4 h-4" />
+                                        )}
+                                        Resolve & Close
+                                    </button>
+                                </div>
+                            </form>
                         </motion.div>
                     </div>
                 )}
