@@ -79,7 +79,7 @@ const platformFeedbackSchema = new mongoose.Schema({
     ]
 }, { timestamps: true });
 
-platformFeedbackSchema.pre('save', async function(next) {
+platformFeedbackSchema.pre('save', async function() {
     if (!this.ticketNumber && ['Bug Report', 'Support'].includes(this.category)) {
         let unique = false;
         let tNo;
@@ -92,7 +92,6 @@ platformFeedbackSchema.pre('save', async function(next) {
         }
         this.ticketNumber = tNo;
     }
-    next();
 });
 
 module.exports = mongoose.model('PlatformFeedback', platformFeedbackSchema);
