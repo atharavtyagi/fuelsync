@@ -3,7 +3,7 @@ import { useAuth } from '../context/AuthContext';
 import {
     LayoutDashboard, BarChart3, Receipt, Users, Gift,
     Tag, MessageSquare, Settings, LogOut, Fuel, User,
-    CreditCard, Crown, Copy, Zap, UserCheck, X
+    CreditCard, Crown, Copy, Zap, UserCheck, X, LifeBuoy
 } from 'lucide-react';
 import { useState } from 'react';
 import { getJoinLink } from '../api/pump';
@@ -23,6 +23,7 @@ const ownerBottomItems = [
     { icon: Settings, label: 'Configuration', path: '/config' },
     { icon: User,     label: 'Profile',       path: '/profile' },
     { icon: Crown,    label: 'Subscription',  path: '/subscription', ownerOnly: true },
+    { icon: LifeBuoy, label: 'Support Tickets', path: '/support-tickets' },
 ];
 
 const staffNavItems = [
@@ -31,6 +32,7 @@ const staffNavItems = [
     { icon: Users,           label: 'Customers',    path: '/customers' },
     { icon: Gift,            label: 'Rewards',      path: '/rewards' },
     { icon: Tag,             label: 'Promotions',   path: '/promotions' },
+    { icon: LifeBuoy,        label: 'Support Tickets', path: '/support-tickets' },
 ];
 
 const customerNavItems = [
@@ -38,6 +40,7 @@ const customerNavItems = [
     { icon: Receipt,         label: 'My Transactions', path: '/customer/transactions' },
     { icon: Gift,            label: 'My Rewards',      path: '/customer/rewards' },
     { icon: User,            label: 'Profile',         path: '/customer/profile' },
+    { icon: LifeBuoy,        label: 'Support Tickets', path: '/customer/support-tickets' },
 ];
 
 const planBadgeColors = {

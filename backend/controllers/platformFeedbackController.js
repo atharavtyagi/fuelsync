@@ -55,7 +55,13 @@ const getAllPlatformFeedback = async (req, res) => {
         const filter = {};
 
         if (req.query.rating)   filter.rating   = Number(req.query.rating);
-        if (req.query.category) filter.category = req.query.category;
+        if (req.query.category) {
+            filter.category = req.query.category;
+        } else if (req.query.excludeIssues === 'true') {
+            filter.category = { $nin: ['Bug Report', 'Support'] };
+        } else if (req.query.onlyIssues === 'true') {
+            filter.category = { $in: ['Bug Report', 'Support'] };
+        }
         if (req.query.role)     filter.userRole  = req.query.role;
         if (req.query.unread === 'true') filter.isRead = false;
 
@@ -94,12 +100,33 @@ const getAllPlatformFeedback = async (req, res) => {
     }
 };
 
-// ─── MARK AS READ (super admin only) ─────────────────────────────────────────
+// ─── MARK AS READ / RESOLVE (super admin only) ──────────────────────────────
 // @route  PUT /api/platform-feedback/:id/read
 const markPlatformFeedbackRead = async (req, res) => {
     try {
-        await PlatformFeedback.findByIdAndUpdate(req.params.id, { isRead: true });
-        res.json({ message: 'Marked as read' });
+        const feedback = await PlatformFeedback.findByIdAndUpdate(
+            req.params.id,
+            { isRead: true, status: 'resolved' },
+            { new: true }
+        );
+        if (!feedback) return res.status(404).json({ message: 'Feedback/Ticket not found' });
+
+        // Notify user if it is a Bug Report or Support ticket
+        if (['Bug Report', 'Support'].includes(feedback.category)) {
+            try {
+                await notify({
+                    userId: feedback.userId,
+                    title: 'Support Ticket Resolved',
+                    message: `Your ticket regarding "${feedback.comment.substring(0, 30)}..." has been resolved.`,
+                    type: 'success',
+                    category: 'system',
+                    link: '/support-tickets'
+                });
+            } catch (err) {
+                console.error('Failed to send resolve notification:', err);
+            }
+        }
+        res.json({ message: 'Ticket resolved successfully', feedback });
     } catch (error) {
         res.status(500).json({ message: error.message });
     }
@@ -109,7 +136,7 @@ const markPlatformFeedbackRead = async (req, res) => {
 // @route  PUT /api/platform-feedback/read-all
 const markAllPlatformFeedbackRead = async (req, res) => {
     try {
-        await PlatformFeedback.updateMany({ isRead: false }, { isRead: true });
+        await PlatformFeedback.updateMany({ isRead: false }, { isRead: true, status: 'resolved' });
         res.json({ message: 'All marked as read' });
     } catch (error) {
         res.status(500).json({ message: error.message });
@@ -127,10 +154,127 @@ const deletePlatformFeedback = async (req, res) => {
     }
 };
 
+// ─── GET MY SUPPORT TICKETS ────────────────────────────────────────────────────
+// @route  GET /api/platform-feedback/my-tickets
+const getMyTickets = async (req, res) => {
+    try {
+        const tickets = await PlatformFeedback.find({
+            userId: req.user._id,
+            category: { $in: ['Bug Report', 'Support'] }
+        })
+        .sort({ createdAt: -1 });
+
+        res.json(tickets);
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};
+
+// ─── GET TICKET BY ID ──────────────────────────────────────────────────────────
+// @route  GET /api/platform-feedback/:id
+const getTicketById = async (req, res) => {
+    try {
+        const ticket = await PlatformFeedback.findById(req.params.id)
+            .populate('userId', 'name email role')
+            .populate('pumpId', 'name');
+
+        if (!ticket) {
+            return res.status(404).json({ message: 'Ticket not found' });
+        }
+
+        // Only let the author or a superadmin view the ticket
+        if (req.user.role !== 'superadmin' && ticket.userId._id.toString() !== req.user._id.toString()) {
+            return res.status(403).json({ message: 'Not authorized to view this ticket' });
+        }
+
+        res.json(ticket);
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};
+
+// ─── ADD TICKET COMMENT ────────────────────────────────────────────────────────
+// @route  POST /api/platform-feedback/:id/comments
+const addTicketComment = async (req, res) => {
+    try {
+        const { text } = req.body;
+        if (!text || !text.trim()) {
+            return res.status(400).json({ message: 'Comment text is required' });
+        }
+
+        const ticket = await PlatformFeedback.findById(req.params.id);
+        if (!ticket) {
+            return res.status(404).json({ message: 'Ticket not found' });
+        }
+
+        // Only let the author or a superadmin comment
+        if (req.user.role !== 'superadmin' && ticket.userId.toString() !== req.user._id.toString()) {
+            return res.status(403).json({ message: 'Not authorized to comment on this ticket' });
+        }
+
+        const newComment = {
+            senderId: req.user._id,
+            senderRole: req.user.role,
+            senderName: req.user.name,
+            text: text.trim(),
+            createdAt: new Date()
+        };
+
+        ticket.comments.push(newComment);
+        
+        // Adjust read/resolve status
+        if (req.user.role === 'superadmin') {
+            ticket.isRead = true; // Admin responded
+        } else {
+            ticket.isRead = false; // Requires admin attention
+            ticket.status = 'open'; // Re-open if resolved and user comments
+        }
+
+        await ticket.save();
+
+        // Notify other party
+        try {
+            if (req.user.role === 'superadmin') {
+                // Notify user
+                await notify({
+                    userId: ticket.userId,
+                    title: 'New Reply on Support Ticket',
+                    message: `Support Team: "${text.substring(0, 45)}..."`,
+                    type: 'info',
+                    category: 'system',
+                    link: '/support-tickets'
+                });
+            } else {
+                // Notify super admins
+                const superAdmins = await User.find({ role: 'superadmin' });
+                for (const sa of superAdmins) {
+                    await notify({
+                        userId: sa._id,
+                        title: 'User Replied on Support Ticket',
+                        message: `${req.user.name}: "${text.substring(0, 45)}..."`,
+                        type: 'info',
+                        category: 'feedback',
+                        link: '/super-admin/issues'
+                    });
+                }
+            }
+        } catch (err) {
+            console.error('Failed to send notification for ticket comment:', err);
+        }
+
+        res.json(ticket);
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};
+
 module.exports = {
     submitPlatformFeedback,
     getAllPlatformFeedback,
     markPlatformFeedbackRead,
     markAllPlatformFeedbackRead,
-    deletePlatformFeedback
+    deletePlatformFeedback,
+    getMyTickets,
+    getTicketById,
+    addTicketComment
 };

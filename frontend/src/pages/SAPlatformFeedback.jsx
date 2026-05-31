@@ -84,6 +84,7 @@ const SAPlatformFeedback = () => {
         try {
             const params = {
                 page, limit: LIMIT,
+                excludeIssues: 'true',
                 ...(filterRole !== 'all'   && { role: filterRole }),
                 ...(filterRating !== 'all' && { rating: filterRating }),
                 ...(filterUnread           && { unread: 'true' }),

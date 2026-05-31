@@ -39,7 +39,37 @@ const platformFeedbackSchema = new mongoose.Schema({
     isRead: {
         type: Boolean,
         default: false
-    }
+    },
+    status: {
+        type: String,
+        enum: ['open', 'resolved'],
+        default: 'open'
+    },
+    comments: [
+        {
+            senderId: {
+                type: mongoose.Schema.Types.ObjectId,
+                ref: 'User',
+                required: true
+            },
+            senderRole: {
+                type: String,
+                required: true
+            },
+            senderName: {
+                type: String,
+                required: true
+            },
+            text: {
+                type: String,
+                required: true
+            },
+            createdAt: {
+                type: Date,
+                default: Date.now
+            }
+        }
+    ]
 }, { timestamps: true });
 
 module.exports = mongoose.model('PlatformFeedback', platformFeedbackSchema);

@@ -42,12 +42,16 @@ export const updateUserProfile = (data) => api.put('/users/profile', data);
 export const deleteUser = (id) => api.delete(`/users/${id}`);
 export const toggleUserActive = (id) => api.put(`/users/${id}/toggle-active`);
 
-// ── Platform Feedback (FuelSync app itself → super admin) ──────
+// ── Platform Feedback & tickets (FuelSync app itself → super admin) ──────
 export const submitPlatformFeedback = (data) => api.post('/platform-feedback', data);
 export const getAllPlatformFeedback = (params) => api.get('/platform-feedback', { params });
 export const markPlatformFeedbackRead = (id) => api.put(`/platform-feedback/${id}/read`);
 export const markAllPlatformFeedbackRead = () => api.put('/platform-feedback/read-all');
 export const deletePlatformFeedback = (id) => api.delete(`/platform-feedback/${id}`);
+export const getMyTickets = () => api.get('/platform-feedback/my-tickets');
+export const getTicketById = (id) => api.get(`/platform-feedback/${id}`);
+export const addTicketComment = (id, text) => api.post(`/platform-feedback/${id}/comments`, { text });
+export const resolveTicket = (id) => api.put(`/platform-feedback/${id}/resolve`);
 
 // ── Profile Change Requests ────────────────────────────────────
 export const submitProfileChangeRequest = (data) => api.post('/profile-requests', data);

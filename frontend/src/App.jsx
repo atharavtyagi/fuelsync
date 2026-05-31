@@ -29,6 +29,7 @@ import Staff from './pages/Staff';
 
 // Customer pages
 import CustomerDashboard from './pages/CustomerDashboard';
+import SupportTickets from './pages/SupportTickets';
 
 // Super Admin pages
 import SuperAdminDashboard from './pages/SuperAdminDashboard';
@@ -102,6 +103,7 @@ function App() {
                             <Route path="/config" element={<Configuration />} />
                             <Route path="/profile" element={<Profile />} />
                             <Route path="/subscription" element={<SubscriptionPage />} />
+                            <Route path="/support-tickets" element={<SupportTickets />} />
                             <Route path="/staff" element={
                                 <ProtectedRoute roles={['owner']}>
                                     <Staff />
@@ -119,6 +121,7 @@ function App() {
                             <Route path="/customer/transactions" element={<Transactions />} />
                             <Route path="/customer/rewards" element={<Rewards />} />
                             <Route path="/customer/profile" element={<Profile />} />
+                            <Route path="/customer/support-tickets" element={<SupportTickets />} />
                         </Route>
 
                         {/* ─── CATCH ALL ──────────────────────────────────────── */}
