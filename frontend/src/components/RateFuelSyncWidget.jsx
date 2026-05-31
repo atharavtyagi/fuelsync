@@ -28,11 +28,16 @@ const RateFuelSyncWidget = ({ themeColor = '#f97316' }) => {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-        if (rating === 0) { setError('Please select a star rating'); return; }
+        const isBugOrSupport = ['Bug Report', 'Support'].includes(category);
+        if (!isBugOrSupport && rating === 0) { setError('Please select a star rating'); return; }
         if (!comment.trim()) { setError('Please write a comment'); return; }
         setLoading(true); setError('');
         try {
-            await submitPlatformFeedback({ rating, category, comment: comment.trim() });
+            await submitPlatformFeedback({
+                rating: rating > 0 ? rating : undefined,
+                category,
+                comment: comment.trim()
+            });
             setSuccess(true);
             setTimeout(() => close(), 2000);
         } catch (err) {
@@ -111,7 +116,9 @@ const RateFuelSyncWidget = ({ themeColor = '#f97316' }) => {
 
                                     {/* Star rating */}
                                     <div>
-                                        <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">Overall Rating</p>
+                                        <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">
+                                            Overall Rating {['Bug Report', 'Support'].includes(category) && <span className="text-slate-500 font-normal lowercase">(optional)</span>}
+                                        </p>
                                         <div className="flex gap-2 items-center">
                                             {[1,2,3,4,5].map(s => (
                                                 <button key={s} type="button"

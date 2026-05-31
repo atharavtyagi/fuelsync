@@ -8,15 +8,16 @@ const submitPlatformFeedback = async (req, res) => {
     try {
         const { rating, category, comment } = req.body;
 
-        if (!rating || !comment) {
-            return res.status(400).json({ message: 'Rating and comment are required' });
+        const isBugOrSupport = ['Bug Report', 'Support'].includes(category);
+        if (!comment || (!isBugOrSupport && !rating)) {
+            return res.status(400).json({ message: !comment ? 'Comment is required' : 'Rating is required' });
         }
 
         const feedback = await PlatformFeedback.create({
             userId:   req.user._id,
             pumpId:   req.user.pumpId || null,
             userRole: req.user.role,
-            rating:   Number(rating),
+            rating:   rating ? Number(rating) : undefined,
             category: category || 'Other',
             comment:  comment.trim()
         });

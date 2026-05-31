@@ -10,6 +10,7 @@ const priorityStyle = {
 };
 
 const getPriority = (rating) => {
+    if (rating === undefined || rating === null || rating === 0) return 'medium';
     if (rating <= 2) return 'high';
     if (rating === 3) return 'medium';
     return 'low';

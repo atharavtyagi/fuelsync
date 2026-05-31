@@ -23,7 +23,9 @@ const platformFeedbackSchema = new mongoose.Schema({
         type: Number,
         min: 1,
         max: 5,
-        required: true
+        required: function() {
+            return !['Bug Report', 'Support'].includes(this.category);
+        }
     },
     category: {
         type: String,
