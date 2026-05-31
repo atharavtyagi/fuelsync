@@ -230,7 +230,7 @@ export default function SupportTickets() {
                                                 value={commentText}
                                                 onChange={e => setCommentText(e.target.value)}
                                                 placeholder="Ask support / reply to comments..."
-                                                className="flex-1 bg-slate-850 border border-slate-850 text-white rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-orange-500 transition-colors placeholder-slate-650"
+                                                className="flex-1 bg-slate-800 border border-slate-700 text-white rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-orange-500 transition-colors placeholder-slate-500"
                                             />
                                             <button type="submit" disabled={sendLoading || !commentText.trim()}
                                                 className="p-2.5 text-white disabled:text-slate-600 rounded-xl transition-all flex items-center justify-center flex-shrink-0 disabled:bg-slate-800"
