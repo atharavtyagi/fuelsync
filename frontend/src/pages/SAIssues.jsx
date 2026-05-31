@@ -164,7 +164,7 @@ export default function SAIssues() {
                             const isResolved = issue.status === 'resolved' || issue.isRead;
                             return (
                                 <motion.div key={issue._id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95 }}
-                                    className={`bg-slate-900 border rounded-2xl p-5 hover:border-slate-850 transition-all ${isResolved ? 'border-slate-850 opacity-60' : 'border-slate-800/80 shadow-md'}`}>
+                                    className={`bg-slate-900 border rounded-2xl p-5 hover:border-slate-700 transition-all ${isResolved ? 'border-slate-800 opacity-60' : 'border-slate-800/80 shadow-md'}`}>
                                     <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                                         <div className="flex items-start gap-4 flex-1 min-w-0">
                                             <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${isResolved ? 'bg-emerald-500/10' : 'bg-red-500/10'}`}>
@@ -360,7 +360,7 @@ export default function SAIssues() {
                     <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-in fade-in duration-200" onClick={() => setResolvingTicketId(null)}>
                         <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }} transition={{ duration: 0.15 }}
                             onClick={e => e.stopPropagation()}
-                            className="bg-slate-900 border border-slate-850 rounded-3xl p-6 max-w-md w-full shadow-2xl space-y-4">
+                            className="bg-slate-900 border border-slate-800 rounded-3xl p-6 max-w-md w-full shadow-2xl space-y-4">
                             <div className="flex items-center gap-3">
                                 <div className="w-10 h-10 rounded-xl bg-emerald-500/10 flex items-center justify-center text-emerald-400">
                                     <CheckCircle className="w-5 h-5" />
@@ -377,7 +377,7 @@ export default function SAIssues() {
                                     placeholder="e.g. This issue has been fixed. / We updated the layout settings."
                                     required
                                     rows={3}
-                                    className="w-full bg-slate-850 border border-slate-800 text-white rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-orange-500 transition-colors placeholder-slate-500 resize-none"
+                                    className="w-full bg-slate-800 border border-slate-800 text-white rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-orange-500 transition-colors placeholder-slate-500 resize-none"
                                 />
                                 <div className="flex gap-3">
                                     <button type="button" onClick={() => setResolvingTicketId(null)}

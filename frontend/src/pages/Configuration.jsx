@@ -581,7 +581,7 @@ function GeneralTab({ themeColor, pumpFuelTypes = ['Petrol', 'Diesel', 'CNG'] })
                                     onClick={() => updL('pointsSystemType', 'currency')}
                                     className={`flex flex-col items-center justify-center p-4 rounded-xl border text-center transition-all ${
                                         form.loyalty.pointsSystemType !== 'volume'
-                                            ? 'bg-slate-850 border-slate-700 text-white shadow-lg'
+                                            ? 'bg-slate-800 border-slate-700 text-white shadow-lg'
                                             : 'bg-slate-900/40 border-slate-800 text-slate-400 hover:text-white hover:border-slate-700'
                                     }`}
                                     style={form.loyalty.pointsSystemType !== 'volume' ? { borderLeft: `3px solid ${themeColor}`, boxShadow: `0 4px 12px ${themeColor}10` } : {}}>
@@ -592,7 +592,7 @@ function GeneralTab({ themeColor, pumpFuelTypes = ['Petrol', 'Diesel', 'CNG'] })
                                     onClick={() => updL('pointsSystemType', 'volume')}
                                     className={`flex flex-col items-center justify-center p-4 rounded-xl border text-center transition-all ${
                                         form.loyalty.pointsSystemType === 'volume'
-                                            ? 'bg-slate-850 border-slate-700 text-white shadow-lg'
+                                            ? 'bg-slate-800 border-slate-700 text-white shadow-lg'
                                             : 'bg-slate-900/40 border-slate-800 text-slate-400 hover:text-white hover:border-slate-700'
                                     }`}
                                     style={form.loyalty.pointsSystemType === 'volume' ? { borderLeft: `3px solid ${themeColor}`, boxShadow: `0 4px 12px ${themeColor}10` } : {}}>

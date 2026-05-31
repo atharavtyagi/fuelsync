@@ -73,12 +73,7 @@ const TransactionForm = ({ editingTx, customers, prices, onClose, onSave, themeC
 
     const set = (k, v) => setForm(p => ({ ...p, [k]: v }));
 
-    // Auto-calc amount from liters × price
-    useEffect(() => {
-        if (form.liters && prices[form.fuelType]) {
-            set('amount', (parseFloat(form.liters) * prices[form.fuelType]).toFixed(2));
-        }
-    }, [form.liters, form.fuelType]);
+    // Auto-calculations are handled directly in field onChange handlers to support bidirectional updates.
 
     // Fetch approved credit balance
     useEffect(() => {
@@ -248,7 +243,15 @@ const TransactionForm = ({ editingTx, customers, prices, onClose, onSave, themeC
                                     }`}>
                                         {pumpFuelTypes.map(type => (
                                             <button key={type} type="button"
-                                                onClick={() => set('fuelType', type)}
+                                                onClick={() => {
+                                                    setForm(p => {
+                                                        const next = { ...p, fuelType: type };
+                                                        if (p.liters && prices[type]) {
+                                                            next.amount = (parseFloat(p.liters) * prices[type]).toFixed(2);
+                                                        }
+                                                        return next;
+                                                    });
+                                                }}
                                                 className={`relative py-3 rounded-xl border text-sm font-bold transition-all ${form.fuelType === type ? 'text-white border-transparent' : 'border-slate-700 bg-slate-800 text-slate-400 hover:text-white'}`}
                                                 style={form.fuelType === type ? { backgroundColor: FUEL_COLORS[type] || themeColor, borderColor: FUEL_COLORS[type] || themeColor } : {}}>
                                                 {type}
@@ -268,7 +271,18 @@ const TransactionForm = ({ editingTx, customers, prices, onClose, onSave, themeC
                                         <input type="number" step="0.01" min="0.01" required
                                             className={`${inputCls} pr-16`}
                                             value={form.liters}
-                                            onChange={e => set('liters', e.target.value)}
+                                            onChange={e => {
+                                                const lits = e.target.value;
+                                                setForm(p => {
+                                                    const next = { ...p, liters: lits };
+                                                    if (lits && prices[p.fuelType]) {
+                                                        next.amount = (parseFloat(lits) * prices[p.fuelType]).toFixed(2);
+                                                    } else {
+                                                        next.amount = '';
+                                                    }
+                                                    return next;
+                                                });
+                                            }}
                                             placeholder="0.00" />
                                         <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs font-medium">L / Kg</span>
                                     </div>
@@ -284,7 +298,18 @@ const TransactionForm = ({ editingTx, customers, prices, onClose, onSave, themeC
                                 <input type="number" step="0.01" min="0.01" required
                                     className={`${inputCls} pl-9`}
                                     value={form.amount}
-                                    onChange={e => set('amount', e.target.value)}
+                                    onChange={e => {
+                                        const amt = e.target.value;
+                                        setForm(p => {
+                                            const next = { ...p, amount: amt };
+                                            if (amt && prices[p.fuelType] && prices[p.fuelType] > 0) {
+                                                next.liters = (parseFloat(amt) / prices[p.fuelType]).toFixed(2);
+                                            } else {
+                                                next.liters = '';
+                                            }
+                                            return next;
+                                        });
+                                    }}
                                     placeholder="0.00" />
                             </div>
                         </div>

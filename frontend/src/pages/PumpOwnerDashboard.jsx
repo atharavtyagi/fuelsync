@@ -367,7 +367,7 @@ const PumpOwnerDashboard = () => {
                                 <input type="number"
                                     value={goalInput}
                                     onChange={e => setGoalInput(e.target.value)}
-                                    className="flex-1 bg-slate-850 border border-slate-700 rounded-xl px-3 py-1.5 text-sm text-white focus:outline-none focus:border-orange-500"
+                                    className="flex-1 bg-slate-800 border border-slate-700 rounded-xl px-3 py-1.5 text-sm text-white focus:outline-none focus:border-orange-500"
                                     placeholder="Enter goal" />
                             </div>
                             <div className="flex justify-end gap-2 text-xs">
