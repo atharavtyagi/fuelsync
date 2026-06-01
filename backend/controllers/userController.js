@@ -145,8 +145,49 @@ const deleteUser = async (req, res) => {
         const user = await User.findOne({ _id: req.params.id, pumpId });
         if (!user) return res.status(404).json({ message: 'User not found' });
 
+        // Handle referral points reversal if this user was referred by someone
+        const Referral = require('../models/Referral');
+        const Transaction = require('../models/Transaction');
+        const notify = require('../utils/notifyUser');
+
+        const referrals = await Referral.find({ referredId: user._id, pumpId });
+        for (const ref of referrals) {
+            if (ref.status === 'completed') {
+                const referrer = await User.findById(ref.referrerId);
+                if (referrer) {
+                    // Reverse points
+                    referrer.points = Math.max(0, referrer.points - ref.points);
+                    await referrer.save();
+
+                    // Delete the referrer's Referral Bonus transaction log
+                    await Transaction.deleteOne({
+                        pumpId,
+                        userId: ref.referrerId,
+                        fuelType: 'Referral Bonus',
+                        pointsEarned: ref.points
+                    });
+
+                    // Notify referrer
+                    try {
+                        await notify({
+                            pumpId,
+                            userId: ref.referrerId,
+                            title: 'Points Deducted (Referral Removed)',
+                            message: `A customer you referred (${user.name}) was removed. ${ref.points} referral points have been deducted.`,
+                            type: 'warning',
+                            category: 'points',
+                            link: '/customer/transactions'
+                        });
+                    } catch (notifErr) {
+                        console.error('Failed to send referral reversal notification:', notifErr);
+                    }
+                }
+            }
+            await ref.deleteOne();
+        }
+
         await user.deleteOne();
-        res.json({ message: 'User removed' });
+        res.json({ message: 'User removed and referral rewards reversed' });
     } catch (error) {
         res.status(500).json({ message: error.message });
     }
