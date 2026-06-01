@@ -96,7 +96,7 @@ const checkSubscription = async (req, res, next) => {
                 status: 'suspended',
                 message: isOwner 
                     ? 'Your pump account has been suspended. Please contact support.' 
-                    : 'The subscription for this petrol pump has been suspended. Please contact the pump owner.'
+                    : 'This petrol pump is temporarily offline. Please contact the pump owner.'
             });
         }
 
@@ -106,7 +106,7 @@ const checkSubscription = async (req, res, next) => {
                 status: 'cancelled',
                 message: isOwner 
                     ? 'Your subscription has been cancelled. Please renew to continue.' 
-                    : 'The subscription for this petrol pump has been cancelled. Please contact the pump owner.'
+                    : 'This petrol pump is temporarily offline. Please contact the pump owner.'
             });
         }
 
@@ -118,7 +118,7 @@ const checkSubscription = async (req, res, next) => {
                     status: 'trial_expired',
                     message: isOwner 
                         ? 'Your free trial has ended. Please contact the administrator to activate your subscription.' 
-                        : 'The subscription for this petrol pump has expired. Please contact the pump owner.'
+                        : 'This petrol pump is temporarily offline. Please contact the pump owner.'
                 });
             }
         }

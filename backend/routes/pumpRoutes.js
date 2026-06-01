@@ -5,7 +5,7 @@ const { protect, requireRoles, checkSubscription } = require('../middleware/auth
 
 router.use(protect);
 
-router.get('/me', requireRoles('owner', 'staff', 'superadmin'), getMyPump);
+router.get('/me', requireRoles('owner', 'staff', 'customer', 'superadmin'), getMyPump);
 router.put('/me', requireRoles('owner', 'superadmin'), updateMyPump);
 router.get('/stats', requireRoles('owner', 'staff', 'superadmin'), checkSubscription, getPumpStats);
 router.get('/join-link', requireRoles('owner', 'superadmin'), getJoinLink);

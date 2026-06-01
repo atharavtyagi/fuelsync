@@ -45,34 +45,34 @@ const ProtectedRoute = ({ children, roles }) => {
             let iconBg = 'bg-red-500/10';
 
             if (isPending) {
-                title = 'Approval Pending';
+                title = isOwner ? 'Approval Pending' : 'Service Temporarily Offline';
                 message = isOwner 
                     ? 'Your petrol pump registration is pending approval from the administrator. Please wait while we verify your details.'
-                    : 'This petrol pump registration is pending approval from the administrator. Please contact the owner.';
+                    : 'This petrol pump is temporarily offline. Please contact the pump owner.';
                 Icon = Clock;
                 iconColor = '#6366f1'; // indigo
                 iconBg = 'bg-indigo-500/10';
             } else if (isExpired) {
-                title = 'Free Trial Ended';
+                title = isOwner ? 'Free Trial Ended' : 'Service Temporarily Offline';
                 message = isOwner
                     ? 'Your 7-day free trial has ended. Please contact the administrator to activate your subscription and proceed with payment.'
-                    : 'The subscription for this petrol pump has expired. Please contact the pump owner to resume services.';
+                    : 'This petrol pump is temporarily offline. Please contact the pump owner.';
                 Icon = ShieldAlert;
                 iconColor = '#f97316'; // orange
                 iconBg = 'bg-orange-500/10';
             } else if (isSuspended) {
-                title = 'Account Suspended';
+                title = isOwner ? 'Account Suspended' : 'Service Temporarily Offline';
                 message = isOwner
                     ? 'Your pump account has been suspended due to policy or payment issues. Please contact support to resolve this.'
-                    : 'The subscription for this petrol pump has been suspended. Please contact the pump owner.';
+                    : 'This petrol pump is temporarily offline. Please contact the pump owner.';
                 Icon = Lock;
                 iconColor = '#ef4444'; // red
                 iconBg = 'bg-red-500/10';
             } else if (isCancelled) {
-                title = 'Subscription Cancelled';
+                title = isOwner ? 'Subscription Cancelled' : 'Service Temporarily Offline';
                 message = isOwner
                     ? 'Your subscription has been cancelled. Please renew your plan to reactivate the pump dashboard.'
-                    : 'The subscription for this petrol pump has been cancelled. Please contact the pump owner.';
+                    : 'This petrol pump is temporarily offline. Please contact the pump owner.';
                 Icon = Lock;
                 iconColor = '#ef4444'; // red
                 iconBg = 'bg-red-500/10';
