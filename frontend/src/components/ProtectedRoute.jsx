@@ -1,6 +1,6 @@
 import { Navigate, Outlet } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { ShieldAlert, Clock, Lock, LogOut, Mail } from 'lucide-react';
+import { ShieldAlert, Clock, Lock, LogOut, Mail, Phone } from 'lucide-react';
 
 /**
  * ProtectedRoute - guards routes by authentication and optional role
@@ -94,9 +94,16 @@ const ProtectedRoute = ({ children, roles }) => {
                         <p className="text-slate-500 text-xs font-semibold uppercase tracking-widest mb-1">{pump.name}</p>
                         <h2 className="text-2xl font-bold text-white mb-4">{title}</h2>
                         
-                        <p className="text-slate-400 text-sm leading-relaxed mb-8">
+                        <p className="text-slate-400 text-sm leading-relaxed mb-6">
                             {message}
                         </p>
+
+                        {!isOwner && pump.ownerName && (
+                            <div className="mb-8 p-4 bg-slate-800/40 border border-slate-800/60 rounded-2xl text-left">
+                                <p className="text-slate-500 text-[10px] uppercase font-semibold tracking-wider mb-1">Pump Owner Contact</p>
+                                <p className="text-white text-sm font-semibold">{pump.ownerName}</p>
+                            </div>
+                        )}
 
                         {/* Action buttons */}
                         <div className="space-y-3">
@@ -105,6 +112,22 @@ const ProtectedRoute = ({ children, roles }) => {
                                     className="flex items-center justify-center gap-2 w-full py-3 bg-orange-500 hover:bg-orange-600 text-white font-medium rounded-xl transition-all shadow-lg hover:shadow-orange-500/20">
                                     <Mail className="w-4 h-4" />
                                     Contact Admin
+                                </a>
+                            )}
+
+                            {!isOwner && pump.ownerEmail && (
+                                <a href={`mailto:${pump.ownerEmail}?subject=FuelSync Account Lockout`} 
+                                    className="flex items-center justify-center gap-2 w-full py-3 bg-orange-500 hover:bg-orange-600 text-white font-medium rounded-xl transition-all shadow-lg hover:shadow-orange-500/20">
+                                    <Mail className="w-4 h-4" />
+                                    Email Owner
+                                </a>
+                            )}
+
+                            {!isOwner && pump.ownerPhone && (
+                                <a href={`tel:${pump.ownerPhone}`} 
+                                    className="flex items-center justify-center gap-2 w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-medium rounded-xl transition-all shadow-lg hover:shadow-emerald-600/20">
+                                    <Phone className="w-4 h-4" />
+                                    Call Owner
                                 </a>
                             )}
                             

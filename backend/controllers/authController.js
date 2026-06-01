@@ -305,6 +305,9 @@ const registerCustomer = async (req, res) => {
             logo: pump.logo || null,
             subscriptionPlan: pump.subscriptionPlan,
             subscriptionStatus: pump.subscriptionStatus,
+            ownerName: pump.ownerName || null,
+            ownerEmail: pump.businessEmail || null,
+            ownerPhone: pump.phone || null,
             points: user.points,
             referralCode: user.referralCode,
             token: generateToken(user._id, user.role, pump._id),
@@ -386,15 +389,7 @@ const loginUser = async (req, res) => {
 
         let pumpData = null;
         if (user.pumpId) {
-            pumpData = await Pump.findById(user.pumpId).select('name slug themeColor logo subscriptionPlan subscriptionStatus billingCycle isActive');
-            if (pumpData && (pumpData.subscriptionStatus === 'suspended' || !pumpData.isActive)) {
-                // Only block non-superadmin users
-                if (user.role !== 'superadmin') {
-                    return res.status(403).json({
-                        message: 'This pump account has been suspended. Please contact FuelSync support.'
-                    });
-                }
-            }
+            pumpData = await Pump.findById(user.pumpId).select('name slug themeColor logo subscriptionPlan subscriptionStatus billingCycle isActive ownerName businessEmail phone');
         }
 
         res.json({
@@ -410,6 +405,9 @@ const loginUser = async (req, res) => {
             subscriptionPlan: pumpData?.subscriptionPlan || null,
             subscriptionStatus: pumpData?.subscriptionStatus || null,
             billingCycle: pumpData?.billingCycle || 'monthly',
+            ownerName: pumpData?.ownerName || null,
+            ownerEmail: pumpData?.businessEmail || null,
+            ownerPhone: pumpData?.phone || null,
             points: user.points,
             referralCode: user.referralCode,
             token: generateToken(user._id, user.role, user.pumpId),

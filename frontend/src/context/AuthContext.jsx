@@ -23,7 +23,10 @@ export const AuthProvider = ({ children }) => {
                 themeColor: data.themeColor,
                 logo: data.logo,
                 subscriptionPlan: data.subscriptionPlan,
-                subscriptionStatus: data.subscriptionStatus
+                subscriptionStatus: data.subscriptionStatus,
+                ownerName: data.ownerName || null,
+                ownerEmail: data.ownerEmail || null,
+                ownerPhone: data.ownerPhone || null
             };
             setPump(pumpInfo);
             localStorage.setItem('pumpInfo', JSON.stringify(pumpInfo));
@@ -67,7 +70,10 @@ export const AuthProvider = ({ children }) => {
                     themeColor: pumpData.themeColor,
                     logo: pumpData.logo,
                     subscriptionPlan: pumpData.subscriptionPlan,
-                    subscriptionStatus: pumpData.subscriptionStatus
+                    subscriptionStatus: pumpData.subscriptionStatus,
+                    ownerName: pumpData.ownerName || null,
+                    ownerEmail: pumpData.businessEmail || null,
+                    ownerPhone: pumpData.phone || null
                 };
                 setPump(updatedPump);
                 localStorage.setItem('pumpInfo', JSON.stringify(updatedPump));
