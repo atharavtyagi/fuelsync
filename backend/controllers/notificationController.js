@@ -8,13 +8,52 @@ const getNotifications = async (req, res) => {
         // For pump-scoped users (not super admin), also filter by pump
         if (req.user.pumpId) query.pumpId = req.user.pumpId;
 
-        const notifications = await Notification.find(query)
-            .sort({ createdAt: -1 })
-            .limit(50);
+        // Search text filter
+        if (req.query.search) {
+            query.$or = [
+                { title: { $regex: req.query.search, $options: 'i' } },
+                { message: { $regex: req.query.search, $options: 'i' } }
+            ];
+        }
 
-        const unreadCount = await Notification.countDocuments({ ...query, isRead: false });
+        // Category filter
+        if (req.query.category) {
+            query.category = req.query.category;
+        }
 
-        res.json({ notifications, unreadCount });
+        // Read/unread filter
+        if (req.query.isRead !== undefined) {
+            query.isRead = req.query.isRead === 'true';
+        }
+
+        const page = parseInt(req.query.page) || 1;
+        const limit = parseInt(req.query.limit) || 50;
+        const skip = (page - 1) * limit;
+
+        const [notifications, total] = await Promise.all([
+            Notification.find(query)
+                .sort({ createdAt: -1 })
+                .skip(skip)
+                .limit(limit),
+            Notification.countDocuments(query)
+        ]);
+
+        const unreadCount = await Notification.countDocuments({
+            userId: req.user._id,
+            isRead: false,
+            ...(req.user.pumpId ? { pumpId: req.user.pumpId } : {})
+        });
+
+        res.json({
+            notifications,
+            unreadCount,
+            pagination: {
+                total,
+                page,
+                limit,
+                pages: Math.ceil(total / limit)
+            }
+        });
     } catch (error) {
         res.status(500).json({ message: error.message });
     }

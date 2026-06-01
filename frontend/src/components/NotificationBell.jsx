@@ -263,13 +263,23 @@ const NotificationBell = () => {
                         </div>
 
                         {/* Footer */}
-                        {notifications.length > 0 && (
-                            <div className="px-4 py-2 border-t border-slate-800 flex-shrink-0">
-                                <p className="text-center text-slate-600 text-[10px]">
-                                    {notifications.length} notification{notifications.length !== 1 ? 's' : ''} · Refreshes every 15s
-                                </p>
-                            </div>
-                        )}
+                        <div className="px-4 py-2.5 border-t border-slate-800 bg-slate-900/80 flex-shrink-0 flex items-center justify-between text-[10px]">
+                            <p className="text-slate-600">
+                                {notifications.length > 0 ? `${notifications.length} loaded · Refreshes every 15s` : 'Refreshes every 15s'}
+                            </p>
+                            <button
+                                onClick={() => {
+                                    setIsOpen(false);
+                                    if (user.role === 'superadmin') navigate('/super-admin/notifications');
+                                    else if (user.role === 'customer') navigate('/customer/notifications');
+                                    else navigate('/notifications');
+                                }}
+                                className="font-semibold transition-colors hover:underline cursor-pointer"
+                                style={{ color: themeColor }}
+                            >
+                                View All History →
+                            </button>
+                        </div>
                     </motion.div>
                 )}
             </AnimatePresence>

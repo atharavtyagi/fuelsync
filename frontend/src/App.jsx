@@ -37,7 +37,7 @@ import SAAllPumps from './pages/SAAllPumps';
 import SAAllUsers from './pages/SAAllUsers';
 import SASubscriptions from './pages/SASubscriptions';
 import SAAnalytics from './pages/SAAnalytics';
-import SANotifications from './pages/SANotifications';
+import NotificationsHistory from './pages/NotificationsHistory';
 import SAIssues from './pages/SAIssues';
 import SASettings from './pages/SASettings';
 import SAPlatformFeedback from './pages/SAPlatformFeedback';
@@ -81,7 +81,7 @@ function App() {
                             <Route path="/super-admin/users" element={<SAAllUsers />} />
                             <Route path="/super-admin/subscriptions" element={<SASubscriptions />} />
                             <Route path="/super-admin/analytics" element={<SAAnalytics />} />
-                            <Route path="/super-admin/notifications" element={<SANotifications />} />
+                            <Route path="/super-admin/notifications" element={<NotificationsHistory />} />
                             <Route path="/super-admin/issues" element={<SAIssues />} />
                             <Route path="/super-admin/platform-feedback" element={<SAPlatformFeedback />} />
                             <Route path="/super-admin/settings" element={<SASettings />} />
@@ -104,6 +104,7 @@ function App() {
                             <Route path="/profile" element={<Profile />} />
                             <Route path="/subscription" element={<SubscriptionPage />} />
                             <Route path="/support-tickets" element={<SupportTickets />} />
+                            <Route path="/notifications" element={<NotificationsHistory />} />
                             <Route path="/staff" element={
                                 <ProtectedRoute roles={['owner']}>
                                     <Staff />
@@ -122,6 +123,7 @@ function App() {
                             <Route path="/customer/rewards" element={<Rewards />} />
                             <Route path="/customer/profile" element={<Profile />} />
                             <Route path="/customer/support-tickets" element={<SupportTickets />} />
+                            <Route path="/customer/notifications" element={<NotificationsHistory />} />
                         </Route>
 
                         {/* ─── CATCH ALL ──────────────────────────────────────── */}

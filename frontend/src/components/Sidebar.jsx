@@ -3,7 +3,7 @@ import { useAuth } from '../context/AuthContext';
 import {
     LayoutDashboard, BarChart3, Receipt, Users, Gift,
     Tag, MessageSquare, Settings, LogOut, Fuel, User,
-    CreditCard, Crown, Copy, Zap, UserCheck, X, LifeBuoy
+    CreditCard, Crown, Copy, Zap, UserCheck, X, LifeBuoy, Bell
 } from 'lucide-react';
 import { useState } from 'react';
 import { getJoinLink } from '../api/pump';
@@ -17,6 +17,7 @@ const ownerNavItems = [
     { icon: Gift,            label: 'Rewards',       path: '/rewards' },
     { icon: Tag,             label: 'Promotions',    path: '/promotions' },
     { icon: MessageSquare,   label: 'Feedback',      path: '/feedback' },
+    { icon: Bell,            label: 'Notifications', path: '/notifications' },
 ];
 
 const ownerBottomItems = [
@@ -32,6 +33,7 @@ const staffNavItems = [
     { icon: Users,           label: 'Customers',    path: '/customers' },
     { icon: Gift,            label: 'Rewards',      path: '/rewards' },
     { icon: Tag,             label: 'Promotions',   path: '/promotions' },
+    { icon: Bell,            label: 'Notifications', path: '/notifications' },
     { icon: LifeBuoy,        label: 'Support Tickets', path: '/support-tickets' },
 ];
 
@@ -40,6 +42,7 @@ const customerNavItems = [
     { icon: Receipt,         label: 'My Transactions', path: '/customer/transactions' },
     { icon: Gift,            label: 'My Rewards',      path: '/customer/rewards' },
     { icon: User,            label: 'Profile',         path: '/customer/profile' },
+    { icon: Bell,            label: 'Notifications',   path: '/customer/notifications' },
     { icon: LifeBuoy,        label: 'Support Tickets', path: '/customer/support-tickets' },
 ];
 
