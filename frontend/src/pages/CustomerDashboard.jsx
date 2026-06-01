@@ -3,7 +3,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
 import {
     getPrices, getPromotions, getUserTransactions,
-    getUserRedemptions, createFeedback, getNotifications
+    getUserRedemptions, createFeedback, getNotifications,
+    getSettings, getUserReferrals
 } from '../api/transactions';
 import TierCard from '../components/TierCard';
 import RateFuelSyncWidget from '../components/RateFuelSyncWidget';
@@ -178,6 +179,8 @@ const CustomerDashboard = () => {
     const [feedbackModal, setFeedbackModal] = useState(false);
     const [copied,      setCopied]      = useState(false);
     const [success,     setSuccess]     = useState('');
+    const [referrals,   setReferrals]   = useState([]);
+    const [settings,    setSettings]    = useState(null);
 
     useEffect(() => {
         const fetchAllCustomerData = () => {
@@ -187,6 +190,8 @@ const CustomerDashboard = () => {
             getUserTransactions(user._id).then(({ data }) => setTxns(Array.isArray(data) ? data : [])).catch(() => {});
             getUserRedemptions(user._id).then(({ data }) => setRedemptions(Array.isArray(data) ? data : [])).catch(() => {});
             getNotifications().then(({ data }) => setNotifs(Array.isArray(data) ? data : [])).catch(() => {});
+            getSettings().then(({ data }) => setSettings(data)).catch(() => {});
+            getUserReferrals().then(({ data }) => setReferrals(Array.isArray(data) ? data : [])).catch(() => {});
         };
 
         fetchAllCustomerData();
@@ -215,6 +220,9 @@ const CustomerDashboard = () => {
     const redeemedValue = useMemo(() => redemptions.filter(r => r.status === 'approved').reduce((s, r) => s + (r.points || 0), 0), [redemptions]);
     const pendingRedeem = useMemo(() => redemptions.filter(r => r.status === 'pending').length, [redemptions]);
     const tier          = getTier(user.points || 0);
+    const pendingPoints = useMemo(() => referrals.filter(r => r.status === 'pending').reduce((s, r) => s + (r.points || 0), 0), [referrals]);
+    const referralBonusPoints = settings?.loyalty?.referralBonusPoints ?? 500;
+    const referralMinLiters = settings?.loyalty?.referralMinLiters ?? 0;
 
     // Spending chart data from last 7 transactions
     const spendChart = useMemo(() => {
@@ -273,7 +281,7 @@ const CustomerDashboard = () => {
                 {/* 3 quick-stat cards */}
                 <div className="lg:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <QuickStat delay={0.1} label="Loyalty Points"   value={(user.points || 0).toLocaleString('en-IN')}
-                        sub={`${tier.name} tier`} icon={Star} color="#f59e0b" to="/rewards" />
+                        sub={pendingPoints > 0 ? `${tier.name} tier (+${pendingPoints} pending)` : `${tier.name} tier`} icon={Star} color="#f59e0b" to="/rewards" />
                     <QuickStat delay={0.15} label="Total Spent"     value={`₹${totalSpent.toLocaleString('en-IN')}`}
                         sub={`${transactions.length} transactions`} icon={IndianRupee} color={themeColor} to="/transactions" />
                     <QuickStat delay={0.2} label="Points Redeemed"  value={redeemedValue.toLocaleString('en-IN')}
@@ -368,7 +376,8 @@ const CustomerDashboard = () => {
                             <h4 className="text-white font-bold">Refer & Earn</h4>
                         </div>
                         <p className="text-purple-200 text-xs mb-4">
-                            Get <span className="font-bold text-white">500 Bonus Points</span> for every friend who joins.
+                            Get <span className="font-bold text-white">{referralBonusPoints} Bonus Points</span> for every friend who joins
+                            {referralMinLiters > 0 ? ` after they purchase at least ${referralMinLiters}L of fuel.` : '.'}
                         </p>
                         <div className="bg-white/10 rounded-xl p-3 flex items-center gap-3 border border-white/15">
                             <div className="flex-1">
@@ -408,6 +417,64 @@ const CustomerDashboard = () => {
                             ))}
                             {prices.length === 0 && (
                                 <p className="text-slate-600 text-xs text-center py-3">Price data unavailable</p>
+                            )}
+                        </div>
+                    </motion.div>
+
+                    {/* Your Referrals Card */}
+                    <motion.div initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.38 }}
+                        className="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+                        <div className="flex items-center gap-2 mb-3">
+                            <Gift className="w-4 h-4 text-purple-400" />
+                            <h4 className="text-white font-semibold text-sm">Your Referrals</h4>
+                        </div>
+                        <div className="space-y-3 max-h-72 overflow-y-auto pr-1">
+                            {referrals.map(ref => {
+                                const isPending = ref.status === 'pending';
+                                const pct = isPending ? Math.min(100, Math.round((ref.accumulatedLiters / ref.requiredLiters) * 100)) : 100;
+                                return (
+                                    <div key={ref._id} className="p-3 bg-slate-800/40 border border-slate-800 rounded-xl space-y-2">
+                                        <div className="flex items-center justify-between">
+                                            <div className="min-w-0">
+                                                <p className="text-white text-xs font-semibold truncate">{ref.referredId?.name || 'New User'}</p>
+                                                <p className="text-slate-500 text-[10px]">
+                                                    Joined {new Date(ref.referredId?.createdAt || ref.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
+                                                </p>
+                                            </div>
+                                            <div className="text-right flex-shrink-0">
+                                                {isPending ? (
+                                                    <span className="inline-flex items-center text-[9px] font-semibold text-orange-400 bg-orange-400/10 px-1.5 py-0.5 rounded-md">
+                                                        ⏳ Pending
+                                                    </span>
+                                                ) : (
+                                                    <span className="inline-flex items-center text-[9px] font-semibold text-emerald-400 bg-emerald-400/10 px-1.5 py-0.5 rounded-md">
+                                                        ✓ Completed
+                                                    </span>
+                                                )}
+                                                <p className="text-slate-300 text-[9px] mt-0.5 font-medium">+{ref.points} pts</p>
+                                            </div>
+                                        </div>
+
+                                        {isPending && ref.requiredLiters > 0 && (
+                                            <div className="space-y-1">
+                                                <div className="flex justify-between text-[9px] text-slate-400">
+                                                    <span>Fuel filled: {ref.accumulatedLiters.toFixed(1)}L / {ref.requiredLiters}L</span>
+                                                    <span>{pct}%</span>
+                                                </div>
+                                                <div className="w-full bg-slate-700 rounded-full h-1 overflow-hidden">
+                                                    <div className="bg-orange-500 h-1 rounded-full transition-all duration-500"
+                                                        style={{ width: `${pct}%` }} />
+                                                </div>
+                                            </div>
+                                        )}
+                                    </div>
+                                );
+                            })}
+                            {referrals.length === 0 && (
+                                <div className="text-center py-4">
+                                    <p className="text-slate-500 text-xs">No friends referred yet</p>
+                                    <p className="text-slate-600 text-[10px] mt-0.5">Share your code above to start earning!</p>
+                                </div>
                             )}
                         </div>
                     </motion.div>

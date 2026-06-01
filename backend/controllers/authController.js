@@ -162,20 +162,26 @@ const registerCustomer = async (req, res) => {
         // Handle referral
         let referredBy = null;
         let bonusPoints = 500;
+        let referralMinLiters = 0;
         if (referCode) {
             const normalizedCode = referCode.trim().toUpperCase();
             const referrer = await User.findOne({ referralCode: normalizedCode, pumpId: pump._id });
             if (referrer) {
                 referredBy = referrer._id;
-                // Retrieve settings for the pump to check referral bonus points config
+                // Retrieve settings for the pump to check referral configs
                 const Settings = require('../models/Settings');
                 try {
                     const settings = await Settings.findOne({ pumpId: pump._id });
-                    if (settings && settings.loyalty && settings.loyalty.referralBonusPoints !== undefined) {
-                        bonusPoints = settings.loyalty.referralBonusPoints;
+                    if (settings && settings.loyalty) {
+                        if (settings.loyalty.referralBonusPoints !== undefined) {
+                            bonusPoints = settings.loyalty.referralBonusPoints;
+                        }
+                        if (settings.loyalty.referralMinLiters !== undefined) {
+                            referralMinLiters = settings.loyalty.referralMinLiters;
+                        }
                     }
                 } catch (err) {
-                    console.error('Failed to get pump settings for referral bonus:', err);
+                    console.error('Failed to get pump settings for referral config:', err);
                 }
             }
         }
@@ -195,33 +201,60 @@ const registerCustomer = async (req, res) => {
             isReferralRewardClaimed: referredBy ? true : false
         });
 
-        // Credit points immediately if referred
+        // Track and process referral reward
         if (referredBy) {
             try {
-                const referrer = await User.findById(referredBy);
-                if (referrer) {
-                    referrer.points += bonusPoints;
-                    await referrer.save();
+                const Referral = require('../models/Referral');
+                const isPending = referralMinLiters > 0;
 
-                    // Create transaction history entry for referrer
-                    const Transaction = require('../models/Transaction');
-                    await Transaction.create({
-                        pumpId: pump._id,
-                        userId: referredBy,
-                        fuelType: 'Referral Bonus',
-                        liters: 0,
-                        amount: 0,
-                        pointsEarned: bonusPoints,
-                        date: new Date()
-                    });
+                // Create referral record
+                await Referral.create({
+                    pumpId: pump._id,
+                    referrerId: referredBy,
+                    referredId: user._id,
+                    points: bonusPoints,
+                    requiredLiters: referralMinLiters,
+                    accumulatedLiters: 0,
+                    status: isPending ? 'pending' : 'completed'
+                });
 
-                    // Notify referrer
+                if (!isPending) {
+                    const referrer = await User.findById(referredBy);
+                    if (referrer) {
+                        referrer.points += bonusPoints;
+                        await referrer.save();
+
+                        // Create transaction history entry for referrer
+                        const Transaction = require('../models/Transaction');
+                        await Transaction.create({
+                            pumpId: pump._id,
+                            userId: referredBy,
+                            fuelType: 'Referral Bonus',
+                            liters: 0,
+                            amount: 0,
+                            pointsEarned: bonusPoints,
+                            date: new Date()
+                        });
+
+                        // Notify referrer immediately
+                        await notify({
+                            pumpId: pump._id,
+                            userId: referredBy,
+                            title: '🎉 Referral Bonus Earned!',
+                            message: `You earned ${bonusPoints} bonus points for referring ${name}!`,
+                            type: 'success',
+                            category: 'points',
+                            link: '/customer/transactions'
+                        });
+                    }
+                } else {
+                    // Notify referrer about pending status
                     await notify({
                         pumpId: pump._id,
                         userId: referredBy,
-                        title: '🎉 Referral Bonus Earned!',
-                        message: `You earned ${bonusPoints} bonus points for referring ${name}!`,
-                        type: 'success',
+                        title: '⏳ Pending Referral Reward',
+                        message: `You referred ${name}! Once they purchase at least ${referralMinLiters}L of fuel, your ${bonusPoints} bonus points will be credited.`,
+                        type: 'info',
                         category: 'points',
                         link: '/customer/transactions'
                     });

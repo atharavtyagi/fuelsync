@@ -65,6 +65,10 @@ const settingsSchema = mongoose.Schema({
         referralBonusPoints: {
             type: Number,
             default: 500
+        },
+        referralMinLiters: {
+            type: Number,
+            default: 0
         }
     }
 }, {

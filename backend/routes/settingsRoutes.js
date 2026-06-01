@@ -6,7 +6,7 @@ const { protect, requireRoles, checkSubscription } = require('../middleware/auth
 router.use(protect, checkSubscription);
 
 router.route('/')
-    .get(requireRoles('owner', 'staff'), getSettings)
+    .get(requireRoles('owner', 'staff', 'customer'), getSettings)
     .put(requireRoles('owner'), updateSettings);
 
 module.exports = router;

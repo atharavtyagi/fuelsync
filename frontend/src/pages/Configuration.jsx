@@ -391,7 +391,7 @@ function BrandingTab({ themeColor }) {
 // ── ③ GENERAL / LOYALTY SETTINGS TAB ────────────────────────────
 function GeneralTab({ themeColor, pumpFuelTypes = ['Petrol', 'Diesel', 'CNG'] }) {
     const BLANK_GENERAL = { appName: '', currency: '₹', pointsPerUnit: 100, timezone: 'Asia/Kolkata (IST)', dailyRevenueGoal: 10000 };
-    const BLANK_LOYALTY = { enabled: true, eligibleFuelTypes: [], pointsPerUnit: 100, fuelRates: {}, pointsSystemType: 'currency', pointsPerLitre: 1, fuelRatesVolume: {}, referralBonusPoints: 500 };
+    const BLANK_LOYALTY = { enabled: true, eligibleFuelTypes: [], pointsPerUnit: 100, fuelRates: {}, pointsSystemType: 'currency', pointsPerLitre: 1, fuelRatesVolume: {}, referralBonusPoints: 500, referralMinLiters: 0 };
 
     const [form, setForm]       = useState({ general: BLANK_GENERAL, loyalty: BLANK_LOYALTY });
     const [original, setOriginal] = useState(null);
@@ -420,6 +420,7 @@ function GeneralTab({ themeColor, pumpFuelTypes = ['Petrol', 'Diesel', 'CNG'] })
                         pointsPerLitre:    data.loyalty?.pointsPerLitre    ?? 1,
                         fuelRatesVolume:   data.loyalty?.fuelRatesVolume   || {},
                         referralBonusPoints: data.loyalty?.referralBonusPoints ?? 500,
+                        referralMinLiters: data.loyalty?.referralMinLiters ?? 0,
                     },
                 };
                 setForm(init);
@@ -635,18 +636,35 @@ function GeneralTab({ themeColor, pumpFuelTypes = ['Petrol', 'Diesel', 'CNG'] })
                             )}
                         </div>
 
-                        <div className="pt-4 border-t border-slate-800">
-                            <Label>Referral Bonus Points</Label>
-                            <p className="text-slate-500 text-xs mb-3">
-                                Set how many loyalty points are immediately awarded to a customer when a friend signs up using their referral code.
-                            </p>
-                            <div className="flex items-center gap-3 bg-slate-800 border border-slate-700 rounded-xl px-4 py-3">
-                                <Gift className="w-4 h-4 text-orange-400 flex-shrink-0" />
-                                <input type="number" min={0} step={1}
-                                    value={form.loyalty.referralBonusPoints || 0}
-                                    onChange={e => updL('referralBonusPoints', parseInt(e.target.value) || 0)}
-                                    className="w-24 bg-slate-700 border border-slate-600 text-white rounded-lg px-3 py-1.5 text-sm text-center focus:outline-none focus:border-orange-500" />
-                                <span className="text-slate-300 text-sm">points awarded per referral</span>
+                        <div className="pt-4 border-t border-slate-800 space-y-4">
+                            <div>
+                                <Label>Referral Bonus Points</Label>
+                                <p className="text-slate-500 text-xs mb-3">
+                                    Set how many loyalty points are awarded to a customer when a friend signs up using their referral code.
+                                </p>
+                                <div className="flex items-center gap-3 bg-slate-800 border border-slate-700 rounded-xl px-4 py-3">
+                                    <Gift className="w-4 h-4 text-orange-400 flex-shrink-0" />
+                                    <input type="number" min={0} step={1}
+                                        value={form.loyalty.referralBonusPoints || 0}
+                                        onChange={e => updL('referralBonusPoints', parseInt(e.target.value) || 0)}
+                                        className="w-24 bg-slate-700 border border-slate-600 text-white rounded-lg px-3 py-1.5 text-sm text-center focus:outline-none focus:border-orange-500" />
+                                    <span className="text-slate-300 text-sm">points awarded per referral</span>
+                                </div>
+                            </div>
+
+                            <div>
+                                <Label>Referral Fuel Purchase Threshold (Liters)</Label>
+                                <p className="text-slate-500 text-xs mb-3">
+                                    Minimum liters of fuel the newly referred user must buy before the referrer receives their bonus points. Set to <strong className="text-slate-400">0</strong> to credit the points immediately upon signup.
+                                </p>
+                                <div className="flex items-center gap-3 bg-slate-800 border border-slate-700 rounded-xl px-4 py-3">
+                                    <Fuel className="w-4 h-4 text-orange-400 flex-shrink-0" />
+                                    <input type="number" min={0} step={1}
+                                        value={form.loyalty.referralMinLiters || 0}
+                                        onChange={e => updL('referralMinLiters', parseInt(e.target.value) || 0)}
+                                        className="w-24 bg-slate-700 border border-slate-600 text-white rounded-lg px-3 py-1.5 text-sm text-center focus:outline-none focus:border-orange-500" />
+                                    <span className="text-slate-300 text-sm">liters minimum fuel purchase required</span>
+                                </div>
                             </div>
                         </div>
 

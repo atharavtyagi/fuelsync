@@ -168,4 +168,31 @@ const toggleUserActive = async (req, res) => {
     }
 };
 
-module.exports = { getUserProfile, updateUserProfile, getPumpCustomers, getPumpStaff, deleteUser, toggleUserActive };
+const Referral = require('../models/Referral');
+
+// ─── GET MY REFERRALS ──────────────────────────────────────────────────────────
+// @route   GET /api/users/referrals
+const getMyReferrals = async (req, res) => {
+    try {
+        const referrals = await Referral.find({
+            referrerId: req.user._id,
+            pumpId: req.user.pumpId
+        })
+        .populate('referredId', 'name email createdAt')
+        .sort({ date: -1 });
+
+        res.json(referrals);
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};
+
+module.exports = { 
+    getUserProfile, 
+    updateUserProfile, 
+    getPumpCustomers, 
+    getPumpStaff, 
+    deleteUser, 
+    toggleUserActive,
+    getMyReferrals
+};

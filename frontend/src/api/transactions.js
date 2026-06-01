@@ -59,3 +59,6 @@ export const getMyProfileRequest        = ()     => api.get('/profile-requests/m
 export const getPumpProfileRequests     = (status) => api.get('/profile-requests', { params: { status } });
 export const approveProfileRequest      = (id)   => api.put(`/profile-requests/${id}/approve`);
 export const rejectProfileRequest       = (id, reason) => api.put(`/profile-requests/${id}/reject`, { reason });
+
+// ── Referrals ──────────────────────────────────────────────────
+export const getUserReferrals           = ()     => api.get('/users/referrals');

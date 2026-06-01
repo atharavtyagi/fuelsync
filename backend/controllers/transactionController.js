@@ -105,40 +105,95 @@ const addTransaction = async (req, res) => {
 
         user.points += pointsEarned;
 
-        // Referral Reward (First Transaction Only)
-        if (user.referredBy && !user.isReferralRewardClaimed) {
-            const referrer = await User.findById(user.referredBy);
-            if (referrer) {
-                let bonusPoints = 500;
-                if (settings?.loyalty?.referralBonusPoints !== undefined) {
-                    bonusPoints = settings.loyalty.referralBonusPoints;
+        // Check and update pending referrals where this user is the referred customer
+        try {
+            const Referral = require('../models/Referral');
+            const pendingReferrals = await Referral.find({
+                pumpId,
+                referredId: userId,
+                status: 'pending'
+            });
+
+            for (const refRecord of pendingReferrals) {
+                refRecord.accumulatedLiters += Number(liters);
+                if (refRecord.accumulatedLiters >= refRecord.requiredLiters) {
+                    refRecord.status = 'completed';
+                    
+                    // Credit points to referrer
+                    const referrer = await User.findById(refRecord.referrerId);
+                    if (referrer) {
+                        referrer.points += refRecord.points;
+                        await referrer.save();
+
+                        // Create transaction history entry for referrer
+                        await Transaction.create({
+                            pumpId,
+                            userId: refRecord.referrerId,
+                            fuelType: 'Referral Bonus',
+                            liters: 0,
+                            amount: 0,
+                            pointsEarned: refRecord.points,
+                            date: new Date()
+                        });
+
+                        // Notify referrer
+                        await notify({
+                            pumpId,
+                            userId: refRecord.referrerId,
+                            title: '🎉 Referral Bonus Earned!',
+                            message: `You earned ${refRecord.points} bonus points for referring ${user.name}!`,
+                            type: 'success',
+                            category: 'points',
+                            link: '/customer/transactions'
+                        });
+                    }
                 }
-                referrer.points += bonusPoints;
-                await referrer.save();
-
-                // Create transaction history entry for referrer
-                await Transaction.create({
-                    pumpId,
-                    userId: referrer._id,
-                    fuelType: 'Referral Bonus',
-                    liters: 0,
-                    amount: 0,
-                    pointsEarned: bonusPoints,
-                    date: new Date()
-                });
-
-                await notify({
-                    pumpId,
-                    userId: referrer._id,
-                    title: '🎉 Referral Bonus Earned!',
-                    message: `You earned ${bonusPoints} bonus points for referring ${user.name}!`,
-                    type: 'success',
-                    category: 'points',
-                    link: '/customer/transactions'
-                });
-
-                user.isReferralRewardClaimed = true;
+                await refRecord.save();
             }
+        } catch (err) {
+            console.error('Failed to process pending referrals on transaction:', err);
+        }
+
+        // Referral Reward Fallback (First Transaction Only - for legacy referrals without a Referral record)
+        try {
+            const Referral = require('../models/Referral');
+            const refExists = await Referral.exists({ pumpId, referredId: userId });
+            if (!refExists && user.referredBy && !user.isReferralRewardClaimed) {
+                const referrer = await User.findById(user.referredBy);
+                if (referrer) {
+                    let bonusPoints = 500;
+                    if (settings?.loyalty?.referralBonusPoints !== undefined) {
+                        bonusPoints = settings.loyalty.referralBonusPoints;
+                    }
+                    referrer.points += bonusPoints;
+                    await referrer.save();
+
+                    // Create transaction history entry for referrer
+                    await Transaction.create({
+                        pumpId,
+                        userId: referrer._id,
+                        fuelType: 'Referral Bonus',
+                        liters: 0,
+                        amount: 0,
+                        pointsEarned: bonusPoints,
+                        date: new Date()
+                    });
+
+                    await notify({
+                        pumpId,
+                        userId: referrer._id,
+                        title: '🎉 Referral Bonus Earned!',
+                        message: `You earned ${bonusPoints} bonus points for referring ${user.name}!`,
+                        type: 'success',
+                        category: 'points',
+                        link: '/customer/transactions'
+                    });
+
+                    user.isReferralRewardClaimed = true;
+                }
+            }
+        } catch (err) {
+            console.error('Failed to process fallback referral reward:', err);
         }
 
         await user.save();

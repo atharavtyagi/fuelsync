@@ -1,9 +1,19 @@
 const express = require('express');
 const router = express.Router();
-const { getUserProfile, updateUserProfile, getPumpCustomers, getPumpStaff, deleteUser, toggleUserActive } = require('../controllers/userController');
+const { 
+    getUserProfile, 
+    updateUserProfile, 
+    getPumpCustomers, 
+    getPumpStaff, 
+    deleteUser, 
+    toggleUserActive,
+    getMyReferrals
+} = require('../controllers/userController');
 const { protect, requireRoles, checkSubscription } = require('../middleware/authMiddleware');
 
 router.use(protect);
+
+router.get('/referrals', checkSubscription, getMyReferrals);
 
 router.route('/profile')
     .get(getUserProfile)
