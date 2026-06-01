@@ -31,6 +31,14 @@ const referralSchema = new mongoose.Schema({
         type: Number,
         default: 0
     },
+    requiredAmount: {
+        type: Number,
+        default: 0
+    },
+    accumulatedAmount: {
+        type: Number,
+        default: 0
+    },
     status: {
         type: String,
         enum: ['pending', 'completed'],

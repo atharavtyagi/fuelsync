@@ -69,6 +69,10 @@ const settingsSchema = mongoose.Schema({
         referralMinLiters: {
             type: Number,
             default: 0
+        },
+        referralMinAmount: {
+            type: Number,
+            default: 0
         }
     }
 }, {

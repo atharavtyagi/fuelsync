@@ -116,7 +116,12 @@ const addTransaction = async (req, res) => {
 
             for (const refRecord of pendingReferrals) {
                 refRecord.accumulatedLiters += Number(liters);
-                if (refRecord.accumulatedLiters >= refRecord.requiredLiters) {
+                refRecord.accumulatedAmount += Number(amount);
+
+                const meetsLiters = refRecord.requiredLiters <= 0 || refRecord.accumulatedLiters >= refRecord.requiredLiters;
+                const meetsAmount = refRecord.requiredAmount <= 0 || refRecord.accumulatedAmount >= refRecord.requiredAmount;
+
+                if (meetsLiters && meetsAmount) {
                     refRecord.status = 'completed';
                     
                     // Credit points to referrer

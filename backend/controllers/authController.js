@@ -163,6 +163,7 @@ const registerCustomer = async (req, res) => {
         let referredBy = null;
         let bonusPoints = 500;
         let referralMinLiters = 0;
+        let referralMinAmount = 0;
         if (referCode) {
             const normalizedCode = referCode.trim().toUpperCase();
             const referrer = await User.findOne({ referralCode: normalizedCode, pumpId: pump._id });
@@ -178,6 +179,9 @@ const registerCustomer = async (req, res) => {
                         }
                         if (settings.loyalty.referralMinLiters !== undefined) {
                             referralMinLiters = settings.loyalty.referralMinLiters;
+                        }
+                        if (settings.loyalty.referralMinAmount !== undefined) {
+                            referralMinAmount = settings.loyalty.referralMinAmount;
                         }
                     }
                 } catch (err) {
@@ -205,7 +209,7 @@ const registerCustomer = async (req, res) => {
         if (referredBy) {
             try {
                 const Referral = require('../models/Referral');
-                const isPending = referralMinLiters > 0;
+                const isPending = referralMinLiters > 0 || referralMinAmount > 0;
 
                 // Create referral record
                 await Referral.create({
@@ -215,6 +219,8 @@ const registerCustomer = async (req, res) => {
                     points: bonusPoints,
                     requiredLiters: referralMinLiters,
                     accumulatedLiters: 0,
+                    requiredAmount: referralMinAmount,
+                    accumulatedAmount: 0,
                     status: isPending ? 'pending' : 'completed'
                 });
 
@@ -249,11 +255,20 @@ const registerCustomer = async (req, res) => {
                     }
                 } else {
                     // Notify referrer about pending status
+                    let thresholdMsg = '';
+                    if (referralMinLiters > 0 && referralMinAmount > 0) {
+                        thresholdMsg = `Once they purchase at least ${referralMinLiters}L of fuel and spend ₹${referralMinAmount}`;
+                    } else if (referralMinLiters > 0) {
+                        thresholdMsg = `Once they purchase at least ${referralMinLiters}L of fuel`;
+                    } else {
+                        thresholdMsg = `Once they spend ₹${referralMinAmount}`;
+                    }
+
                     await notify({
                         pumpId: pump._id,
                         userId: referredBy,
                         title: '⏳ Pending Referral Reward',
-                        message: `You referred ${name}! Once they purchase at least ${referralMinLiters}L of fuel, your ${bonusPoints} bonus points will be credited.`,
+                        message: `You referred ${name}! ${thresholdMsg}, your ${bonusPoints} bonus points will be credited.`,
                         type: 'info',
                         category: 'points',
                         link: '/customer/transactions'

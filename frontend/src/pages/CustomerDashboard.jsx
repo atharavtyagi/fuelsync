@@ -223,6 +223,7 @@ const CustomerDashboard = () => {
     const pendingPoints = useMemo(() => referrals.filter(r => r.status === 'pending').reduce((s, r) => s + (r.points || 0), 0), [referrals]);
     const referralBonusPoints = settings?.loyalty?.referralBonusPoints ?? 500;
     const referralMinLiters = settings?.loyalty?.referralMinLiters ?? 0;
+    const referralMinAmount = settings?.loyalty?.referralMinAmount ?? 0;
 
     // Spending chart data from last 7 transactions
     const spendChart = useMemo(() => {
@@ -377,7 +378,13 @@ const CustomerDashboard = () => {
                         </div>
                         <p className="text-purple-200 text-xs mb-4">
                             Get <span className="font-bold text-white">{referralBonusPoints} Bonus Points</span> for every friend who joins
-                            {referralMinLiters > 0 ? ` after they purchase at least ${referralMinLiters}L of fuel.` : '.'}
+                            {referralMinLiters > 0 && referralMinAmount > 0 ? (
+                                ` after they purchase at least ${referralMinLiters}L of fuel and spend ₹${referralMinAmount.toLocaleString('en-IN')}.`
+                            ) : referralMinLiters > 0 ? (
+                                ` after they purchase at least ${referralMinLiters}L of fuel.`
+                            ) : referralMinAmount > 0 ? (
+                                ` after they spend at least ₹${referralMinAmount.toLocaleString('en-IN')}.`
+                            ) : '.'}
                         </p>
                         <div className="bg-white/10 rounded-xl p-3 flex items-center gap-3 border border-white/15">
                             <div className="flex-1">
@@ -431,7 +438,8 @@ const CustomerDashboard = () => {
                         <div className="space-y-3 max-h-72 overflow-y-auto pr-1">
                             {referrals.map(ref => {
                                 const isPending = ref.status === 'pending';
-                                const pct = isPending ? Math.min(100, Math.round((ref.accumulatedLiters / ref.requiredLiters) * 100)) : 100;
+                                const pctLiters = ref.requiredLiters > 0 ? Math.min(100, Math.round((ref.accumulatedLiters / ref.requiredLiters) * 100)) : 100;
+                                const pctAmount = ref.requiredAmount > 0 ? Math.min(100, Math.round((ref.accumulatedAmount / ref.requiredAmount) * 100)) : 100;
                                 return (
                                     <div key={ref._id} className="p-3 bg-slate-800/40 border border-slate-800 rounded-xl space-y-2">
                                         <div className="flex items-center justify-between">
@@ -455,16 +463,32 @@ const CustomerDashboard = () => {
                                             </div>
                                         </div>
 
-                                        {isPending && ref.requiredLiters > 0 && (
-                                            <div className="space-y-1">
-                                                <div className="flex justify-between text-[9px] text-slate-400">
-                                                    <span>Fuel filled: {ref.accumulatedLiters.toFixed(1)}L / {ref.requiredLiters}L</span>
-                                                    <span>{pct}%</span>
-                                                </div>
-                                                <div className="w-full bg-slate-700 rounded-full h-1 overflow-hidden">
-                                                    <div className="bg-orange-500 h-1 rounded-full transition-all duration-500"
-                                                        style={{ width: `${pct}%` }} />
-                                                </div>
+                                        {isPending && (
+                                            <div className="space-y-2 pt-1 border-t border-slate-800/40">
+                                                {ref.requiredLiters > 0 && (
+                                                    <div className="space-y-1">
+                                                        <div className="flex justify-between text-[9px] text-slate-400">
+                                                            <span>Fuel: {ref.accumulatedLiters.toFixed(1)}L / {ref.requiredLiters}L</span>
+                                                            <span>{pctLiters}%</span>
+                                                        </div>
+                                                        <div className="w-full bg-slate-700 rounded-full h-1 overflow-hidden">
+                                                            <div className="bg-orange-500 h-1 rounded-full transition-all duration-500"
+                                                                style={{ width: `${pctLiters}%` }} />
+                                                        </div>
+                                                    </div>
+                                                )}
+                                                {ref.requiredAmount > 0 && (
+                                                    <div className="space-y-1">
+                                                        <div className="flex justify-between text-[9px] text-slate-400">
+                                                            <span>Spent: ₹{ref.accumulatedAmount.toLocaleString('en-IN')} / ₹{ref.requiredAmount.toLocaleString('en-IN')}</span>
+                                                            <span>{pctAmount}%</span>
+                                                        </div>
+                                                        <div className="w-full bg-slate-700 rounded-full h-1 overflow-hidden">
+                                                            <div className="bg-orange-500 h-1 rounded-full transition-all duration-500"
+                                                                style={{ width: `${pctAmount}%` }} />
+                                                        </div>
+                                                    </div>
+                                                )}
                                             </div>
                                         )}
                                     </div>
