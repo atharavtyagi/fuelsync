@@ -15,18 +15,34 @@ export default function SAAllUsers() {
     const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState('');
     const [roleFilter, setRoleFilter] = useState('');
+    const [pumps, setPumps] = useState([]);
+    const [pumpFilter, setPumpFilter] = useState('');
+
+    useEffect(() => {
+        const fetchPumps = async () => {
+            try {
+                const { data } = await apiClient.get('/super-admin/pumps', { params: { limit: 1000 } });
+                setPumps(data.pumps || []);
+            } catch (e) {
+                console.error('Error fetching pumps:', e);
+            }
+        };
+        fetchPumps();
+    }, []);
 
     useEffect(() => {
         const fetch = async () => {
             setLoading(true);
             try {
-                const { data } = await apiClient.get('/super-admin/users', { params: { search, role: roleFilter } });
+                const { data } = await apiClient.get('/super-admin/users', { 
+                    params: { search, role: roleFilter, pumpId: pumpFilter, limit: 1000 } 
+                });
                 setUsers(data.users || []);
             } catch (e) { console.error(e); }
             finally { setLoading(false); }
         };
         fetch();
-    }, [search, roleFilter]);
+    }, [search, roleFilter, pumpFilter]);
 
     return (
         <div className="space-y-6">
@@ -59,6 +75,15 @@ export default function SAAllUsers() {
                             <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search users..."
                                 className="bg-slate-800 border border-slate-700 text-white placeholder-slate-500 rounded-xl pl-10 pr-4 py-2.5 text-sm focus:outline-none focus:border-orange-500 w-full" />
                         </div>
+                        <select value={pumpFilter} onChange={e => setPumpFilter(e.target.value)}
+                            className="bg-slate-800 border border-slate-700 text-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none w-full sm:w-auto">
+                            <option value="">All Pumps</option>
+                            {pumps.map(pump => (
+                                <option key={pump._id} value={pump._id}>
+                                    {pump.name}
+                                </option>
+                            ))}
+                        </select>
                         <select value={roleFilter} onChange={e => setRoleFilter(e.target.value)}
                             className="bg-slate-800 border border-slate-700 text-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none w-full sm:w-auto">
                             <option value="">All Roles</option>

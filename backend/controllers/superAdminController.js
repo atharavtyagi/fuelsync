@@ -379,12 +379,17 @@ const getAllUsers = async (req, res) => {
     const skip = (page - 1) * limit;
     const search = req.query.search || '';
     const role = req.query.role || '';
+    const pumpId = req.query.pumpId || '';
 
     try {
         const query = { role: { $ne: 'superadmin' } };
 
         if (role) {
             query.role = role;
+        }
+
+        if (pumpId) {
+            query.pumpId = pumpId;
         }
 
         if (search) {
