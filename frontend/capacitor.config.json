@@ -1,0 +1,8 @@
+{
+  "appId": "in.fuelsync.app",
+  "appName": "FuelSync",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  }
+}

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">FuelSync</string>
+    <string name="title_activity_main">FuelSync</string>
+    <string name="package_name">in.fuelsync.app</string>
+    <string name="custom_url_scheme">in.fuelsync.app</string>
+</resources>
