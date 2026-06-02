@@ -29,22 +29,22 @@ export default function SAAllUsers() {
     }, [search, roleFilter]);
 
     return (
-        <div className="min-h-screen bg-slate-950 p-6">
-            <div className="mb-6">
-                <h1 className="text-2xl font-bold text-white">All Users</h1>
-                <p className="text-slate-400 text-sm mt-1">View all owners, staff, and customers across the platform</p>
+        <div className="space-y-6">
+            <div>
+                <h1 className="text-xl sm:text-2xl font-bold text-white">All Users</h1>
+                <p className="text-slate-400 text-xs sm:text-sm mt-1">View all owners, staff, and customers across the platform</p>
             </div>
 
             {/* Summary */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                 {['owner', 'staff', 'customer', 'superadmin'].map(role => (
-                    <div key={role} className={`bg-slate-900 border border-slate-800 rounded-2xl p-4 flex items-center gap-4`}>
-                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center border ${roleColors[role]}`}>
-                            {role === 'customer' ? <UserCheck className="w-5 h-5" /> : role === 'superadmin' ? <Shield className="w-5 h-5" /> : <Users className="w-5 h-5" />}
+                    <div key={role} className="bg-slate-900 border border-slate-800 rounded-2xl p-3 sm:p-4 flex items-center gap-3 sm:gap-4 min-w-0">
+                        <div className={`w-8 h-8 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center border ${roleColors[role]} flex-shrink-0`}>
+                            {role === 'customer' ? <UserCheck className="w-4 h-4 sm:w-5 sm:h-5" /> : role === 'superadmin' ? <Shield className="w-4 h-4 sm:w-5 sm:h-5" /> : <Users className="w-4 h-4 sm:w-5 sm:h-5" />}
                         </div>
-                        <div>
-                            <p className="text-2xl font-bold text-white">{users.filter(u => u.role === role).length}</p>
-                            <p className="text-slate-400 text-xs capitalize">{role}s</p>
+                        <div className="min-w-0">
+                            <p className="text-lg sm:text-2xl font-bold text-white truncate">{users.filter(u => u.role === role).length}</p>
+                            <p className="text-slate-400 text-[10px] sm:text-xs capitalize truncate">{role}s</p>
                         </div>
                     </div>
                 ))}

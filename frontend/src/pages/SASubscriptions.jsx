@@ -69,31 +69,31 @@ export default function SASubscriptions() {
     const calculatedRevenue = getCalculatedRevenue();
 
     return (
-        <div className="min-h-screen bg-slate-950 p-6">
-            <div className="mb-6">
-                <h1 className="text-2xl font-bold text-white">Subscriptions</h1>
-                <p className="text-slate-400 text-sm mt-1">Manage plans and billing across all pumps</p>
+        <div className="space-y-6">
+            <div>
+                <h1 className="text-xl sm:text-2xl font-bold text-white">Subscriptions</h1>
+                <p className="text-slate-400 text-xs sm:text-sm mt-1">Manage plans and billing across all pumps</p>
             </div>
 
             {/* MRR summary */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-                <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 md:col-span-1">
-                    <div className="flex items-center justify-between mb-1">
-                        <p className="text-slate-400 text-xs">Est. Revenue</p>
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 min-w-0">
+                    <div className="flex items-center justify-between gap-1 mb-2">
+                        <p className="text-slate-400 text-[10px] sm:text-xs">Est. Revenue</p>
                         <select 
                             value={revCycle} 
                             onChange={e => setRevCycle(e.target.value)}
-                            className="bg-slate-800 border border-slate-700 text-white rounded px-2 py-0.5 text-[10px] focus:outline-none"
+                            className="bg-slate-800 border border-slate-700 text-white rounded px-1 py-0.5 text-[9px] sm:text-[10px] focus:outline-none max-w-[70px] sm:max-w-none"
                         >
-                            <option value="monthly">Monthly (MRR)</option>
+                            <option value="monthly">Monthly</option>
                             <option value="quarterly">Quarterly</option>
-                            <option value="yearly">Yearly (ARR)</option>
+                            <option value="yearly">Yearly</option>
                         </select>
                     </div>
-                    <p className="text-3xl font-bold text-emerald-400">₹{calculatedRevenue.toLocaleString('en-IN')}</p>
-                    <div className="text-slate-500 text-xs mt-1 space-y-0.5">
-                        <div>across {pumps.length} pumps</div>
-                        <div className="flex gap-2 mt-1.5 pt-1.5 border-t border-slate-800 text-[10px] text-slate-400">
+                    <p className="text-xl sm:text-2xl lg:text-3xl font-bold text-emerald-400 truncate" title={`₹${calculatedRevenue.toLocaleString('en-IN')}`}>₹{calculatedRevenue.toLocaleString('en-IN')}</p>
+                    <div className="text-slate-500 text-[10px] sm:text-xs mt-1.5 space-y-0.5 min-w-0">
+                        <div className="truncate">across {pumps.length} pumps</div>
+                        <div className="flex gap-1.5 mt-1.5 pt-1.5 border-t border-slate-800 text-[9px] sm:text-[10px] text-slate-400 truncate">
                             <span>M: {cycleCounts.monthly}</span>
                             <span>Q: {cycleCounts.quarterly}</span>
                             <span>Y: {cycleCounts.yearly}</span>
@@ -101,12 +101,12 @@ export default function SASubscriptions() {
                     </div>
                 </div>
                 {Object.entries(planInfo).map(([plan, info]) => (
-                    <div key={plan} className="bg-slate-900 border border-slate-800 rounded-2xl p-5">
-                        <span className={`text-xs px-2 py-0.5 rounded-md font-medium ${info.color}`}>{plan}</span>
-                        <p className="text-2xl font-bold text-white mt-2">
+                    <div key={plan} className="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 min-w-0">
+                        <span className={`text-[10px] sm:text-xs px-2 py-0.5 rounded-md font-medium inline-block ${info.color}`}>{plan}</span>
+                        <p className="text-xl sm:text-2xl font-bold text-white mt-2 truncate">
                             {pumps.filter(p => p.subscriptionPlan === plan).length}
                         </p>
-                        <p className="text-slate-500 text-xs mt-0.5">pumps · ₹{info.price}/mo each</p>
+                        <p className="text-slate-500 text-[10px] sm:text-xs mt-0.5 truncate">pumps · ₹{info.price}/mo</p>
                     </div>
                 ))}
             </div>

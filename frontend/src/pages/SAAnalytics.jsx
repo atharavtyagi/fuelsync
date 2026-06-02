@@ -36,26 +36,26 @@ export default function SAAnalytics() {
     const totalPumps = stats?.overview?.totalPumps || 1;
 
     return (
-        <div className="min-h-screen bg-slate-950 p-6">
-            <div className="mb-6">
-                <h1 className="text-2xl font-bold text-white">Platform Analytics</h1>
-                <p className="text-slate-400 text-sm mt-1">Aggregated data across all pumps and users</p>
+        <div className="space-y-6">
+            <div>
+                <h1 className="text-xl sm:text-2xl font-bold text-white">Platform Analytics</h1>
+                <p className="text-slate-400 text-xs sm:text-sm mt-1">Aggregated data across all pumps and users</p>
             </div>
 
             {/* Top KPIs */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                 {[
                     { label: 'Total Pumps', value: stats?.overview?.totalPumps, icon: Building2, color: 'bg-orange-500' },
                     { label: 'Total Users', value: stats?.overview?.totalUsers, icon: Users, color: 'bg-blue-500' },
                     { label: 'Total Customers', value: stats?.overview?.totalCustomers, icon: Users, color: 'bg-indigo-500' },
                     { label: 'Total Revenue', value: `₹${(stats?.overview?.totalRevenue || 0).toLocaleString('en-IN')}`, icon: IndianRupee, color: 'bg-emerald-500' },
                 ].map(k => (
-                    <div key={k.label} className="bg-slate-900 border border-slate-800 rounded-2xl p-5">
-                        <div className={`w-10 h-10 rounded-xl ${k.color} flex items-center justify-center mb-3`}>
-                            <k.icon className="w-5 h-5 text-white" />
+                    <div key={k.label} className="bg-slate-900 border border-slate-800 rounded-2xl p-3 sm:p-4 lg:p-5 min-w-0">
+                        <div className={`w-8 h-8 sm:w-10 sm:h-10 rounded-xl ${k.color} flex items-center justify-center mb-2.5 sm:mb-3 flex-shrink-0`}>
+                            <k.icon className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
                         </div>
-                        <p className="text-2xl font-bold text-white">{k.value}</p>
-                        <p className="text-slate-400 text-xs mt-1">{k.label}</p>
+                        <p className="text-lg sm:text-xl lg:text-2xl font-bold text-white truncate" title={k.value}>{k.value}</p>
+                        <p className="text-slate-400 text-[10px] sm:text-xs mt-1 truncate">{k.label}</p>
                     </div>
                 ))}
             </div>
@@ -124,18 +124,18 @@ export default function SAAnalytics() {
             </div>
 
             {/* Status breakdown */}
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5">
-                <h3 className="text-white font-semibold mb-4">Pump Status Breakdown</h3>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5">
+                <h3 className="text-white font-semibold mb-4 text-sm sm:text-base">Pump Status Breakdown</h3>
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                     {[
                         { label: 'Active', value: stats?.overview?.activePumps, color: 'text-emerald-400', bg: 'bg-emerald-500/10 border-emerald-500/20' },
                         { label: 'Trial', value: stats?.overview?.trialPumps, color: 'text-yellow-400', bg: 'bg-yellow-500/10 border-yellow-500/20' },
                         { label: 'Suspended', value: stats?.overview?.suspendedPumps, color: 'text-red-400', bg: 'bg-red-500/10 border-red-500/20' },
                         { label: 'Total', value: stats?.overview?.totalPumps, color: 'text-orange-400', bg: 'bg-orange-500/10 border-orange-500/20' },
                     ].map(s => (
-                        <div key={s.label} className={`p-4 rounded-xl border ${s.bg}`}>
-                            <p className={`text-3xl font-bold ${s.color}`}>{s.value || 0}</p>
-                            <p className="text-slate-400 text-sm mt-1">{s.label}</p>
+                        <div key={s.label} className={`p-3 sm:p-4 rounded-xl border ${s.bg} min-w-0`}>
+                            <p className={`text-xl sm:text-2xl lg:text-3xl font-bold ${s.color} truncate`}>{s.value || 0}</p>
+                            <p className="text-slate-400 text-xs sm:text-sm mt-1 truncate">{s.label}</p>
                         </div>
                     ))}
                 </div>

@@ -88,11 +88,11 @@ export default function SANotifications() {
     };
 
     return (
-        <div className="min-h-screen bg-slate-950 p-6">
-            <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                    <h1 className="text-2xl font-bold text-white">Notifications</h1>
-                    <p className="text-slate-400 text-sm mt-1">Platform-wide alerts and updates</p>
+                    <h1 className="text-xl sm:text-2xl font-bold text-white">Notifications</h1>
+                    <p className="text-slate-400 text-xs sm:text-sm mt-1">Platform-wide alerts and updates</p>
                 </div>
                 <div className="flex items-center gap-3">
                     {unreadCount > 0 && (
@@ -127,12 +127,12 @@ export default function SANotifications() {
                             const readStyle = n.isRead ? 'opacity-55' : '';
                             return (
                                 <motion.div key={n._id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95 }}
-                                    className={`p-4 rounded-2xl border ${cls} flex items-start justify-between gap-4 transition-all hover:bg-slate-900/10 ${readStyle}`}>
-                                    <div className="flex items-start gap-4 flex-1 min-w-0">
+                                    className={`p-4 rounded-2xl border ${cls} flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 transition-all hover:bg-slate-900/10 ${readStyle}`}>
+                                    <div className="flex items-start gap-3 sm:gap-4 flex-1 min-w-0 w-full">
                                         <div className={`w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 border ${cls}`}>
                                             <Icon className="w-4 h-4" />
                                         </div>
-                                        <div className="min-w-0">
+                                        <div className="min-w-0 flex-1">
                                             <p className="text-white font-semibold text-sm flex items-center gap-2">
                                                 {n.title}
                                                 {!n.isRead && <span className="w-1.5 h-1.5 rounded-full bg-orange-500 inline-block animate-pulse" />}
@@ -140,7 +140,7 @@ export default function SANotifications() {
                                             <p className="text-slate-400 text-xs mt-0.5 leading-relaxed">{n.message}</p>
                                         </div>
                                     </div>
-                                    <div className="flex flex-col sm:flex-row items-end sm:items-center gap-2 flex-shrink-0">
+                                    <div className="flex items-center justify-between sm:justify-end gap-3 flex-shrink-0 w-full sm:w-auto mt-2 sm:mt-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-800/40">
                                         <div className="flex items-center gap-1 text-slate-600 text-xs">
                                             <Clock className="w-3 h-3" />{formatTimeAgo(n.createdAt)}
                                         </div>

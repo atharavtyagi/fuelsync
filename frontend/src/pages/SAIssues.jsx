@@ -124,11 +124,11 @@ export default function SAIssues() {
     const resolvedIssues = feedbacks.filter(fb => fb.status === 'resolved' || fb.isRead);
 
     return (
-        <div className="min-h-screen bg-slate-950 p-6">
-            <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                    <h1 className="text-2xl font-bold text-white">Reported Issues</h1>
-                    <p className="text-slate-400 text-sm mt-1">Bugs and support tickets reported by platform users</p>
+                    <h1 className="text-xl sm:text-2xl font-bold text-white">Reported Issues</h1>
+                    <p className="text-slate-400 text-xs sm:text-sm mt-1">Bugs and support tickets reported by platform users</p>
                 </div>
                 <div className="flex items-center gap-3">
                     <button onClick={() => fetchIssues()}

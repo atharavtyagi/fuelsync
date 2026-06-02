@@ -29,21 +29,22 @@ const planColors = {
 // ── Stat card ────────────────────────────────────────────────
 const StatCard = ({ icon: Icon, label, value, sub, color, trend }) => (
     <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
-        className="bg-slate-900 border border-slate-800 rounded-2xl p-6 hover:border-slate-700 transition-all duration-200">
-        <div className="flex items-center justify-between mb-4">
-            <div className={`w-11 h-11 rounded-xl flex items-center justify-center ${color}`}>
-                <Icon className="w-5 h-5 text-white" />
+        className="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 lg:p-6 hover:border-slate-700 transition-all duration-200 min-w-0"
+        title={`${value?.toLocaleString?.() ?? value} - ${label}`}>
+        <div className="flex items-center justify-between mb-3 sm:mb-4">
+            <div className={`w-9 h-9 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center ${color} flex-shrink-0`}>
+                <Icon className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
             </div>
             {trend !== undefined && (
-                <div className={`flex items-center gap-1 text-xs font-semibold ${trend >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
+                <div className={`flex items-center gap-1 text-xs font-semibold ${trend >= 0 ? 'text-emerald-400' : 'text-red-400'} flex-shrink-0`}>
                     {trend >= 0 ? <ArrowUpRight className="w-3.5 h-3.5" /> : <ArrowDownRight className="w-3.5 h-3.5" />}
                     {Math.abs(trend)}%
                 </div>
             )}
         </div>
-        <p className="text-3xl font-bold text-white">{value?.toLocaleString?.() ?? value}</p>
-        <p className="text-slate-400 text-sm mt-1">{label}</p>
-        {sub && <p className="text-slate-500 text-xs mt-0.5">{sub}</p>}
+        <p className="text-xl sm:text-2xl lg:text-3xl font-bold text-white truncate">{value?.toLocaleString?.() ?? value}</p>
+        <p className="text-slate-400 text-xs sm:text-sm mt-1 truncate">{label}</p>
+        {sub && <p className="text-slate-500 text-[10px] sm:text-xs mt-0.5 truncate">{sub}</p>}
     </motion.div>
 );
 
@@ -159,40 +160,40 @@ const SuperAdminDashboard = () => {
     const maxRevenue    = Math.max(...pumps.map(p => p.stats?.revenue || 0), 1);
 
     return (
-        <div className="min-h-screen bg-slate-950 p-6">
+        <div className="space-y-6">
 
             {/* ── Header ── */}
-            <div className="flex items-center justify-between mb-8">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                    <h1 className="text-2xl font-bold text-white flex items-center gap-3">
-                        <div className="w-8 h-8 bg-orange-500 rounded-lg flex items-center justify-center">
+                    <h1 className="text-xl sm:text-2xl font-bold text-white flex items-center gap-3">
+                        <div className="w-8 h-8 bg-orange-500 rounded-lg flex items-center justify-center flex-shrink-0">
                             <Shield className="w-4 h-4 text-white" />
                         </div>
                         Platform Overview
                     </h1>
-                    <p className="text-slate-400 text-sm mt-1">
+                    <p className="text-slate-400 text-xs sm:text-sm mt-1">
                         FuelSync SaaS — Super Admin · Last updated {lastUpdated.toLocaleTimeString('en-IN')}
                     </p>
                 </div>
                 <button onClick={() => { fetchStats(); fetchPumps(); }}
-                    className="flex items-center gap-2 px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-sm transition-colors border border-slate-700">
+                    className="flex items-center justify-center gap-2 px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-sm transition-colors border border-slate-700 w-full sm:w-auto">
                     <RefreshCw className="w-4 h-4" /> Refresh
                 </button>
             </div>
 
             {/* ── Stats Grid ── */}
             {loading ? (
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                     {[...Array(4)].map((_, i) => (
-                        <div key={i} className="bg-slate-900 border border-slate-800 rounded-2xl p-6 animate-pulse">
-                            <div className="w-11 h-11 bg-slate-800 rounded-xl mb-4" />
-                            <div className="h-8 bg-slate-800 rounded mb-2 w-1/2" />
-                            <div className="h-4 bg-slate-800 rounded w-3/4" />
+                        <div key={i} className="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 lg:p-6 animate-pulse">
+                            <div className="w-9 h-9 sm:w-11 sm:h-11 bg-slate-800 rounded-xl mb-4" />
+                            <div className="h-6 sm:h-8 bg-slate-800 rounded mb-2 w-1/2" />
+                            <div className="h-3 sm:h-4 bg-slate-800 rounded w-3/4" />
                         </div>
                     ))}
                 </div>
             ) : (
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                     <StatCard icon={Building2}    label="Total Pumps"       value={stats?.overview?.totalPumps}    sub={`${stats?.overview?.activePumps} active`}        color="bg-orange-500"  trend={stats?.overview?.pumpsTrend} />
                     <StatCard icon={Users}         label="Total Users"       value={stats?.overview?.totalUsers}    sub={`${stats?.overview?.totalCustomers} customers`}  color="bg-blue-500"    trend={stats?.overview?.usersTrend}  />
                     <StatCard icon={IndianRupee}   label="Platform Revenue"  value={`₹${(stats?.overview?.totalRevenue || 0).toLocaleString('en-IN')}`}                   color="bg-emerald-500" trend={stats?.overview?.revenueTrend} />
@@ -286,11 +287,11 @@ const SuperAdminDashboard = () => {
             {/* ── Pumps Table ── */}
             <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
                 {/* Table Header */}
-                <div className="p-5 border-b border-slate-800 flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
-                    <div className="flex items-center gap-3">
+                <div className="p-5 border-b border-slate-800 flex flex-col lg:flex-row gap-4 items-start lg:items-center justify-between">
+                    <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto">
                         <h2 className="text-lg font-semibold text-white">All Pumps</h2>
                         {/* Tab filters */}
-                        <div className="flex bg-slate-800 rounded-lg p-0.5 gap-0.5 text-xs">
+                        <div className="flex flex-wrap bg-slate-800 rounded-lg p-0.5 gap-0.5 text-xs">
                             {[
                                 { key: 'all', label: `All (${pumps.length})` },
                                 { key: 'trial', label: `Trial (${trialPumps.length})` },

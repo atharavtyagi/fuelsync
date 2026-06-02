@@ -216,14 +216,14 @@ export default function SASettings() {
     };
 
     return (
-        <div className="min-h-screen bg-slate-950 p-6">
-            <div className="mb-6 flex items-center justify-between">
+        <div className="space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                    <h1 className="text-2xl font-bold text-white">Platform Settings</h1>
-                    <p className="text-slate-400 text-sm mt-1">Global configuration for the FuelSync platform</p>
+                    <h1 className="text-xl sm:text-2xl font-bold text-white">Platform Settings</h1>
+                    <p className="text-slate-400 text-xs sm:text-sm mt-1">Global configuration for the FuelSync platform</p>
                 </div>
                 <button onClick={handleSave}
-                    className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-sm transition-all ${saved ? 'bg-emerald-500 text-white' : 'bg-orange-500 hover:bg-orange-400 text-white shadow-lg shadow-orange-500/25'}`}>
+                    className={`flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-sm transition-all w-full sm:w-auto ${saved ? 'bg-emerald-500 text-white' : 'bg-orange-500 hover:bg-orange-400 text-white shadow-lg shadow-orange-500/25'}`}>
                     {saved ? <><CheckCircle className="w-4 h-4" /> Saved!</> : <><Save className="w-4 h-4" /> Save Settings</>}
                 </button>
             </div>
