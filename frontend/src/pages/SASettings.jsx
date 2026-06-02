@@ -113,7 +113,7 @@ function PlanCard({ plan, onChange, onDelete, isOnly }) {
             </div>
 
             {/* Plan name + price */}
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                     <label className="block text-xs font-medium text-slate-400 mb-1.5">Plan Name</label>
                     <input value={plan.name} onChange={e => updateField('name', e.target.value)} placeholder="e.g. Starter" className={inputCls} />
@@ -128,7 +128,7 @@ function PlanCard({ plan, onChange, onDelete, isOnly }) {
             </div>
 
             {/* Description + CTA */}
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                     <label className="block text-xs font-medium text-slate-400 mb-1.5">Description</label>
                     <input value={plan.desc} onChange={e => updateField('desc', e.target.value)} placeholder="Short plan description" className={inputCls} />
@@ -232,17 +232,17 @@ export default function SASettings() {
 
                 {/* ══ PRICING PLANS EDITOR ══════════════════════════════ */}
                 <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6">
-                    <div className="flex items-center justify-between mb-5 pb-4 border-b border-slate-800">
+                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-5 pb-4 border-b border-slate-800">
                         <div className="flex items-center gap-3">
-                            <div className="w-9 h-9 rounded-xl bg-orange-500/10 border border-orange-500/20 flex items-center justify-center">
+                            <div className="w-9 h-9 rounded-xl bg-orange-500/10 border border-orange-500/20 flex items-center justify-center flex-shrink-0">
                                 <Tag className="w-4 h-4 text-orange-400" />
                             </div>
                             <div>
-                                <h2 className="text-white font-semibold">Pricing Plans</h2>
+                                <h2 className="text-white font-semibold text-sm sm:text-base">Pricing Plans</h2>
                                 <p className="text-slate-500 text-xs mt-0.5">Edit plans shown on the public landing page</p>
                             </div>
                         </div>
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
                             <button onClick={handleResetPlans}
                                 className="px-3 py-2 rounded-xl border border-slate-700 text-slate-400 hover:text-white text-xs font-medium transition-colors">
                                 Reset Defaults
@@ -252,7 +252,7 @@ export default function SASettings() {
                                 <Plus className="w-3.5 h-3.5" /> Add Plan
                             </button>
                             <button onClick={handleSavePlans}
-                                className={`flex items-center gap-2 px-4 py-2 rounded-xl font-semibold text-sm transition-all ${plansSaved ? 'bg-emerald-500 text-white' : 'bg-orange-500 hover:bg-orange-400 text-white shadow-lg shadow-orange-500/25'}`}>
+                                className={`flex items-center justify-center gap-2 px-4 py-2 rounded-xl font-semibold text-sm transition-all flex-1 md:flex-none ${plansSaved ? 'bg-emerald-500 text-white' : 'bg-orange-500 hover:bg-orange-400 text-white shadow-lg shadow-orange-500/25'}`}>
                                 {plansSaved ? <><CheckCircle className="w-4 h-4" /> Published!</> : <><Save className="w-4 h-4" /> Save & Publish</>}
                             </button>
                         </div>

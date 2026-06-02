@@ -248,10 +248,10 @@ const SAPlatformFeedback = () => {
                 </div>
 
                 {/* Rating filter */}
-                <div className="flex gap-1.5">
-                    {[['all','All ★'],['5','⭐⭐⭐⭐⭐'],['4','⭐⭐⭐⭐'],['3','⭐⭐⭐'],['1','⭐']].map(([v,l]) => (
+                <div className="flex flex-wrap gap-1.5">
+                    {[['all','All'],['5','5★'],['4','4★'],['3','3★'],['2','2★'],['1','1★']].map(([v,l]) => (
                         <button key={v} onClick={() => { setFilterRating(v); setPage(1); }}
-                            className={`px-3 py-2 rounded-xl text-xs font-medium transition-all border ${filterRating === v ? 'text-white border-transparent' : 'text-slate-400 border-slate-800 bg-slate-900 hover:text-white'}`}
+                            className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all border ${filterRating === v ? 'text-white border-transparent' : 'text-slate-400 border-slate-800 bg-slate-900 hover:text-white'}`}
                             style={filterRating === v ? { backgroundColor: '#f59e0b' } : {}}>
                             {l}
                         </button>
