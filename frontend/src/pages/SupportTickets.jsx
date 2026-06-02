@@ -196,13 +196,14 @@ export default function SupportTickets() {
                                     {activeTicket.comments && activeTicket.comments.map((comment) => {
                                         const isSelf = comment.senderId === user?._id || comment.senderRole !== 'superadmin';
                                         return (
-                                            <div key={comment._id} className={`flex gap-3 max-w-[85%] ${isSelf ? 'ml-auto flex-row-reverse' : ''}`}>
-                                                <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${isSelf ? 'text-white' : 'bg-orange-500/15 text-orange-400'}`}
-                                                    style={isSelf ? { backgroundColor: themeColor } : {}}>
-                                                    {isSelf ? <User className="w-4 h-4" /> : <Shield className="w-4 h-4" />}
-                                                </div>
+                                            <div key={comment._id} className={`flex gap-3 max-w-[85%] ${isSelf ? 'ml-auto' : ''}`}>
+                                                {!isSelf && (
+                                                    <div className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 bg-orange-500/15 text-orange-400">
+                                                        <Shield className="w-4 h-4" />
+                                                    </div>
+                                                )}
                                                 <div className={isSelf ? 'text-right' : ''}>
-                                                    <div className="flex items-center gap-2 justify-start">
+                                                    <div className={`flex items-center gap-2 ${isSelf ? 'justify-end' : 'justify-start'}`}>
                                                         <span className="text-white text-xs font-bold">{isSelf ? 'You' : 'FuelSync Support'}</span>
                                                         <span className="text-[9px] text-slate-500 capitalize">{isSelf ? comment.senderRole : 'Admin'}</span>
                                                     </div>

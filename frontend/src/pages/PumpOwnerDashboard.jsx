@@ -302,16 +302,16 @@ const PumpOwnerDashboard = () => {
             {/* ── Live Fuel Prices ── */}
             {fuelPrices.length > 0 && (
                 <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5">
-                    <div className="flex items-center justify-between mb-4">
-                        <div className="flex items-center gap-2">
-                            <Fuel className="w-4 h-4 text-orange-400" />
-                            <h3 className="text-white font-semibold">Live Fuel Prices</h3>
-                            <span className="flex items-center gap-1 text-xs text-emerald-400 bg-emerald-400/10 px-2 py-0.5 rounded-full">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                        <div className="flex items-center gap-2 flex-wrap">
+                            <Fuel className="w-4 h-4 text-orange-400 flex-shrink-0" />
+                            <h3 className="text-white font-semibold text-sm sm:text-base">Live Fuel Prices</h3>
+                            <span className="flex items-center gap-1 text-[10px] sm:text-xs text-emerald-400 bg-emerald-400/10 px-2 py-0.5 rounded-full flex-shrink-0">
                                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
                                 Live
                             </span>
                         </div>
-                        <Link to="/config" className="text-xs font-medium hover:opacity-80 transition-opacity" style={{ color: themeColor }}>
+                        <Link to="/config" className="text-xs font-medium hover:opacity-80 transition-opacity self-start sm:self-auto" style={{ color: themeColor }}>
                             Update prices →
                         </Link>
                     </div>

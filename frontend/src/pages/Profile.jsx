@@ -219,10 +219,10 @@ const Profile = () => {
                 </div>
 
                 {/* Avatar + identity */}
-                <div className="px-8 pb-7">
-                    <div className="flex items-end justify-between -mt-14 mb-6">
+                <div className="px-4 sm:px-8 pb-7">
+                    <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 -mt-14 mb-6">
                         {/* Avatar */}
-                        <div className="relative">
+                        <div className="relative self-start">
                             <div className="w-24 h-24 rounded-2xl border-4 border-slate-900 flex items-center justify-center text-3xl font-extrabold text-white shadow-xl"
                                 style={{ backgroundColor: themeColor }}>
                                 {initials}
@@ -236,9 +236,9 @@ const Profile = () => {
                         </div>
 
                         {/* Name + meta */}
-                        <div className="flex-1 ml-5 mb-1">
-                            <h2 className="text-xl font-bold text-white leading-tight">{profile.name || 'Your Name'}</h2>
-                            <p className="text-slate-400 text-sm">{profile.email}</p>
+                        <div className="flex-1 sm:ml-5 mb-1 w-full text-left">
+                            <h2 className="text-xl font-bold text-white leading-tight break-words">{profile.name || 'Your Name'}</h2>
+                            <p className="text-slate-400 text-sm break-all">{profile.email}</p>
                             <div className="flex items-center gap-2 mt-2 flex-wrap">
                                 <span className={`text-xs px-2.5 py-1 rounded-lg font-semibold border capitalize ${planCfg.badge}`}>
                                     <Crown className="w-3 h-3 inline mr-1" />{plan}

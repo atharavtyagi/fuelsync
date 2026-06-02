@@ -345,51 +345,56 @@ const Feedback = () => {
                                     }`}>
 
                                     {/* Collapsed row */}
-                                    <div className="flex items-center gap-4 px-5 py-4 cursor-pointer"
+                                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 sm:px-5 py-4 cursor-pointer"
                                         onClick={() => handleExpand(item._id)}>
 
-                                        {/* Unread dot */}
-                                        <div className="flex-shrink-0">
-                                            {!item.isRead
-                                                ? <span className="w-2 h-2 rounded-full bg-orange-500 block" />
-                                                : <span className="w-2 h-2 rounded-full bg-transparent block" />
-                                            }
+                                        <div className="flex items-center gap-3 min-w-0">
+                                            {/* Unread dot */}
+                                            <div className="flex-shrink-0">
+                                                {!item.isRead
+                                                    ? <span className="w-2 h-2 rounded-full bg-orange-500 block" />
+                                                    : <span className="w-2 h-2 rounded-full bg-transparent block" />
+                                                }
+                                            </div>
+
+                                            {/* Avatar */}
+                                            <div className="w-9 h-9 rounded-xl flex items-center justify-center text-white text-xs font-bold flex-shrink-0"
+                                                style={{ backgroundColor: themeColor + '30', color: themeColor }}>
+                                                {initials}
+                                            </div>
+
+                                            {/* Customer name + date */}
+                                            <div className="min-w-0">
+                                                <p className="text-white text-sm font-semibold truncate">{item.user?.name || 'Anonymous'}</p>
+                                                <p className="text-slate-500 text-[10px] mt-0.5">{new Date(item.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</p>
+                                            </div>
                                         </div>
 
-                                        {/* Avatar */}
-                                        <div className="w-9 h-9 rounded-xl flex items-center justify-center text-white text-xs font-bold flex-shrink-0"
-                                            style={{ backgroundColor: themeColor + '30', color: themeColor }}>
-                                            {initials}
-                                        </div>
+                                        {/* Stars, badge, preview and actions */}
+                                        <div className="flex items-center gap-3 sm:gap-4 flex-wrap sm:flex-nowrap flex-1 w-full sm:w-auto pl-8 sm:pl-0 justify-between sm:justify-end">
+                                            {/* Stars */}
+                                            <div className="flex items-center gap-1.5 flex-shrink-0">
+                                                <StarRow rating={item.rating} />
+                                                <span className={`text-xs font-semibold ${ratingColor(item.rating)}`}>{ratingLabel(item.rating)}</span>
+                                            </div>
 
-                                        {/* Customer name + date */}
-                                        <div className="flex-shrink-0 min-w-[120px]">
-                                            <p className="text-white text-sm font-semibold truncate">{item.user?.name || 'Anonymous'}</p>
-                                            <p className="text-slate-500 text-xs">{new Date(item.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</p>
-                                        </div>
+                                            {/* Category badge */}
+                                            <span className={`text-[10px] sm:text-xs px-2.5 py-1 rounded-lg font-medium border flex-shrink-0 ${catCfg.bg} ${catCfg.text} ${catCfg.border}`}>
+                                                {item.category}
+                                            </span>
 
-                                        {/* Stars */}
-                                        <div className="flex items-center gap-2 flex-shrink-0">
-                                            <StarRow rating={item.rating} />
-                                            <span className={`text-xs font-semibold ${ratingColor(item.rating)}`}>{ratingLabel(item.rating)}</span>
-                                        </div>
+                                            {/* Comment preview */}
+                                            <p className="text-slate-400 text-sm truncate flex-1 hidden md:block max-w-xs lg:max-w-md">{item.comment}</p>
 
-                                        {/* Category badge */}
-                                        <span className={`text-xs px-2.5 py-1 rounded-lg font-medium border flex-shrink-0 ${catCfg.bg} ${catCfg.text} ${catCfg.border}`}>
-                                            {item.category}
-                                        </span>
-
-                                        {/* Comment preview */}
-                                        <p className="text-slate-400 text-sm truncate flex-1 hidden md:block">{item.comment}</p>
-
-                                        {/* Actions */}
-                                        <div className="flex items-center gap-1 flex-shrink-0">
-                                            <ChevronDown className={`w-4 h-4 text-slate-500 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
-                                            <button
-                                                onClick={e => { e.stopPropagation(); setDeleteTarget(item._id); }}
-                                                className="p-1.5 rounded-lg text-slate-600 hover:text-red-400 hover:bg-red-400/10 transition-all">
-                                                <Trash2 className="w-4 h-4" />
-                                            </button>
+                                            {/* Actions */}
+                                            <div className="flex items-center gap-1 flex-shrink-0 ml-auto sm:ml-0">
+                                                <ChevronDown className={`w-4 h-4 text-slate-500 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+                                                <button
+                                                    onClick={e => { e.stopPropagation(); setDeleteTarget(item._id); }}
+                                                    className="p-1.5 rounded-lg text-slate-600 hover:text-red-400 hover:bg-red-400/10 transition-all">
+                                                    <Trash2 className="w-4 h-4" />
+                                                </button>
+                                            </div>
                                         </div>
                                     </div>
 
