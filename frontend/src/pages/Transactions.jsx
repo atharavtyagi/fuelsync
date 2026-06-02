@@ -585,18 +585,18 @@ const Transactions = () => {
 
             {/* Stats row (shown for admin) */}
             {isAdmin && (
-                <div className="grid grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     {[
                         { label: 'Revenue (page)', value: `₹${pageStats.revenue.toLocaleString('en-IN')}`, icon: IndianRupee, color: themeColor },
                         { label: 'Fuel Dispensed',  value: `${pageStats.liters.toFixed(1)} L`,              icon: Droplet,      color: '#3b82f6' },
                         { label: 'Points Awarded',  value: `+${pageStats.points.toLocaleString('en-IN')}`,  icon: Star,         color: '#f59e0b' },
                     ].map(s => (
-                        <div key={s.label} className="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+                        <div key={s.label} className="bg-slate-900 border border-slate-800 rounded-2xl p-4 min-w-0" title={s.value}>
                             <div className="flex items-center gap-2 mb-1.5">
-                                <s.icon className="w-4 h-4" style={{ color: s.color }} />
-                                <p className="text-slate-400 text-xs font-medium">{s.label}</p>
+                                <s.icon className="w-4 h-4 flex-shrink-0" style={{ color: s.color }} />
+                                <p className="text-slate-400 text-xs font-medium truncate">{s.label}</p>
                             </div>
-                            <p className="text-white font-extrabold text-lg">{s.value}</p>
+                            <p className="text-white font-extrabold text-xl truncate">{s.value}</p>
                         </div>
                     ))}
                 </div>
@@ -629,11 +629,11 @@ const Transactions = () => {
 
                 {/* Staff Filter dropdown */}
                 {isAdmin && staffList.length > 0 && (
-                    <div className="flex items-center gap-2 flex-shrink-0">
-                        <Filter className="w-4 h-4 text-slate-500" />
-                        <span className="text-xs text-slate-400 font-medium">Operator:</span>
+                    <div className="flex items-center gap-2 w-full sm:w-auto mt-2 sm:mt-0">
+                        <Filter className="w-4 h-4 text-slate-500 flex-shrink-0" />
+                        <span className="text-xs text-slate-400 font-medium whitespace-nowrap">Operator:</span>
                         <select value={filterStaff} onChange={e => setFilterStaff(e.target.value)}
-                            className="bg-slate-900 border border-slate-800 text-slate-300 rounded-xl px-4 py-2 text-xs font-medium focus:outline-none focus:border-orange-500 transition-all cursor-pointer hover:border-slate-750">
+                            className="bg-slate-900 border border-slate-800 text-slate-300 rounded-xl px-3 py-2 text-xs font-medium focus:outline-none focus:border-orange-500 transition-all cursor-pointer hover:border-slate-750 flex-1 sm:flex-initial w-full sm:w-auto max-w-[240px] truncate">
                             <option value="all">All Operators / Staff</option>
                             {staffList.map(s => (
                                 <option key={s._id} value={s._id}>{s.name} ({s.email})</option>

@@ -540,10 +540,10 @@ const Promotions = () => {
                     />
                     {search && <button onClick={() => setSearch('')} className="absolute right-3 top-1/2 -translate-y-1/2"><X className="w-4 h-4 text-slate-500 hover:text-white" /></button>}
                 </div>
-                <div className="flex gap-1.5">
+                <div className="flex flex-wrap gap-1.5">
                     {['all', 'active', 'scheduled', 'expired', 'inactive'].map(s => (
                         <button key={s} onClick={() => setFilterStatus(s)}
-                            className={`px-3 py-2 rounded-xl text-xs font-medium transition-all border capitalize ${
+                            className={`px-3 py-2 rounded-xl text-xs font-semibold transition-all border capitalize ${
                                 filterStatus === s ? 'text-white border-transparent' : 'text-slate-400 border-slate-800 bg-slate-900 hover:border-slate-700 hover:text-white'
                             }`}
                             style={filterStatus === s ? { backgroundColor: themeColor, borderColor: themeColor } : {}}>

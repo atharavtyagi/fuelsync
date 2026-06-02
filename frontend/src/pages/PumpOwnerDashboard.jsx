@@ -318,22 +318,23 @@ const PumpOwnerDashboard = () => {
                     {/* Dynamic grid: columns depend on how many fuel types the pump has */}
                     <div className={`grid gap-3 ${
                         (pump?.fuelTypes?.length || 3) <= 2 ? 'grid-cols-2' :
-                        (pump?.fuelTypes?.length || 3) === 3 ? 'grid-cols-3' :
-                        (pump?.fuelTypes?.length || 3) === 4 ? 'grid-cols-4' : 'grid-cols-5'
+                        (pump?.fuelTypes?.length || 3) === 3 ? 'grid-cols-2 sm:grid-cols-3' :
+                        (pump?.fuelTypes?.length || 3) === 4 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-2 sm:grid-cols-5'
                     }`}>
                         {(pump?.fuelTypes?.length > 0 ? pump.fuelTypes : ['Petrol', 'Diesel', 'CNG']).map(fuelType => {
                             const cfg = FUEL_CONFIG[fuelType] || { color: '#f97316', bg: 'bg-orange-500/10', border: 'border-orange-500/20' };
                             const p = fuelPrices.find(f => f.fuelType === fuelType);
                             return (
-                                <div key={fuelType} className={`${cfg.bg} border ${cfg.border} rounded-xl p-4 text-center`}>
+                                <div key={fuelType} className={`${cfg.bg} border ${cfg.border} rounded-xl p-3 sm:p-4 text-center min-w-0`}
+                                    title={`${fuelType}: ${p?.price != null ? `₹${Number(p.price).toFixed(2)}` : 'price not set'}`}>
                                     <div className="flex items-center justify-center gap-1.5 mb-2">
                                         <span className="w-2 h-2 rounded-full" style={{ backgroundColor: cfg.color }} />
-                                        <p className="text-slate-300 text-xs font-medium">{fuelType}</p>
+                                        <p className="text-slate-300 text-xs font-medium truncate">{fuelType}</p>
                                     </div>
-                                    <p className="text-white font-extrabold text-2xl">
+                                    <p className="text-white font-extrabold text-lg sm:text-xl lg:text-2xl truncate">
                                         {p?.price != null ? `₹${Number(p.price).toFixed(2)}` : '—'}
                                     </p>
-                                    <p className="text-slate-500 text-[10px] mt-1">
+                                    <p className="text-slate-500 text-[10px] mt-1 truncate">
                                         {p?.price != null ? 'per litre' : 'price not set'}
                                     </p>
                                 </div>

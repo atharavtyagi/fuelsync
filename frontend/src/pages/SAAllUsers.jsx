@@ -53,14 +53,14 @@ export default function SAAllUsers() {
             <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
                 <div className="p-5 border-b border-slate-800 flex flex-wrap gap-3 items-center justify-between">
                     <h2 className="text-white font-semibold">Users ({users.length})</h2>
-                    <div className="flex gap-3">
-                        <div className="relative">
+                    <div className="flex flex-wrap gap-2.5 w-full sm:w-auto">
+                        <div className="relative flex-1 sm:w-52 min-w-[140px]">
                             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
                             <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search users..."
-                                className="bg-slate-800 border border-slate-700 text-white placeholder-slate-500 rounded-xl pl-10 pr-4 py-2 text-sm focus:outline-none focus:border-orange-500 w-52" />
+                                className="bg-slate-800 border border-slate-700 text-white placeholder-slate-500 rounded-xl pl-10 pr-4 py-2.5 text-sm focus:outline-none focus:border-orange-500 w-full" />
                         </div>
                         <select value={roleFilter} onChange={e => setRoleFilter(e.target.value)}
-                            className="bg-slate-800 border border-slate-700 text-slate-300 rounded-xl px-3 py-2 text-sm focus:outline-none">
+                            className="bg-slate-800 border border-slate-700 text-slate-300 rounded-xl px-3 py-2.5 text-sm focus:outline-none w-full sm:w-auto">
                             <option value="">All Roles</option>
                             <option value="owner">Owner</option>
                             <option value="staff">Staff</option>
