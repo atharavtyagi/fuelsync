@@ -55,12 +55,19 @@ const NotificationBell = () => {
         } catch { /* silent */ }
     }, [user]);
 
-    // Initial load + 15-second real-time polling
+    const fetchRef = useRef(fetchNotifications);
     useEffect(() => {
-        fetchNotifications();
-        const interval = setInterval(fetchNotifications, 15000);
-        return () => clearInterval(interval);
+        fetchRef.current = fetchNotifications;
     }, [fetchNotifications]);
+
+    // Initial load + 5-second real-time polling
+    useEffect(() => {
+        fetchRef.current();
+        const interval = setInterval(() => {
+            fetchRef.current();
+        }, 5000);
+        return () => clearInterval(interval);
+    }, []);
 
     // Close on outside click
     useEffect(() => {
@@ -265,7 +272,7 @@ const NotificationBell = () => {
                         {/* Footer */}
                         <div className="px-4 py-2.5 border-t border-slate-800 bg-slate-900/80 flex-shrink-0 flex items-center justify-between text-[10px]">
                             <p className="text-slate-600">
-                                {notifications.length > 0 ? `${notifications.length} loaded · Refreshes every 15s` : 'Refreshes every 15s'}
+                                {notifications.length > 0 ? `${notifications.length} loaded · Refreshes every 5s` : 'Refreshes every 5s'}
                             </p>
                             <button
                                 onClick={() => {
