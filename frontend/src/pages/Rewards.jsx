@@ -339,7 +339,7 @@ function CustomerView({ themeColor }) {
             </AnimatePresence>
 
             {/* Stats row */}
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 {[
                     { label: 'Available Points', value: userPoints.toLocaleString('en-IN'), icon: Star,         color: '#f59e0b', sub: `≈ ₹${userPoints.toLocaleString('en-IN')} value` },
                     { label: 'Redeemed',          value: approved.toLocaleString('en-IN'),  icon: CheckCircle,  color: '#10b981', sub: 'points approved' },
@@ -380,7 +380,7 @@ function CustomerView({ themeColor }) {
                         </div>
 
                         {/* Quick select buttons */}
-                        <div className="flex gap-2 mt-2.5">
+                        <div className="flex flex-wrap gap-2 mt-2.5">
                             {[100, 250, 500, userPoints].filter((v, i, a) => a.indexOf(v) === i && v <= userPoints && v > 0).map(v => (
                                 <button key={v} type="button" onClick={() => setPoints(String(v))}
                                     className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-all ${

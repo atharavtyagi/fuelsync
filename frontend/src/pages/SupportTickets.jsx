@@ -85,7 +85,7 @@ export default function SupportTickets() {
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
                     
                     {/* Left Column: Tickets List */}
-                    <div className="lg:col-span-1 space-y-3 bg-slate-900/60 border border-slate-800 rounded-3xl p-4 max-h-[80vh] overflow-y-auto">
+                    <div className={`lg:col-span-1 space-y-3 bg-slate-900/60 border border-slate-800 rounded-3xl p-4 max-h-[80vh] overflow-y-auto ${activeTicket ? 'hidden lg:block' : 'block'}`}>
                         <h2 className="text-slate-400 text-xs uppercase font-bold tracking-wider mb-4 px-1">My Raised Tickets ({tickets.length})</h2>
                         
                         {tickets.length === 0 ? (
@@ -140,7 +140,7 @@ export default function SupportTickets() {
                     </div>
 
                     {/* Right Column: Ticket Discussion Details */}
-                    <div className="lg:col-span-2">
+                    <div className={`lg:col-span-2 ${activeTicket ? 'block' : 'hidden lg:block'}`}>
                         {listLoading ? (
                             <div className="bg-slate-900/60 border border-slate-800 rounded-3xl p-10 text-center h-96 flex items-center justify-center">
                                 <Loader2 className="w-8 h-8 animate-spin" style={{ color: themeColor }} />
@@ -196,21 +196,23 @@ export default function SupportTickets() {
                                     {activeTicket.comments && activeTicket.comments.map((comment) => {
                                         const isSelf = comment.senderId === user?._id || comment.senderRole !== 'superadmin';
                                         return (
-                                            <div key={comment._id} className={`flex gap-3 max-w-[85%] ${isSelf ? 'ml-auto' : ''}`}>
-                                                {!isSelf && (
-                                                    <div className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 bg-orange-500/15 text-orange-400">
-                                                        <Shield className="w-4 h-4" />
+                                            <div key={comment._id} className={`w-full flex ${isSelf ? 'justify-end' : 'justify-start'}`}>
+                                                <div className="flex gap-3 max-w-[85%]">
+                                                    {!isSelf && (
+                                                        <div className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 bg-orange-500/15 text-orange-400">
+                                                            <Shield className="w-4 h-4" />
+                                                        </div>
+                                                    )}
+                                                    <div className={isSelf ? 'text-right' : ''}>
+                                                        <div className={`flex items-center gap-2 ${isSelf ? 'justify-end' : 'justify-start'}`}>
+                                                            <span className="text-white text-xs font-bold">{isSelf ? 'You' : 'FuelSync Support'}</span>
+                                                            <span className="text-[9px] text-slate-500 capitalize">{isSelf ? comment.senderRole : 'Admin'}</span>
+                                                        </div>
+                                                        <p className={`text-sm mt-1 p-3 rounded-xl inline-block text-left ${isSelf ? 'bg-slate-800 text-white' : 'bg-orange-500/10 text-orange-200 border border-orange-500/20'}`}>
+                                                            {comment.text}
+                                                        </p>
+                                                        <span className="text-[9px] text-slate-500 mt-1 block">{new Date(comment.createdAt).toLocaleString('en-IN', { timeStyle: 'short', dateStyle: 'short' })}</span>
                                                     </div>
-                                                )}
-                                                <div className={isSelf ? 'text-right' : ''}>
-                                                    <div className={`flex items-center gap-2 ${isSelf ? 'justify-end' : 'justify-start'}`}>
-                                                        <span className="text-white text-xs font-bold">{isSelf ? 'You' : 'FuelSync Support'}</span>
-                                                        <span className="text-[9px] text-slate-500 capitalize">{isSelf ? comment.senderRole : 'Admin'}</span>
-                                                    </div>
-                                                    <p className={`text-sm mt-1 p-3 rounded-xl inline-block text-left ${isSelf ? 'bg-slate-800 text-white' : 'bg-orange-500/10 text-orange-200 border border-orange-500/20'}`}>
-                                                        {comment.text}
-                                                    </p>
-                                                    <span className="text-[9px] text-slate-500 mt-1 block">{new Date(comment.createdAt).toLocaleString('en-IN', { timeStyle: 'short', dateStyle: 'short' })}</span>
                                                 </div>
                                             </div>
                                         );

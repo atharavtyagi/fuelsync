@@ -162,7 +162,7 @@ const PromoModal = ({ editingPromo, onClose, onSave, themeColor, pumpFuelTypes =
                         </div>
 
                         {/* Code + Active */}
-                        <div className="grid grid-cols-2 gap-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div>
                                 <Label>Promo Code *</Label>
                                 <input className={`${inputCls} uppercase font-mono tracking-widest`}
@@ -181,7 +181,7 @@ const PromoModal = ({ editingPromo, onClose, onSave, themeColor, pumpFuelTypes =
                         </div>
 
                         {/* Discount type + value */}
-                        <div className="grid grid-cols-2 gap-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div>
                                 <Label>Discount Type *</Label>
                                 <select className={inputCls} value={form.discountType} onChange={e => set('discountType', e.target.value)}>
@@ -204,7 +204,7 @@ const PromoModal = ({ editingPromo, onClose, onSave, themeColor, pumpFuelTypes =
                         </div>
 
                         {/* Dates */}
-                        <div className="grid grid-cols-2 gap-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div>
                                 <Label>Start Date *</Label>
                                 <input type="date" className={inputCls} value={form.startDate} required onChange={e => set('startDate', e.target.value)} />
@@ -230,27 +230,29 @@ const PromoModal = ({ editingPromo, onClose, onSave, themeColor, pumpFuelTypes =
                         {/* Applicable fuel types */}
                         <div>
                             <Label>Applicable Fuel Types</Label>
-                            <div className="flex gap-2">
-                                {pumpFuelTypes.map(f => (
-                                    <button key={f} type="button" onClick={() => toggleFuel(f)}
-                                        className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium border transition-all ${
-                                            form.applicableFuelTypes.includes(f)
-                                                ? 'text-white border-transparent'
-                                                : 'bg-slate-800 border-slate-700 text-slate-400 hover:text-white'
-                                        }`}
-                                        style={form.applicableFuelTypes.includes(f) ? { backgroundColor: themeColor, borderColor: themeColor } : {}}>
-                                        <Fuel className="w-3 h-3" /> {f}
-                                    </button>
-                                ))}
+                            <div className="flex flex-wrap gap-2 items-center">
+                                <div className="flex flex-wrap gap-1.5">
+                                    {pumpFuelTypes.map(f => (
+                                        <button key={f} type="button" onClick={() => toggleFuel(f)}
+                                            className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium border transition-all ${
+                                                form.applicableFuelTypes.includes(f)
+                                                    ? 'text-white border-transparent'
+                                                    : 'bg-slate-800 border-slate-700 text-slate-400 hover:text-white'
+                                            }`}
+                                            style={form.applicableFuelTypes.includes(f) ? { backgroundColor: themeColor, borderColor: themeColor } : {}}>
+                                            <Fuel className="w-3 h-3" /> {f}
+                                        </button>
+                                    ))}
+                                </div>
                                 {form.applicableFuelTypes.length === 0 && (
-                                    <span className="text-slate-600 text-xs self-center ml-1">(All fuel types if none selected)</span>
+                                    <span className="text-slate-600 text-xs mt-0.5 sm:mt-0">(All fuel types if none selected)</span>
                                 )}
                             </div>
                         </div>
                     </div>
 
                     {/* Footer */}
-                    <div className="px-6 py-4 border-t border-slate-800 flex gap-3 flex-shrink-0 bg-slate-900/50">
+                    <div className="px-6 py-4 border-t border-slate-800 flex flex-col-reverse sm:flex-row gap-3 flex-shrink-0 bg-slate-900/50">
                         <button type="button" onClick={onClose}
                             className="flex-1 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-sm font-medium border border-slate-700 transition-colors">
                             Cancel
