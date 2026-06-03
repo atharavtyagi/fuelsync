@@ -7,6 +7,7 @@ const getCustomers = async (req, res) => {
     try {
         const customers = await User.find({ pumpId, role: 'customer' })
             .select('-password')
+            .populate('referredBy', 'name email')
             .sort({ createdAt: -1 });
         res.json(customers);
     } catch (error) {
