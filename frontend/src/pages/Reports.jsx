@@ -277,7 +277,7 @@ const Reports = () => {
             </div>
 
             {/* Tabs (Hidden in Print) */}
-            <div className="flex gap-2 bg-slate-950 p-1 rounded-2xl w-fit border border-slate-800 no-print">
+            <div className="flex flex-wrap gap-1.5 bg-slate-950 p-1 rounded-2xl w-full sm:w-fit border border-slate-800 no-print">
                 {[
                     { id: 'transactions', label: 'Transactions', icon: FileText },
                     { id: 'shifts',       label: 'Shifts Tracking', icon: Activity },
@@ -285,11 +285,11 @@ const Reports = () => {
                     { id: 'audit',        label: 'Audit Log Feed', icon: ClipboardList }
                 ].map(t => (
                     <button key={t.id} onClick={() => { setActiveTab(t.id); setStartDate(''); setEndDate(''); setSearchText(''); }}
-                        className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all ${
+                        className={`flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all flex-1 sm:flex-initial min-w-[120px] sm:min-w-0 ${
                             activeTab === t.id ? 'text-white' : 'text-slate-400 hover:text-white'
                         }`}
                         style={activeTab === t.id ? { backgroundColor: themeColor } : {}}>
-                        <t.icon className="w-4 h-4" /> {t.label}
+                        <t.icon className="w-4 h-4 flex-shrink-0" /> {t.label}
                     </button>
                 ))}
             </div>

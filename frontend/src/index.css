@@ -184,4 +184,87 @@ body {
                     linear-gradient(135deg, #6366f1, #a855f7, #ec4899) border-box;
         border: 1px solid transparent;
     }
+}
+
+/* ── Print Media Query ── */
+@media print {
+    /* Hide non-printable elements */
+    .no-print,
+    aside,
+    header,
+    button,
+    .absolute,
+    .fixed,
+    nav {
+        display: none !important;
+    }
+
+    /* Reset global margins, layout, offsets, and colors */
+    body, html {
+        background: #ffffff !important;
+        color: #000000 !important;
+        font-size: 11pt !important;
+        min-height: auto !important;
+        height: auto !important;
+        overflow: visible !important;
+    }
+
+    /* Reset sidebar margin */
+    .md\:ml-64 {
+        margin-left: 0 !important;
+    }
+
+    /* Target layout containers to prevent layout breaks on print */
+    .flex-1.flex.flex-col.min-w-0 {
+        margin-left: 0 !important;
+        padding: 0 !important;
+    }
+
+    main {
+        padding: 0 !important;
+        margin: 0 !important;
+    }
+
+    /* Text & container overrides for light background printing */
+    .text-white, 
+    .text-slate-350, 
+    .text-slate-300, 
+    .text-slate-400,
+    .text-slate-500,
+    .text-slate-600,
+    p, span, h1, h2, h3, td, th {
+        color: #000000 !important;
+    }
+
+    .bg-slate-900, 
+    .bg-slate-950,
+    .bg-slate-800 {
+        background: #ffffff !important;
+        border-color: #e2e8f0 !important;
+    }
+
+    .border-slate-800,
+    .border-slate-700 {
+        border-color: #cbd5e1 !important;
+    }
+
+    /* Force tables to print cleanly */
+    table {
+        width: 100% !important;
+        border-collapse: collapse !important;
+        color: #000000 !important;
+        background: #ffffff !important;
+    }
+
+    th, td {
+        border-bottom: 1px solid #cbd5e1 !important;
+        padding: 8px !important;
+        color: #000000 !important;
+        background: #ffffff !important;
+    }
+
+    th {
+        background-color: #f1f5f9 !important;
+        font-weight: bold !important;
+    }
 }
