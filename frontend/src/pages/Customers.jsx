@@ -114,15 +114,43 @@ const CustomerDrawer = ({ customer, onClose, onDelete, onToggle, themeColor }) =
                                 value: customer.referredBy && typeof customer.referredBy === 'object' && customer.referredBy.name
                                     ? `${customer.referredBy.name} (${customer.referredBy.email})`
                                     : 'Self'
-                            }
+                            },
+                            ...(customer.referredBy && customer.referredBy.name && customer.referralDetails ? [
+                                {
+                                    icon: Activity,
+                                    label: 'Referral Status',
+                                    value: (
+                                        <div className="space-y-1">
+                                            <span className={`inline-flex items-center gap-1.5 text-xs px-2.5 py-0.5 rounded font-semibold border ${
+                                                customer.referralDetails.status === 'completed'
+                                                    ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
+                                                    : 'bg-yellow-500/10 text-yellow-450 border-yellow-500/20'
+                                            }`}>
+                                                <span className={`w-1.5 h-1.5 rounded-full ${customer.referralDetails.status === 'completed' ? 'bg-emerald-400' : 'bg-yellow-450 animate-pulse'}`} />
+                                                {customer.referralDetails.status === 'completed' ? 'Completed (Bonus Sent)' : 'Pending (Threshold Not Met)'}
+                                            </span>
+                                            {customer.referralDetails.status === 'pending' && (
+                                                <div className="text-[10px] text-slate-400 space-y-0.5 mt-1 font-semibold">
+                                                    {customer.referralDetails.requiredLiters > 0 && (
+                                                        <p>Liters: {customer.referralDetails.accumulatedLiters.toFixed(1)}L / {customer.referralDetails.requiredLiters}L</p>
+                                                    )}
+                                                    {customer.referralDetails.requiredAmount > 0 && (
+                                                        <p>Amount: ₹{customer.referralDetails.accumulatedAmount.toLocaleString('en-IN')} / ₹{customer.referralDetails.requiredAmount.toLocaleString('en-IN')}</p>
+                                                    )}
+                                                </div>
+                                            )}
+                                        </div>
+                                    )
+                                }
+                            ] : [])
                         ].map(row => (
                             <div key={row.label} className="flex items-start gap-3 p-3 bg-slate-800/50 rounded-xl">
                                 <div className="w-7 h-7 rounded-lg bg-slate-700 flex items-center justify-center flex-shrink-0 mt-0.5">
                                     <row.icon className="w-3.5 h-3.5 text-slate-400" />
                                 </div>
-                                <div className="min-w-0">
+                                <div className="min-w-0 flex-1">
                                     <p className="text-slate-500 text-xs">{row.label}</p>
-                                    <p className="text-white text-sm font-medium break-words">{row.value}</p>
+                                    <div className="text-white text-sm font-medium break-words mt-0.5">{row.value}</div>
                                 </div>
                             </div>
                         ))}
