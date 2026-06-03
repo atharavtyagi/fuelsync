@@ -265,6 +265,46 @@ const getPumpShifts = async (req, res) => {
     }
 };
 
+// ─── GET PUMP AUDIT LOGS (Owner) ──────────────────────────────────────────────
+// @route   GET /api/users/audit-logs
+const getPumpAuditLogs = async (req, res) => {
+    const pumpId = req.user.pumpId;
+    const { action, startDate, endDate, search } = req.query;
+
+    try {
+        const AuditLog = require('../models/AuditLog');
+        const query = { pumpId };
+
+        if (action) {
+            query.action = action;
+        }
+
+        if (startDate || endDate) {
+            query.createdAt = {};
+            if (startDate) query.createdAt.$gte = new Date(startDate);
+            if (endDate) query.createdAt.$lte = new Date(endDate);
+        }
+
+        let auditLogs = await AuditLog.find(query)
+            .populate('userId', 'name email role')
+            .sort({ createdAt: -1 });
+
+        if (search) {
+            const cleanSearch = search.toLowerCase();
+            auditLogs = auditLogs.filter(log => 
+                (log.details && log.details.toLowerCase().includes(cleanSearch)) ||
+                (log.action && log.action.toLowerCase().includes(cleanSearch)) ||
+                (log.userId && log.userId.name && log.userId.name.toLowerCase().includes(cleanSearch)) ||
+                (log.userId && log.userId.email && log.userId.email.toLowerCase().includes(cleanSearch))
+            );
+        }
+
+        res.json(auditLogs);
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};
+
 module.exports = { 
     getUserProfile, 
     updateUserProfile, 
@@ -273,5 +313,6 @@ module.exports = {
     deleteUser, 
     toggleUserActive,
     getMyReferrals,
-    getPumpShifts
+    getPumpShifts,
+    getPumpAuditLogs
 };

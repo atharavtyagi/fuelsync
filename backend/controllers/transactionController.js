@@ -5,6 +5,9 @@ const Redemption = require('../models/Redemption');
 const Settings = require('../models/Settings');
 const notify = require('../utils/notifyUser');
 const Shift = require('../models/Shift');
+const Invoice = require('../models/Invoice');
+const Pump = require('../models/Pump');
+const { logAction } = require('../utils/auditLogger');
 
 // ─── ADD TRANSACTION ──────────────────────────────────────────────────────────
 // @route   POST /api/transactions
@@ -259,6 +262,45 @@ const addTransaction = async (req, res) => {
                 link: '/transactions'
             });
         }
+
+        // Generate Invoice dynamically upon transaction creation (Indian fuel station style, no separate tax)
+        let invoice = null;
+        try {
+            const pump = await Pump.findById(pumpId);
+            const pumpSlug = pump?.slug || 'pump';
+            const dateStr = new Date(transaction.date || new Date()).toISOString().slice(0, 10).replace(/-/g, '');
+            const count = await Invoice.countDocuments({ pumpId });
+            const invoiceNumber = `INV-${pumpSlug.toUpperCase()}-${dateStr}-${1000 + count + 1}`;
+            
+            invoice = await Invoice.create({
+                invoiceNumber,
+                pumpId,
+                transactionId: transaction._id,
+                customerId: user._id,
+                customerName: user.name,
+                customerPhone: user.phone || '',
+                date: transaction.date || new Date(),
+                fuelType,
+                liters,
+                amount,
+                pricePerLiter: Math.round((Number(amount) / Number(liters)) * 100) / 100,
+                pointsEarned,
+                redeemedPoints: redeemedPoints || 0,
+                paymentMethod: (redeemedPoints > 0 && Number(amount) <= 0) ? 'Points' : 'Cash',
+                createdBy: req.user._id
+            });
+        } catch (invErr) {
+            console.error('Failed to generate invoice on transaction:', invErr);
+        }
+
+        // Log transaction creation action
+        await logAction({
+            req,
+            action: 'TRANSACTION_CREATE',
+            details: `Created transaction for ₹${amount} (${liters}L of ${fuelType}) for customer ${user.name}.${invoice ? ` Generated Invoice ${invoice.invoiceNumber}.` : ''}`,
+            targetId: transaction._id,
+            targetModel: 'Transaction'
+        });
 
         res.status(201).json(transaction);
     } catch (error) {
@@ -539,6 +581,32 @@ const updateTransaction = async (req, res) => {
         }
 
         const updatedTransaction = await transaction.save();
+
+        // Update corresponding Invoice if it exists
+        try {
+            const invoice = await Invoice.findOne({ transactionId: updatedTransaction._id });
+            if (invoice) {
+                invoice.fuelType = updatedTransaction.fuelType;
+                invoice.liters = updatedTransaction.liters;
+                invoice.amount = updatedTransaction.amount;
+                invoice.pricePerLiter = Math.round((Number(updatedTransaction.amount) / Number(updatedTransaction.liters)) * 100) / 100;
+                invoice.pointsEarned = updatedTransaction.pointsEarned;
+                invoice.redeemedPoints = updatedTransaction.redeemedPoints;
+                await invoice.save();
+            }
+        } catch (invoiceErr) {
+            console.error('Failed to update corresponding invoice:', invoiceErr);
+        }
+
+        // Log action
+        await logAction({
+            req,
+            action: 'TRANSACTION_EDIT',
+            details: `Edited transaction ID ${updatedTransaction._id}. New Amount: ₹${updatedTransaction.amount}, Fuel: ${updatedTransaction.fuelType}.`,
+            targetId: updatedTransaction._id,
+            targetModel: 'Transaction'
+        });
+
         res.json(updatedTransaction);
     } catch (error) {
         res.status(500).json({ message: error.message });
@@ -563,7 +631,82 @@ const deleteTransaction = async (req, res) => {
         }
 
         await transaction.deleteOne();
+
+        // Delete corresponding Invoice if it exists
+        try {
+            await Invoice.deleteOne({ transactionId: transaction._id });
+        } catch (invoiceErr) {
+            console.error('Failed to delete corresponding invoice:', invoiceErr);
+        }
+
+        // Log action
+        await logAction({
+            req,
+            action: 'TRANSACTION_DELETE',
+            details: `Deleted transaction ID ${transaction._id} of amount ₹${transaction.amount} logged by user ${transaction.createdBy}.`,
+            targetId: transaction._id,
+            targetModel: 'Transaction'
+        });
+
         res.json({ message: 'Transaction removed' });
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};
+
+// ─── GET INVOICE BY TRANSACTION ID ──────────────────────────────────────────────
+// @route   GET /api/transactions/invoices/:transactionId
+const getInvoiceByTransactionId = async (req, res) => {
+    const pumpId = req.user.pumpId;
+    try {
+        const Invoice = require('../models/Invoice');
+        const invoice = await Invoice.findOne({ transactionId: req.params.transactionId, pumpId })
+            .populate('customerId', 'name email phone')
+            .populate('createdBy', 'name email');
+            
+        if (!invoice) {
+            // Generate dynamically to support backward compatibility for legacy transactions
+            const transaction = await Transaction.findOne({ _id: req.params.transactionId, pumpId });
+            if (!transaction) {
+                return res.status(404).json({ message: 'Transaction or invoice not found' });
+            }
+            
+            const user = await User.findById(transaction.userId);
+            if (!user) {
+                return res.status(404).json({ message: 'Customer not found' });
+            }
+            
+            const pump = await Pump.findById(pumpId);
+            const pumpSlug = pump?.slug || 'pump';
+            const dateStr = new Date(transaction.date || transaction.createdAt).toISOString().slice(0, 10).replace(/-/g, '');
+            const invoiceNumber = `INV-${pumpSlug.toUpperCase()}-${dateStr}-${transaction._id.toString().slice(-4).toUpperCase()}`;
+            
+            const newInvoice = await Invoice.create({
+                invoiceNumber,
+                pumpId,
+                transactionId: transaction._id,
+                customerId: user._id,
+                customerName: user.name,
+                customerPhone: user.phone || '',
+                date: transaction.date || transaction.createdAt || new Date(),
+                fuelType: transaction.fuelType,
+                liters: transaction.liters,
+                amount: transaction.amount,
+                pricePerLiter: Math.round((Number(transaction.amount) / Number(transaction.liters)) * 100) / 100,
+                pointsEarned: transaction.pointsEarned,
+                redeemedPoints: transaction.redeemedPoints,
+                paymentMethod: transaction.redeemedPoints > 0 ? 'Points' : 'Cash',
+                createdBy: transaction.createdBy || req.user._id
+            });
+            
+            const populatedInvoice = await Invoice.findById(newInvoice._id)
+                .populate('customerId', 'name email phone')
+                .populate('createdBy', 'name email');
+                
+            return res.json(populatedInvoice);
+        }
+        
+        res.json(invoice);
     } catch (error) {
         res.status(500).json({ message: error.message });
     }
@@ -575,5 +718,6 @@ module.exports = {
     getAllTransactions,
     getAnalytics,
     updateTransaction,
-    deleteTransaction
+    deleteTransaction,
+    getInvoiceByTransactionId
 };

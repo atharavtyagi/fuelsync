@@ -6,7 +6,8 @@ const {
     getAllTransactions,
     getAnalytics,
     updateTransaction,
-    deleteTransaction
+    deleteTransaction,
+    getInvoiceByTransactionId
 } = require('../controllers/transactionController');
 const { protect, requireRoles, checkSubscription } = require('../middleware/authMiddleware');
 
@@ -18,6 +19,7 @@ router.route('/')
 
 router.get('/analytics', requireRoles('owner', 'staff'), getAnalytics);
 router.get('/user/:userId', getUserTransactions);
+router.get('/invoices/:transactionId', getInvoiceByTransactionId);
 
 router.route('/:id')
     .put(requireRoles('owner', 'staff'), updateTransaction)

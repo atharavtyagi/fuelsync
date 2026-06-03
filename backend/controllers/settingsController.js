@@ -1,4 +1,5 @@
 const Settings = require('../models/Settings');
+const { logAction } = require('../utils/auditLogger');
 
 // ─── GET SETTINGS ──────────────────────────────────────────────────────────────
 // @route   GET /api/settings
@@ -35,6 +36,14 @@ const updateSettings = async (req, res) => {
             }
             await settings.save();
         }
+
+        await logAction({
+            req,
+            action: 'SETTINGS_UPDATE',
+            details: 'Updated pump configurations/settings.',
+            targetId: settings._id,
+            targetModel: 'Settings'
+        });
 
         res.json(settings);
     } catch (error) {

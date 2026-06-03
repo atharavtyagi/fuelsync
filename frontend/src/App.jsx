@@ -26,6 +26,7 @@ import Configuration from './pages/Configuration';
 import Profile from './pages/Profile';
 import SubscriptionPage from './pages/SubscriptionPage';
 import Staff from './pages/Staff';
+import Reports from './pages/Reports';
 
 // Customer pages
 import CustomerDashboard from './pages/CustomerDashboard';
@@ -108,6 +109,11 @@ function App() {
                             <Route path="/staff" element={
                                 <ProtectedRoute roles={['owner']}>
                                     <Staff />
+                                </ProtectedRoute>
+                            } />
+                            <Route path="/reports" element={
+                                <ProtectedRoute roles={['owner']}>
+                                    <Reports />
                                 </ProtectedRoute>
                             } />
                         </Route>

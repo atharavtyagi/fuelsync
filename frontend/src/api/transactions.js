@@ -64,3 +64,6 @@ export const rejectProfileRequest       = (id, reason) => api.put(`/profile-requ
 export const getUserReferrals           = ()     => api.get('/users/referrals');
 
 export const getShifts = () => api.get('/users/staff/shifts');
+
+export const getInvoice = (transactionId) => api.get(`/transactions/invoices/${transactionId}`);
+export const getAuditLogs = (params) => api.get('/users/audit-logs', { params });

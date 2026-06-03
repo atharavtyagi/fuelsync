@@ -1,6 +1,7 @@
 const Redemption = require('../models/Redemption');
 const User = require('../models/User');
 const notify = require('../utils/notifyUser');
+const { logAction } = require('../utils/auditLogger');
 
 // ─── REQUEST REDEMPTION ────────────────────────────────────────────────────────
 // @route   POST /api/rewards/redeem
@@ -76,6 +77,15 @@ const updateRedemptionStatus = async (req, res) => {
             type: status === 'approved' ? 'success' : 'error',
             category: 'reward',
             link: '/customer/rewards'
+        });
+
+        const customer = await User.findById(redemption.userId);
+        await logAction({
+            req,
+            action: 'REDEMPTION_APPROVAL',
+            details: `${status === 'approved' ? 'Approved' : 'Rejected'} redemption request of ${redemption.points} points for customer ${customer?.name || 'Unknown'}.`,
+            targetId: redemption._id,
+            targetModel: 'Redemption'
         });
 
         res.json(redemption);

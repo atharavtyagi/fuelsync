@@ -1,5 +1,6 @@
 const FuelPrice = require('../models/FuelPrice');
 const Pump = require('../models/Pump');
+const { logAction } = require('../utils/auditLogger');
 
 // ─── GET PRICES ────────────────────────────────────────────────────────────────
 // @route   GET /api/prices
@@ -53,6 +54,14 @@ const updatePrice = async (req, res) => {
             { price, updatedBy: req.user._id, date: Date.now(), pumpId },
             { new: true, upsert: true }
         );
+
+        await logAction({
+            req,
+            action: 'PRICE_UPDATE',
+            details: `Updated price of ${fuelType} to ₹${price}/L.`,
+            targetId: newPrice._id,
+            targetModel: 'FuelPrice'
+        });
 
         res.status(200).json(newPrice);
     } catch (error) {

@@ -5,6 +5,7 @@ const crypto = require('crypto');
 const sendEmail = require('../utils/sendEmail');
 const notify = require('../utils/notifyUser');
 const Shift = require('../models/Shift');
+const { logAction } = require('../utils/auditLogger');
 
 // ─── HELPERS ─────────────────────────────────────────────────────────────────
 
@@ -419,6 +420,15 @@ const loginUser = async (req, res) => {
             }
         }
 
+        // Write Audit Log for login
+        await logAction({
+            req,
+            userId: user._id,
+            pumpId: user.pumpId,
+            action: 'LOGIN',
+            details: `User ${user.name} (${user.role}) logged in.`
+        });
+
         res.json({
             _id: user._id,
             name: user.name,
@@ -544,6 +554,13 @@ const logoutUser = async (req, res) => {
                 { userId: req.user._id, isActive: true },
                 { $set: { isActive: false, logoutTime: new Date() } }
             );
+        }
+        if (req.user) {
+            await logAction({
+                req,
+                action: 'LOGOUT',
+                details: `User ${req.user.name} (${req.user.role}) logged out.`
+            });
         }
         res.json({ success: true, message: 'Logged out successfully' });
     } catch (error) {
