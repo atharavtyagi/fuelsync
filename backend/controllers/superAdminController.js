@@ -53,59 +53,58 @@ const getPlatformStats = async (req, res) => {
             { $sort: { _id: 1 } }
         ]);
 
-        // Calculate platform trends
+        // Calculate platform trends comparing Today vs Yesterday
         const now = new Date();
         const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-        const currentWeekStart = new Date(startOfToday.getTime() - 6 * 24 * 60 * 60 * 1000);
-        const priorWeekStart = new Date(startOfToday.getTime() - 13 * 24 * 60 * 60 * 1000);
+        const startOfYesterday = new Date(startOfToday.getTime() - 24 * 60 * 60 * 1000);
 
-        // 1. Pumps Trend
-        const currentWeekPumps = await Pump.countDocuments({ createdAt: { $gte: currentWeekStart } });
-        const priorWeekPumps = await Pump.countDocuments({ createdAt: { $gte: priorWeekStart, $lt: currentWeekStart } });
+        // 1. Pumps Trend (comparing total pumps today vs yesterday)
+        const pumpsCreatedToday = await Pump.countDocuments({ createdAt: { $gte: startOfToday } });
+        const totalPumpsYesterday = totalPumps - pumpsCreatedToday;
         let pumpsTrend = 0;
-        if (priorWeekPumps > 0) {
-            pumpsTrend = Math.round(((currentWeekPumps - priorWeekPumps) / priorWeekPumps) * 100);
-        } else if (currentWeekPumps > 0) {
+        if (totalPumpsYesterday > 0) {
+            pumpsTrend = Math.round((pumpsCreatedToday / totalPumpsYesterday) * 100);
+        } else if (totalPumps > 0) {
             pumpsTrend = 100;
         }
 
-        // 2. Users Trend
-        const currentWeekUsers = await User.countDocuments({ role: { $ne: 'superadmin' }, createdAt: { $gte: currentWeekStart } });
-        const priorWeekUsers = await User.countDocuments({ role: { $ne: 'superadmin' }, createdAt: { $gte: priorWeekStart, $lt: currentWeekStart } });
+        // 2. Users Trend (comparing total users today vs yesterday)
+        const usersCreatedToday = await User.countDocuments({ role: { $ne: 'superadmin' }, createdAt: { $gte: startOfToday } });
+        const totalUsersYesterday = totalUsers - usersCreatedToday;
         let usersTrend = 0;
-        if (priorWeekUsers > 0) {
-            usersTrend = Math.round(((currentWeekUsers - priorWeekUsers) / priorWeekUsers) * 100);
-        } else if (currentWeekUsers > 0) {
+        if (totalUsersYesterday > 0) {
+            usersTrend = Math.round((usersCreatedToday / totalUsersYesterday) * 100);
+        } else if (totalUsers > 0) {
             usersTrend = 100;
         }
 
-        // 3. Platform Revenue Trend
-        const currentWeekRevenueAgg = await Transaction.aggregate([
-            { $match: { date: { $gte: currentWeekStart } } },
+        // 3. Platform Revenue Trend (comparing Today's Revenue vs Yesterday's Revenue)
+        const todayRevenueAgg = await Transaction.aggregate([
+            { $match: { date: { $gte: startOfToday } } },
             { $group: { _id: null, total: { $sum: '$amount' } } }
         ]);
-        const currentWeekRevenue = currentWeekRevenueAgg[0]?.total || 0;
+        const todayRevenue = todayRevenueAgg[0]?.total || 0;
 
-        const priorWeekRevenueAgg = await Transaction.aggregate([
-            { $match: { date: { $gte: priorWeekStart, $lt: currentWeekStart } } },
+        const yesterdayRevenueAgg = await Transaction.aggregate([
+            { $match: { date: { $gte: startOfYesterday, $lt: startOfToday } } },
             { $group: { _id: null, total: { $sum: '$amount' } } }
         ]);
-        const priorWeekRevenue = priorWeekRevenueAgg[0]?.total || 0;
+        const yesterdayRevenue = yesterdayRevenueAgg[0]?.total || 0;
 
         let revenueTrend = 0;
-        if (priorWeekRevenue > 0) {
-            revenueTrend = Math.round(((currentWeekRevenue - priorWeekRevenue) / priorWeekRevenue) * 100);
-        } else if (currentWeekRevenue > 0) {
+        if (yesterdayRevenue > 0) {
+            revenueTrend = Math.round(((todayRevenue - yesterdayRevenue) / yesterdayRevenue) * 100);
+        } else if (todayRevenue > 0) {
             revenueTrend = 100;
         }
 
-        // 4. Trial Pumps Trend
-        const currentWeekTrialPumps = await Pump.countDocuments({ subscriptionStatus: 'trial', createdAt: { $gte: currentWeekStart } });
-        const priorWeekTrialPumps = await Pump.countDocuments({ subscriptionStatus: 'trial', createdAt: { $gte: priorWeekStart, $lt: currentWeekStart } });
+        // 4. Trial Pumps Trend (comparing total trial pumps today vs yesterday)
+        const trialPumpsCreatedToday = await Pump.countDocuments({ subscriptionStatus: 'trial', createdAt: { $gte: startOfToday } });
+        const totalTrialPumpsYesterday = trialPumps - trialPumpsCreatedToday;
         let trialPumpsTrend = 0;
-        if (priorWeekTrialPumps > 0) {
-            trialPumpsTrend = Math.round(((currentWeekTrialPumps - priorWeekTrialPumps) / priorWeekTrialPumps) * 100);
-        } else if (currentWeekTrialPumps > 0) {
+        if (totalTrialPumpsYesterday > 0) {
+            trialPumpsTrend = Math.round((trialPumpsCreatedToday / totalTrialPumpsYesterday) * 100);
+        } else if (trialPumps > 0) {
             trialPumpsTrend = 100;
         }
 

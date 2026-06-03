@@ -6,7 +6,8 @@ import { registerStaff } from '../api/auth';
 import {
     Users, UserCheck, Trash2, ToggleLeft, ToggleRight,
     Loader2, CheckCircle, AlertTriangle, Plus, X,
-    Mail, User, Lock, RefreshCw, KeyRound, Clock, Activity, TrendingUp, Award
+    Mail, User, Lock, RefreshCw, KeyRound, Clock, Activity, TrendingUp, Award,
+    Search, Filter
 } from 'lucide-react';
 
 const initials = (name = '') => name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase() || '?';
@@ -171,6 +172,76 @@ const Staff = () => {
     const [shifts, setShifts] = useState([]);
     const [shiftsLoading, setShiftsLoading] = useState(true);
 
+    // Shifts filters state
+    const [shiftSearch, setShiftSearch] = useState('');
+    const [shiftFilterOperator, setShiftFilterOperator] = useState('all');
+    const [shiftFilterStatus, setShiftFilterStatus] = useState('all');
+    const [shiftFilterDate, setShiftFilterDate] = useState('all');
+
+    const uniqueOperators = useMemo(() => {
+        const map = new Map();
+        shifts.forEach(s => {
+            if (s.userId && s.userId._id) {
+                map.set(s.userId._id, s.userId.name);
+            }
+        });
+        return Array.from(map.entries()).map(([id, name]) => ({ id, name }));
+    }, [shifts]);
+
+    const filteredShifts = useMemo(() => {
+        const q = shiftSearch.toLowerCase();
+        
+        // Date Bounds
+        const now = new Date();
+        const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const startOfYesterday = new Date(startOfToday.getTime() - 24 * 60 * 60 * 1000);
+        const startOfLast7Days = new Date(startOfToday.getTime() - 7 * 24 * 60 * 60 * 1000);
+
+        return shifts.filter(s => {
+            // Search text: match name or email
+            const nameMatch = s.userId?.name?.toLowerCase().includes(q) || false;
+            const emailMatch = s.userId?.email?.toLowerCase().includes(q) || false;
+            const matchesSearch = !q || nameMatch || emailMatch;
+
+            // Operator match
+            const matchesOperator = shiftFilterOperator === 'all' || s.userId?._id === shiftFilterOperator;
+
+            // Status match
+            let matchesStatus = true;
+            if (shiftFilterStatus === 'active') {
+                matchesStatus = s.isActive;
+            } else if (shiftFilterStatus === 'closed') {
+                matchesStatus = !s.isActive;
+            }
+
+            // Date match (based on loginTime)
+            let matchesDate = true;
+            if (s.loginTime) {
+                const shiftDate = new Date(s.loginTime);
+                if (shiftFilterDate === 'today') {
+                    matchesDate = shiftDate >= startOfToday;
+                } else if (shiftFilterDate === 'yesterday') {
+                    matchesDate = shiftDate >= startOfYesterday && shiftDate < startOfToday;
+                } else if (shiftFilterDate === 'week') {
+                    matchesDate = shiftDate >= startOfLast7Days;
+                }
+            }
+
+            return matchesSearch && matchesOperator && matchesStatus && matchesDate;
+        });
+    }, [shifts, shiftSearch, shiftFilterOperator, shiftFilterStatus, shiftFilterDate]);
+
+    const shiftStats = useMemo(() => {
+        const activeCount = filteredShifts.filter(s => s.isActive).length;
+        const totalRevenue = filteredShifts.reduce((sum, s) => sum + (s.revenueGenerated || 0), 0);
+        const totalTx = filteredShifts.reduce((sum, s) => sum + (s.transactionsCount || 0), 0);
+        return {
+            activeCount,
+            totalRevenue,
+            totalTx
+        };
+    }, [filteredShifts]);
+
     const fetchStaff = useCallback(async () => {
         try {
             const { data } = await getStaff();
@@ -203,16 +274,7 @@ const Staff = () => {
         return () => clearInterval(interval);
     }, [fetchStaff, fetchShifts]);
 
-    const shiftStats = useMemo(() => {
-        const activeCount = shifts.filter(s => s.isActive).length;
-        const totalRevenue = shifts.reduce((sum, s) => sum + (s.revenueGenerated || 0), 0);
-        const totalTx = shifts.reduce((sum, s) => sum + (s.transactionsCount || 0), 0);
-        return {
-            activeCount,
-            totalRevenue,
-            totalTx
-        };
-    }, [shifts]);
+
 
     const flash = (msg) => {
         setSuccess(msg);
@@ -485,6 +547,60 @@ const Staff = () => {
                         </div>
                     </div>
 
+                    {/* Shift Filters */}
+                    <div className="flex flex-col gap-4 bg-slate-900/40 border border-slate-800/60 p-4 rounded-2xl mb-6">
+                        <div className="flex flex-wrap gap-4 items-center justify-between">
+                            <div className="flex flex-wrap gap-3 items-center flex-1 min-w-0">
+                                {/* Search input */}
+                                <div className="relative flex-1 max-w-md min-w-[200px]">
+                                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+                                    <input value={shiftSearch} onChange={e => setShiftSearch(e.target.value)}
+                                        placeholder="Search operator name or email…"
+                                        className="w-full bg-slate-900 border border-slate-800 text-white rounded-xl pl-9 pr-4 py-2.5 text-sm focus:outline-none focus:border-orange-500 transition-colors placeholder-slate-600"
+                                    />
+                                    {shiftSearch && <button onClick={() => setShiftSearch('')} className="absolute right-3 top-1/2 -translate-y-1/2"><X className="w-4 h-4 text-slate-500 hover:text-white" /></button>}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="flex flex-wrap gap-4 items-center border-t border-slate-800/40 pt-3">
+                            {/* Operator select */}
+                            <div className="flex items-center gap-2">
+                                <span className="text-xs text-slate-400 font-medium whitespace-nowrap">Operator:</span>
+                                <select value={shiftFilterOperator} onChange={e => setShiftFilterOperator(e.target.value)}
+                                    className="bg-slate-900 border border-slate-800 text-slate-300 rounded-xl px-3 py-2 text-xs font-medium focus:outline-none focus:border-orange-500 transition-all cursor-pointer hover:border-slate-750 min-w-[150px] max-w-[240px] truncate">
+                                    <option value="all">All Operators</option>
+                                    {uniqueOperators.map(op => (
+                                        <option key={op.id} value={op.id}>{op.name}</option>
+                                    ))}
+                                </select>
+                            </div>
+
+                            {/* Status select */}
+                            <div className="flex items-center gap-2">
+                                <span className="text-xs text-slate-400 font-medium whitespace-nowrap">Status:</span>
+                                <select value={shiftFilterStatus} onChange={e => setShiftFilterStatus(e.target.value)}
+                                    className="bg-slate-900 border border-slate-800 text-slate-300 rounded-xl px-3 py-2 text-xs font-medium focus:outline-none focus:border-orange-500 transition-all cursor-pointer hover:border-slate-750 min-w-[120px]">
+                                    <option value="all">All Shifts</option>
+                                    <option value="active">Active Now</option>
+                                    <option value="closed">Closed / Logged Out</option>
+                                </select>
+                            </div>
+
+                            {/* Date select */}
+                            <div className="flex items-center gap-2">
+                                <span className="text-xs text-slate-400 font-medium whitespace-nowrap">Date Range:</span>
+                                <select value={shiftFilterDate} onChange={e => setShiftFilterDate(e.target.value)}
+                                    className="bg-slate-900 border border-slate-800 text-slate-300 rounded-xl px-3 py-2 text-xs font-medium focus:outline-none focus:border-orange-500 transition-all cursor-pointer hover:border-slate-750 min-w-[130px]">
+                                    <option value="all">All Dates</option>
+                                    <option value="today">Today</option>
+                                    <option value="yesterday">Yesterday</option>
+                                    <option value="week">Last 7 Days</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
                     {/* Shifts Table */}
                     <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden animate-fade-in">
                         {shiftsLoading && shifts.length === 0 ? (
@@ -496,6 +612,12 @@ const Staff = () => {
                                 <Clock className="w-12 h-12 mb-3 text-slate-700" />
                                 <p className="text-white font-medium">No shift activity logged yet</p>
                                 <p className="text-sm mt-1">Shifts metrics will appear once staff members log in and out.</p>
+                            </div>
+                        ) : filteredShifts.length === 0 ? (
+                            <div className="flex flex-col items-center justify-center h-48 text-slate-650 p-6">
+                                <Clock className="w-10 h-10 mb-3 text-slate-700" />
+                                <p className="text-white font-medium">No shifts match filters</p>
+                                <p className="text-slate-400 text-xs mt-1 text-center max-w-sm">No results match your search query or dropdown filter selections. Try adjusting the search query or filters.</p>
                             </div>
                         ) : (
                             <div className="overflow-x-auto">
@@ -511,7 +633,7 @@ const Staff = () => {
                                         </tr>
                                     </thead>
                                     <tbody className="divide-y divide-slate-800 text-slate-300 text-sm">
-                                        {shifts.map((shift, idx) => {
+                                        {filteredShifts.map((shift, idx) => {
                                             const ini = initials(shift.userId?.name);
                                             return (
                                                 <motion.tr key={shift._id} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }}

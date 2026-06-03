@@ -315,61 +315,68 @@ const getAnalytics = async (req, res) => {
         lastWeekStart.setDate(todayStart.getDate() - 6);
         lastWeekStart.setHours(0, 0, 0, 0);
 
-        const startOfToday = new Date(todayStart.getFullYear(), todayStart.getMonth(), todayStart.getDate());
-        const currentWeekStart = new Date(startOfToday.getTime() - 6 * 24 * 60 * 60 * 1000);
-        const priorWeekStart = new Date(startOfToday.getTime() - 13 * 24 * 60 * 60 * 1000);
+        const startOfToday = todayStart;
+        const startOfYesterday = new Date(startOfToday.getTime() - 24 * 60 * 60 * 1000);
 
-        // Current week sales and transaction count
-        const currentWeekSalesAgg = await Transaction.aggregate([
-            { $match: { pumpId: require('mongoose').Types.ObjectId.createFromHexString(pumpId.toString()), date: { $gte: currentWeekStart } } },
-            { $group: { _id: null, total: { $sum: '$amount' }, count: { $sum: 1 } } }
+        // ─── Today vs Yesterday Calculations ───
+        // 1. Sales Trend
+        const todaySalesAgg = await Transaction.aggregate([
+            { $match: { pumpId: require('mongoose').Types.ObjectId.createFromHexString(pumpId.toString()), date: { $gte: startOfToday } } },
+            { $group: { _id: null, total: { $sum: '$amount' } } }
         ]);
-        const currentWeekSales = currentWeekSalesAgg[0]?.total || 0;
-        const currentWeekTxCount = currentWeekSalesAgg[0]?.count || 0;
+        const todaySales = todaySalesAgg[0]?.total || 0;
 
-        // Prior week sales and transaction count
-        const priorWeekSalesAgg = await Transaction.aggregate([
+        const yesterdaySalesAgg = await Transaction.aggregate([
             { $match: { 
                 pumpId: require('mongoose').Types.ObjectId.createFromHexString(pumpId.toString()), 
-                date: { $gte: priorWeekStart, $lt: currentWeekStart } 
+                date: { $gte: startOfYesterday, $lt: startOfToday } 
             } },
-            { $group: { _id: null, total: { $sum: '$amount' }, count: { $sum: 1 } } }
+            { $group: { _id: null, total: { $sum: '$amount' } } }
         ]);
-        const priorWeekSales = priorWeekSalesAgg[0]?.total || 0;
-        const priorWeekTxCount = priorWeekSalesAgg[0]?.count || 0;
+        const yesterdaySales = yesterdaySalesAgg[0]?.total || 0;
 
         let revenueTrend = 0;
-        if (priorWeekSales > 0) {
-            revenueTrend = Math.round(((currentWeekSales - priorWeekSales) / priorWeekSales) * 100);
-        } else if (currentWeekSales > 0) {
+        if (yesterdaySales > 0) {
+            revenueTrend = Math.round(((todaySales - yesterdaySales) / yesterdaySales) * 100);
+        } else if (todaySales > 0) {
             revenueTrend = 100;
         }
 
+        // 2. Transactions Count Trend
+        const transactionsToday = await Transaction.countDocuments({
+            pumpId,
+            date: { $gte: startOfToday }
+        });
+
+        const transactionsYesterday = await Transaction.countDocuments({
+            pumpId,
+            date: { $gte: startOfYesterday, $lt: startOfToday }
+        });
+
         let transactionTrend = 0;
-        if (priorWeekTxCount > 0) {
-            transactionTrend = Math.round(((currentWeekTxCount - priorWeekTxCount) / priorWeekTxCount) * 100);
-        } else if (currentWeekTxCount > 0) {
+        if (transactionsYesterday > 0) {
+            transactionTrend = Math.round(((transactionsToday - transactionsYesterday) / transactionsYesterday) * 100);
+        } else if (transactionsToday > 0) {
             transactionTrend = 100;
         }
 
-        // Current week new customers
-        const currentWeekCustomers = await User.countDocuments({
+        // 3. New Customers Trend
+        const newCustomers = await User.countDocuments({
             pumpId,
             role: 'customer',
-            createdAt: { $gte: currentWeekStart }
+            createdAt: { $gte: startOfToday }
         });
 
-        // Prior week new customers
-        const priorWeekCustomers = await User.countDocuments({
+        const newCustomersYesterday = await User.countDocuments({
             pumpId,
             role: 'customer',
-            createdAt: { $gte: priorWeekStart, $lt: currentWeekStart }
+            createdAt: { $gte: startOfYesterday, $lt: startOfToday }
         });
 
         let customerTrend = 0;
-        if (priorWeekCustomers > 0) {
-            customerTrend = Math.round(((currentWeekCustomers - priorWeekCustomers) / priorWeekCustomers) * 100);
-        } else if (currentWeekCustomers > 0) {
+        if (newCustomersYesterday > 0) {
+            customerTrend = Math.round(((newCustomers - newCustomersYesterday) / newCustomersYesterday) * 100);
+        } else if (newCustomers > 0) {
             customerTrend = 100;
         }
 
@@ -391,28 +398,6 @@ const getAnalytics = async (req, res) => {
             { $group: { _id: null, total: { $sum: '$points' } } }
         ]);
 
-        // 4. Transactions Today
-        const transactionsToday = await Transaction.countDocuments({
-            pumpId,
-            date: { $gte: todayStart }
-        });
-
-        // 4b. Today's Sales
-        const todaySalesAgg = await Transaction.aggregate([
-            { $match: { 
-                pumpId: require('mongoose').Types.ObjectId.createFromHexString(pumpId.toString()), 
-                date: { $gte: todayStart } 
-            } },
-            { $group: { _id: null, total: { $sum: '$amount' } } }
-        ]);
-        const todaySales = todaySalesAgg[0]?.total || 0;
-
-        // 5. New Customers Today
-        const newCustomers = await User.countDocuments({
-            pumpId,
-            role: 'customer',
-            createdAt: { $gte: todayStart }
-        });
 
         // 6. Total Customers
         const totalCustomers = await User.countDocuments({ pumpId, role: 'customer' });

@@ -445,6 +445,9 @@ const Transactions = () => {
 
     const [search, setSearch]             = useState('');
     const [filterFuel, setFilterFuel]     = useState('all');
+    const [filterDate, setFilterDate]     = useState('all');
+    const [customStartDate, setCustomStartDate] = useState('');
+    const [customEndDate, setCustomEndDate]     = useState('');
     const [success, setSuccess]           = useState('');
 
     const LIMIT = 15;
@@ -531,6 +534,14 @@ const Transactions = () => {
     // ── Client-side filter ────────────────────────────────────
     const filtered = useMemo(() => {
         const q = (search || searchQuery).toLowerCase();
+        
+        // Define date bounds
+        const now = new Date();
+        const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const startOfYesterday = new Date(startOfToday.getTime() - 24 * 60 * 60 * 1000);
+        const startOfLast7Days = new Date(startOfToday.getTime() - 7 * 24 * 60 * 60 * 1000);
+        const startOfLast30Days = new Date(startOfToday.getTime() - 30 * 24 * 60 * 60 * 1000);
+
         return transactions.filter(t => {
             const matchSearch = !q ||
                 t.userId?.name?.toLowerCase().includes(q) ||
@@ -539,9 +550,38 @@ const Transactions = () => {
                 t.createdBy?.name?.toLowerCase().includes(q) ||
                 String(t.amount).includes(q);
             const matchFuel = filterFuel === 'all' || t.fuelType === filterFuel;
-            return matchSearch && matchFuel;
+            
+            // Date Filter matching
+            let matchDate = true;
+            if (t.date) {
+                const txDate = new Date(t.date);
+                if (filterDate === 'today') {
+                    matchDate = txDate >= startOfToday;
+                } else if (filterDate === 'yesterday') {
+                    matchDate = txDate >= startOfYesterday && txDate < startOfToday;
+                } else if (filterDate === 'week') {
+                    matchDate = txDate >= startOfLast7Days;
+                } else if (filterDate === 'month') {
+                    matchDate = txDate >= startOfLast30Days;
+                } else if (filterDate === 'custom') {
+                    const start = customStartDate ? new Date(customStartDate) : null;
+                    if (start) start.setHours(0,0,0,0);
+                    const end = customEndDate ? new Date(customEndDate) : null;
+                    if (end) end.setHours(23,59,59,999);
+                    
+                    if (start && end) {
+                        matchDate = txDate >= start && txDate <= end;
+                    } else if (start) {
+                        matchDate = txDate >= start;
+                    } else if (end) {
+                        matchDate = txDate <= end;
+                    }
+                }
+            }
+
+            return matchSearch && matchFuel && matchDate;
         });
-    }, [transactions, search, searchQuery, filterFuel]);
+    }, [transactions, search, searchQuery, filterFuel, filterDate, customStartDate, customEndDate]);
 
     const totalPages = Math.ceil(total / LIMIT);
 
@@ -603,44 +643,76 @@ const Transactions = () => {
             )}
 
             {/* Filters */}
-            <div className="flex flex-wrap gap-4 items-center justify-between">
-                <div className="flex flex-wrap gap-3 items-center flex-1 min-w-0">
-                    {/* Local search */}
-                    <div className="relative flex-1 max-w-md min-w-[200px]">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
-                        <input value={search} onChange={e => setSearch(e.target.value)}
-                            placeholder="Search customer, staff name, fuel type, amount…"
-                            className="w-full bg-slate-900 border border-slate-800 text-white rounded-xl pl-9 pr-4 py-2.5 text-sm focus:outline-none focus:border-orange-500 transition-colors placeholder-slate-600"
-                        />
-                        {search && <button onClick={() => setSearch('')} className="absolute right-3 top-1/2 -translate-y-1/2"><X className="w-4 h-4 text-slate-500 hover:text-white" /></button>}
-                    </div>
+            <div className="flex flex-col gap-4 bg-slate-900/40 border border-slate-800/60 p-4 rounded-2xl">
+                <div className="flex flex-wrap gap-4 items-center justify-between">
+                    <div className="flex flex-wrap gap-3 items-center flex-1 min-w-0">
+                        {/* Local search */}
+                        <div className="relative flex-1 max-w-md min-w-[200px]">
+                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+                            <input value={search} onChange={e => setSearch(e.target.value)}
+                                placeholder="Search customer, staff name, fuel type, amount…"
+                                className="w-full bg-slate-900 border border-slate-800 text-white rounded-xl pl-9 pr-4 py-2.5 text-sm focus:outline-none focus:border-orange-500 transition-colors placeholder-slate-600"
+                            />
+                            {search && <button onClick={() => setSearch('')} className="absolute right-3 top-1/2 -translate-y-1/2"><X className="w-4 h-4 text-slate-500 hover:text-white" /></button>}
+                        </div>
 
-                    {/* Fuel type filter */}
-                    <div className="flex gap-1.5 flex-wrap">
-                        {['all', ...pumpFuelTypes].map(f => (
-                            <button key={f} onClick={() => setFilterFuel(f)}
-                                className={`px-3 py-2 rounded-xl text-xs font-medium transition-all border capitalize ${filterFuel === f ? 'text-white border-transparent' : 'text-slate-400 border-slate-800 bg-slate-900 hover:border-slate-700 hover:text-white'}`}
-                                style={filterFuel === f ? { backgroundColor: f === 'all' ? themeColor : FUEL_COLORS[f] || themeColor } : {}}>
-                                {f === 'all' ? 'All Fuels' : f}
-                            </button>
-                        ))}
+                        {/* Fuel type filter */}
+                        <div className="flex gap-1.5 flex-wrap">
+                            {['all', ...pumpFuelTypes].map(f => (
+                                <button key={f} onClick={() => setFilterFuel(f)}
+                                    className={`px-3 py-2 rounded-xl text-xs font-medium transition-all border capitalize ${filterFuel === f ? 'text-white border-transparent' : 'text-slate-400 border-slate-800 bg-slate-900 hover:border-slate-700 hover:text-white'}`}
+                                    style={filterFuel === f ? { backgroundColor: f === 'all' ? themeColor : FUEL_COLORS[f] || themeColor } : {}}>
+                                    {f === 'all' ? 'All Fuels' : f}
+                                </button>
+                            ))}
+                        </div>
                     </div>
                 </div>
 
-                {/* Staff Filter dropdown */}
-                {isAdmin && staffList.length > 0 && (
-                    <div className="flex items-center gap-2 w-full sm:w-auto mt-2 sm:mt-0">
-                        <Filter className="w-4 h-4 text-slate-500 flex-shrink-0" />
-                        <span className="text-xs text-slate-400 font-medium whitespace-nowrap">Operator:</span>
-                        <select value={filterStaff} onChange={e => setFilterStaff(e.target.value)}
-                            className="bg-slate-900 border border-slate-800 text-slate-300 rounded-xl px-3 py-2 text-xs font-medium focus:outline-none focus:border-orange-500 transition-all cursor-pointer hover:border-slate-750 flex-1 sm:flex-initial w-full sm:w-auto max-w-[240px] truncate">
-                            <option value="all">All Operators / Staff</option>
-                            {staffList.map(s => (
-                                <option key={s._id} value={s._id}>{s.name} ({s.email})</option>
-                            ))}
+                <div className="flex flex-wrap gap-4 items-center border-t border-slate-800/40 pt-3">
+                    {/* Staff Filter dropdown */}
+                    {isAdmin && staffList.length > 0 && (
+                        <div className="flex items-center gap-2">
+                            <Filter className="w-4 h-4 text-slate-500 flex-shrink-0" />
+                            <span className="text-xs text-slate-400 font-medium whitespace-nowrap">Operator:</span>
+                            <select value={filterStaff} onChange={e => setFilterStaff(e.target.value)}
+                                className="bg-slate-900 border border-slate-800 text-slate-300 rounded-xl px-3 py-2 text-xs font-medium focus:outline-none focus:border-orange-500 transition-all cursor-pointer hover:border-slate-750 min-w-[160px] max-w-[240px] truncate">
+                                <option value="all">All Operators / Staff</option>
+                                {staffList.map(s => (
+                                    <option key={s._id} value={s._id}>{s.name} ({s.email})</option>
+                                ))}
+                            </select>
+                        </div>
+                    )}
+
+                    {/* Date filter dropdown */}
+                    <div className="flex items-center gap-2">
+                        <Filter className="w-4 h-4 text-slate-500 flex-shrink-0 sm:hidden" />
+                        <span className="text-xs text-slate-400 font-medium whitespace-nowrap">Date Range:</span>
+                        <select value={filterDate} onChange={e => setFilterDate(e.target.value)}
+                            className="bg-slate-900 border border-slate-800 text-slate-300 rounded-xl px-3 py-2 text-xs font-medium focus:outline-none focus:border-orange-500 transition-all cursor-pointer hover:border-slate-750 min-w-[130px]">
+                            <option value="all">All Dates</option>
+                            <option value="today">Today</option>
+                            <option value="yesterday">Yesterday</option>
+                            <option value="week">Last 7 Days</option>
+                            <option value="month">Last 30 Days</option>
+                            <option value="custom">Custom Range</option>
                         </select>
                     </div>
-                )}
+
+                    {/* Custom range picker */}
+                    {filterDate === 'custom' && (
+                        <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+                            <input type="date" value={customStartDate} onChange={e => setCustomStartDate(e.target.value)}
+                                className="bg-slate-900 border border-slate-800 text-slate-300 rounded-xl px-3 py-1.5 text-xs font-medium focus:outline-none focus:border-orange-500 transition-all cursor-pointer"
+                            />
+                            <span className="text-xs text-slate-500 font-medium">to</span>
+                            <input type="date" value={customEndDate} onChange={e => setCustomEndDate(e.target.value)}
+                                className="bg-slate-900 border border-slate-800 text-slate-300 rounded-xl px-3 py-1.5 text-xs font-medium focus:outline-none focus:border-orange-500 transition-all cursor-pointer"
+                            />
+                        </div>
+                    )}
+                </div>
             </div>
 
             {/* Table */}
