@@ -140,7 +140,22 @@ const addTransaction = async (req, res) => {
                 const meetsAmount = refRecord.requiredAmount <= 0 || refRecord.accumulatedAmount >= refRecord.requiredAmount;
 
                 if (meetsLiters && meetsAmount) {
-                    refRecord.status = 'completed';
+                    // Atomic update to mark completed and avoid concurrent double-crediting
+                    const updatedRef = await Referral.findOneAndUpdate(
+                        { _id: refRecord._id, status: 'pending' },
+                        { 
+                            $set: { 
+                                status: 'completed', 
+                                accumulatedLiters: refRecord.accumulatedLiters, 
+                                accumulatedAmount: refRecord.accumulatedAmount 
+                            } 
+                        },
+                        { new: true }
+                    );
+
+                    if (!updatedRef) {
+                        continue; // Already processed by another concurrent request
+                    }
                     
                     // Credit points to referrer
                     const referrer = await User.findById(refRecord.referrerId);
@@ -170,8 +185,9 @@ const addTransaction = async (req, res) => {
                             link: '/customer/transactions'
                         });
                     }
+                } else {
+                    await refRecord.save();
                 }
-                await refRecord.save();
             }
         } catch (err) {
             console.error('Failed to process pending referrals on transaction:', err);
