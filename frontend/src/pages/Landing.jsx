@@ -333,7 +333,7 @@ function HeroSection() {
         </motion.div>
 
         {/* Scroll cue */}
-        <motion.button onClick={() => scrollTo('stats')} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 2.5 }}
+        <motion.button onClick={() => scrollTo('features')} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 2.5 }}
           className="mt-14 flex flex-col items-center gap-1 text-slate-700 hover:text-slate-500 transition-colors mx-auto">
           <motion.div animate={{ y: [0, 6, 0] }} transition={{ repeat: Infinity, duration: 1.5 }}>
             <ChevronDown className="w-5 h-5" />
@@ -348,35 +348,7 @@ function HeroSection() {
   );
 }
 
-// ═══════════════════════════════════════════════════════════════
-//  STATS BAR
-// ═══════════════════════════════════════════════════════════════
-function StatsBar() {
-  const { count: pumps, ref: r1 } = useCounter(15);
-  const { count: customers, ref: r2 } = useCounter(1200);
-  const { count: txns, ref: r3 } = useCounter(15);
-  const stats = [
-    { ref: r1, prefix: '', value: pumps, suffix: '+', label: 'Pilot Stations', icon: <Fuel className="w-7 h-7 text-orange-400" /> },
-    { ref: r2, prefix: '', value: customers.toLocaleString('en-IN'), suffix: '+', label: 'Registered Customers', icon: <Users className="w-7 h-7 text-indigo-400" /> },
-    { ref: r3, prefix: '₹', value: txns, suffix: ' Lakhs+', label: 'Transactions Tracked', icon: <IndianRupee className="w-7 h-7 text-emerald-400" /> },
-  ];
-  return (
-    <section id="stats" className="py-16 bg-[#0f172a] border-y border-white/5">
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-          {stats.map((s, i) => (
-            <motion.div key={s.label} ref={s.ref} variants={scaleIn} initial="hidden" whileInView="visible" viewport={{ once: true }} custom={i}
-              className="flex flex-col items-center text-center p-8 rounded-2xl bg-slate-800/40 border border-white/5 backdrop-blur-sm hover:border-orange-500/20 transition-all duration-300">
-              <div className="mb-4 p-3 rounded-2xl bg-slate-700/50">{s.icon}</div>
-              <div className="text-4xl sm:text-5xl font-extrabold text-white mb-2">{s.prefix}{s.value}{s.suffix}</div>
-              <div className="text-slate-400 text-sm font-medium">{s.label}</div>
-            </motion.div>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
+
 
 // ═══════════════════════════════════════════════════════════════
 //  FEATURES
@@ -531,9 +503,8 @@ function HowItWorksSection() {
 //  TESTIMONIALS
 // ═══════════════════════════════════════════════════════════════
 const testimonials = [
-  { name: 'Rajesh Sharma', pump: 'HP Fuels Laxmi Nagar', rating: 5, avatar: 'RS', quote: 'We were one of the first stations to test FuelSync. The dashboard tracks staff nozzle shifts and sales automatically. It has built true loyalty with our local customers.' },
-  { name: 'Atharav Tyagi', pump: 'Tyagi Petroleum, Meerut', rating: 5, avatar: 'AT', quote: 'FuelSync\'s tax-free receipt generation and staff clock-in controls have made managing our daily operations seamless. Our customers love tracking their rewards.' },
   { name: 'Vinay Kumar', pump: 'Sai Filling Station', rating: 5, avatar: 'VK', quote: 'The referral points verification system is rock-solid. It ensures points are credited only when invitations meet the transaction threshold we configured.' },
+  { name: 'Amrik Singh', pump: 'Singh Automobiles', rating: 5, avatar: 'AS', quote: 'FuelSync\'s tax-free receipt generation and staff clock-in controls have made managing our daily operations seamless. Our customers love tracking their rewards.' },
 ];
 
 function TestimonialsSection() {
@@ -590,7 +561,7 @@ function AboutSection() {
             </p>
             <div className="grid grid-cols-2 gap-4">
               {[
-                { value: '2024', label: 'Founded' },
+                { value: '2026', label: 'Founded' },
                 { value: '80,000+', label: 'Pumps in India' },
                 { value: '₹0', label: 'Setup Cost' },
                 { value: '24/7', label: 'Platform Uptime' },
@@ -919,9 +890,8 @@ export default function Landing() {
   return (
     <div className="min-h-screen bg-[#0f172a] text-white antialiased">
       <Navbar />
-      <main>
+        <main>
         <HeroSection />
-        <StatsBar />
         <FeaturesSection />
         <PricingSection />
         <HowItWorksSection />
