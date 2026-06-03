@@ -13,7 +13,7 @@ const sendEmail = async (options) => {
     });
 
     const message = {
-        from: `${process.env.FROM_NAME || 'FuelSync'} <${process.env.FROM_EMAIL || 'noreply@fuelsync.com'}>`,
+        from: `${process.env.FROM_NAME || 'FuelSync'} <${process.env.FROM_EMAIL || 'fuelsync1@gmail.com'}>`,
         to: options.email,
         subject: options.subject,
         text: options.message,

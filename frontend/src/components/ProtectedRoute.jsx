@@ -108,7 +108,7 @@ const ProtectedRoute = ({ children, roles }) => {
                         {/* Action buttons */}
                         <div className="space-y-3">
                             {isOwner && (
-                                <a href="mailto:support@fuelsync.in?subject=Subscription Activation Request" 
+                                <a href="mailto:fuelsync1@gmail.com?subject=Subscription Activation Request" 
                                     className="flex items-center justify-center gap-2 w-full py-3 bg-orange-500 hover:bg-orange-600 text-white font-medium rounded-xl transition-all shadow-lg hover:shadow-orange-500/20">
                                     <Mail className="w-4 h-4" />
                                     Contact Admin

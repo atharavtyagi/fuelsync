@@ -203,7 +203,7 @@ const SubscriptionPage = () => {
             fetchPump();
             setTimeout(() => setSuccess(''), 5000);
         } catch (err) {
-            setError(err.response?.data?.message || `To change to ${selectedPlan.name}, please contact support@fuelsync.com`);
+            setError(err.response?.data?.message || `To change to ${selectedPlan.name}, please contact fuelsync1@gmail.com`);
             setSelectedPlan(null);
             setTimeout(() => setError(''), 6000);
         } finally { setUpgrading(false); }
@@ -483,27 +483,16 @@ const SubscriptionPage = () => {
                         Contact our support team for plan changes, custom pricing for large pump networks, invoices, or any billing queries.
                     </p>
                     <div className="space-y-3">
-                        <a href="mailto:support@fuelsync.com"
+                        <a href="mailto:fuelsync1@gmail.com"
                             className="flex items-center gap-3 p-3 bg-slate-800 hover:bg-slate-700 rounded-xl transition-colors group">
                             <div className="w-8 h-8 bg-orange-500/10 rounded-lg flex items-center justify-center flex-shrink-0">
                                 <MessageSquare className="w-4 h-4 text-orange-400" />
                             </div>
                             <div className="flex-1">
                                 <p className="text-white text-sm font-medium">Email Support</p>
-                                <p className="text-slate-500 text-xs">support@fuelsync.com</p>
+                                <p className="text-slate-500 text-xs">fuelsync1@gmail.com</p>
                             </div>
                             <ArrowUpRight className="w-4 h-4 text-slate-500 group-hover:text-orange-400 transition-colors" />
-                        </a>
-                        <a href="tel:+918888888888"
-                            className="flex items-center gap-3 p-3 bg-slate-800 hover:bg-slate-700 rounded-xl transition-colors group">
-                            <div className="w-8 h-8 bg-blue-500/10 rounded-lg flex items-center justify-center flex-shrink-0">
-                                <Shield className="w-4 h-4 text-blue-400" />
-                            </div>
-                            <div className="flex-1">
-                                <p className="text-white text-sm font-medium">Phone Support</p>
-                                <p className="text-slate-500 text-xs">+91 88888 88888 (Enterprise only)</p>
-                            </div>
-                            <ArrowUpRight className="w-4 h-4 text-slate-500 group-hover:text-blue-400 transition-colors" />
                         </a>
                     </div>
                 </div>

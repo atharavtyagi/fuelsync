@@ -183,7 +183,7 @@ export default function SASettings() {
         autoSuspendTrials: true,
         trialDays: 14,
         platformName: 'FuelSync',
-        supportEmail: 'support@fuelsync.in',
+        supportEmail: 'fuelsync1@gmail.com',
     });
 
     const toggle = (key) => setSettings(p => ({ ...p, [key]: !p[key] }));

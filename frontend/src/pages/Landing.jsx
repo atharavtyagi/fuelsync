@@ -698,9 +698,8 @@ function ContactSection() {
           {/* Contact Info */}
           <motion.div variants={fadeUp} initial="hidden" whileInView="visible" viewport={{ once: true }} className="space-y-6">
             {[
-              { icon: Mail, label: 'Email Us', value: 'support@fuelsync.in', href: 'mailto:support@fuelsync.in', color: 'text-orange-400 bg-orange-500/10 border-orange-500/20' },
-              { icon: Phone, label: 'Call Us', value: '+91 98765 43210', href: 'tel:+919876543210', color: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20' },
-              { icon: MapPin, label: 'Our Office', value: 'Sector 18, Noida, Uttar Pradesh — 201301', href: null, color: 'text-indigo-400 bg-indigo-500/10 border-indigo-500/20' },
+              { icon: Mail, label: 'Email Us', value: 'fuelsync1@gmail.com', href: 'mailto:fuelsync1@gmail.com', color: 'text-orange-400 bg-orange-500/10 border-orange-500/20' },
+              { icon: MapPin, label: 'Our Office', value: 'Uttar Pradesh, India', href: null, color: 'text-indigo-400 bg-indigo-500/10 border-indigo-500/20' },
             ].map(({ icon: Icon, label, value, href, color }) => (
               <div key={label} className="flex items-start gap-4 p-5 rounded-2xl bg-slate-800/40 border border-white/5 hover:border-white/10 transition-all">
                 <div className={`p-3 rounded-xl border ${color} flex-shrink-0`}>
@@ -720,8 +719,8 @@ function ContactSection() {
             <div className="p-6 rounded-2xl bg-gradient-to-br from-orange-500/10 to-amber-500/5 border border-orange-500/20">
               <h3 className="text-white font-bold mb-2">Enterprise Enquiries</h3>
               <p className="text-slate-400 text-sm leading-relaxed mb-4">Looking for a custom plan, white-label solution, or API access? Let's talk about your specific needs.</p>
-              <a href="mailto:enterprise@fuelsync.in" className="text-orange-400 font-semibold text-sm hover:text-orange-300 flex items-center gap-1">
-                enterprise@fuelsync.in <ExternalLink className="w-3.5 h-3.5" />
+              <a href="mailto:fuelsync1@gmail.com" className="text-orange-400 font-semibold text-sm hover:text-orange-300 flex items-center gap-1">
+                fuelsync1@gmail.com <ExternalLink className="w-3.5 h-3.5" />
               </a>
             </div>
           </motion.div>
@@ -869,7 +868,7 @@ function Footer() {
                 { Icon: Twitter, label: 'Twitter', href: 'https://twitter.com' },
                 { Icon: Linkedin, label: 'LinkedIn', href: 'https://linkedin.com' },
                 { Icon: Github, label: 'GitHub', href: 'https://github.com' },
-                { Icon: Mail, label: 'Email', href: 'mailto:support@fuelsync.in' },
+                { Icon: Mail, label: 'Email', href: 'mailto:fuelsync1@gmail.com' },
               ].map(({ Icon, label, href }) => (
                 <a key={label} href={href} target={href.startsWith('http') ? '_blank' : undefined} rel="noopener noreferrer" aria-label={label}
                   className="w-9 h-9 rounded-lg bg-slate-800 hover:bg-orange-500/20 border border-white/5 hover:border-orange-500/30 flex items-center justify-center text-slate-400 hover:text-orange-400 transition-all duration-200">
