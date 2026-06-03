@@ -161,7 +161,7 @@ function FuelPricesTab({ themeColor, pumpFuelTypes = ['Petrol', 'Diesel', 'CNG']
                 <>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                         {displayFuels.map(fuel => {
-                            const cfg = FUEL_CONFIG[fuel.fuelType] || FUEL_CONFIG.Petrol;
+                            const cfg = FUEL_CFG[fuel.fuelType] || FUEL_CFG.Petrol;
                             const isEdit = editing?.fuelType === fuel.fuelType;
                             return (
                                 <motion.div key={fuel.fuelType} layout
