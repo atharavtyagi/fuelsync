@@ -6,6 +6,6 @@ const { protect, requireRoles, checkSubscription } = require('../middleware/auth
 router.use(protect, checkSubscription);
 
 router.get('/', getPrices);
-router.post('/', requireRoles('owner', 'staff'), updatePrice);
+router.post('/', requireRoles('owner'), updatePrice);
 
 module.exports = router;

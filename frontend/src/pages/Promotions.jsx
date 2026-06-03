@@ -271,7 +271,7 @@ const PromoModal = ({ editingPromo, onClose, onSave, themeColor, pumpFuelTypes =
 };
 
 // ── Promo Card ────────────────────────────────────────────────
-const PromoCard = ({ promo, onEdit, onDelete, onToggle, themeColor }) => {
+const PromoCard = ({ promo, onEdit, onDelete, onToggle, themeColor, isOwner }) => {
     const [copied, setCopied] = useState(false);
     const status = promoStatus(promo);
     const cfg    = STATUS_CFG[status];
@@ -369,28 +369,30 @@ const PromoCard = ({ promo, onEdit, onDelete, onToggle, themeColor }) => {
                 </div>
 
                 {/* Action row */}
-                <div className="flex items-center justify-between pt-3 border-t border-slate-800">
-                    <div className="flex gap-2">
-                        <button onClick={() => onEdit(promo)}
-                            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition-all">
-                            <Edit3 className="w-3.5 h-3.5" /> Edit
-                        </button>
-                        <button onClick={() => onDelete(promo)}
-                            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-500 hover:text-red-400 hover:bg-red-400/10 rounded-lg transition-all">
-                            <Trash2 className="w-3.5 h-3.5" /> Delete
+                {isOwner && (
+                    <div className="flex items-center justify-between pt-3 border-t border-slate-800">
+                        <div className="flex gap-2">
+                            <button onClick={() => onEdit(promo)}
+                                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition-all">
+                                <Edit3 className="w-3.5 h-3.5" /> Edit
+                            </button>
+                            <button onClick={() => onDelete(promo)}
+                                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-500 hover:text-red-400 hover:bg-red-400/10 rounded-lg transition-all">
+                                <Trash2 className="w-3.5 h-3.5" /> Delete
+                            </button>
+                        </div>
+                        {/* Quick toggle active */}
+                        <button onClick={() => onToggle(promo)}
+                            className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg transition-all border ${
+                                promo.isActive
+                                    ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20 hover:bg-emerald-500/20'
+                                    : 'text-slate-400 bg-slate-800 border-slate-700 hover:text-white'
+                            }`}>
+                            {promo.isActive ? <ToggleRight className="w-3.5 h-3.5" /> : <ToggleLeft className="w-3.5 h-3.5 text-slate-400" />}
+                            {promo.isActive ? 'On' : 'Off'}
                         </button>
                     </div>
-                    {/* Quick toggle active */}
-                    <button onClick={() => onToggle(promo)}
-                        className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg transition-all border ${
-                            promo.isActive
-                                ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20 hover:bg-emerald-500/20'
-                                : 'text-slate-400 bg-slate-800 border-slate-700 hover:text-white'
-                        }`}>
-                        {promo.isActive ? <ToggleRight className="w-3.5 h-3.5" /> : <ToggleLeft className="w-3.5 h-3.5" />}
-                        {promo.isActive ? 'On' : 'Off'}
-                    </button>
-                </div>
+                )}
             </div>
         </motion.div>
     );
@@ -398,7 +400,7 @@ const PromoCard = ({ promo, onEdit, onDelete, onToggle, themeColor }) => {
 
 // ── Main Page ─────────────────────────────────────────────────
 const Promotions = () => {
-    const { pump } = useAuth();
+    const { pump, isOwner } = useAuth();
     const themeColor = pump?.themeColor || '#15803d';
 
     const [promotions, setPromotions]   = useState([]);
@@ -490,11 +492,13 @@ const Promotions = () => {
                         className="flex items-center gap-2 px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-sm border border-slate-700 transition-colors">
                         <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
                     </button>
-                    <button onClick={openCreate}
-                        className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-white text-sm font-semibold transition-all hover:opacity-90 shadow-lg"
-                        style={{ backgroundColor: themeColor, boxShadow: `0 4px 15px ${themeColor}35` }}>
-                        <Plus className="w-4 h-4" /> Create Promotion
-                    </button>
+                    {isOwner && (
+                        <button onClick={openCreate}
+                            className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-white text-sm font-semibold transition-all hover:opacity-90 shadow-lg"
+                            style={{ backgroundColor: themeColor, boxShadow: `0 4px 15px ${themeColor}35` }}>
+                            <Plus className="w-4 h-4" /> Create Promotion
+                        </button>
+                    )}
                 </div>
             </div>
 
@@ -571,7 +575,7 @@ const Promotions = () => {
                             ? 'Create your first promotion to attract more customers'
                             : 'Try adjusting your search or filter'}
                     </p>
-                    {promotions.length === 0 && (
+                    {promotions.length === 0 && isOwner && (
                         <button onClick={openCreate}
                             className="mt-4 flex items-center gap-2 px-4 py-2 rounded-xl text-white text-sm font-medium hover:opacity-90"
                             style={{ backgroundColor: themeColor }}>
@@ -583,7 +587,7 @@ const Promotions = () => {
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     <AnimatePresence>
                         {filtered.map(promo => (
-                            <PromoCard key={promo._id} promo={promo} themeColor={themeColor}
+                            <PromoCard key={promo._id} promo={promo} themeColor={themeColor} isOwner={isOwner}
                                 onEdit={openEdit} onDelete={setDeleteTarget} onToggle={handleToggle} />
                         ))}
                     </AnimatePresence>

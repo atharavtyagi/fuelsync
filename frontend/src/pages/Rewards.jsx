@@ -18,6 +18,8 @@ const STATUS_CFG = {
 
 // ── Owner / Staff view ────────────────────────────────────────
 function OwnerView({ themeColor }) {
+    const { user } = useAuth();
+    const isOwner = user?.role === 'owner';
     const [redemptions, setRedemptions] = useState([]);
     const [loading, setLoading]         = useState(true);
     const [processing, setProcessing]   = useState(null);
@@ -224,22 +226,26 @@ function OwnerView({ themeColor }) {
                                             {/* Actions */}
                                             <td className="px-5 py-4">
                                                 {item.status === 'pending' ? (
-                                                    <div className="flex gap-2">
-                                                        <button onClick={() => handleAction(item._id, 'approved')}
-                                                            disabled={!!processing}
-                                                            className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 rounded-lg text-xs font-medium border border-emerald-500/20 transition-all disabled:opacity-50">
-                                                            {processing === item._id + 'approved'
-                                                                ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                                                                : <Check className="w-3.5 h-3.5" />} Approve
-                                                        </button>
-                                                        <button onClick={() => handleAction(item._id, 'rejected')}
-                                                            disabled={!!processing}
-                                                            className="flex items-center gap-1.5 px-3 py-1.5 bg-red-500/10 hover:bg-red-500/20 text-red-400 rounded-lg text-xs font-medium border border-red-500/20 transition-all disabled:opacity-50">
-                                                            {processing === item._id + 'rejected'
-                                                                ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                                                                : <X className="w-3.5 h-3.5" />} Reject
-                                                        </button>
-                                                    </div>
+                                                    isOwner ? (
+                                                        <div className="flex gap-2">
+                                                            <button onClick={() => handleAction(item._id, 'approved')}
+                                                                disabled={!!processing}
+                                                                className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 rounded-lg text-xs font-medium border border-emerald-500/20 transition-all disabled:opacity-50">
+                                                                {processing === item._id + 'approved'
+                                                                    ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                                                    : <Check className="w-3.5 h-3.5" />} Approve
+                                                            </button>
+                                                            <button onClick={() => handleAction(item._id, 'rejected')}
+                                                                disabled={!!processing}
+                                                                className="flex items-center gap-1.5 px-3 py-1.5 bg-red-500/10 hover:bg-red-500/20 text-red-400 rounded-lg text-xs font-medium border border-red-500/20 transition-all disabled:opacity-50">
+                                                                {processing === item._id + 'rejected'
+                                                                    ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                                                    : <X className="w-3.5 h-3.5" />} Reject
+                                                            </button>
+                                                        </div>
+                                                    ) : (
+                                                        <span className="text-slate-500 text-xs">Pending Owner Approval</span>
+                                                    )
                                                 ) : (
                                                     <span className="text-slate-600 text-xs">Processed</span>
                                                 )}

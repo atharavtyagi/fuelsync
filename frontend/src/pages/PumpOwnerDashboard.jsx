@@ -312,7 +312,7 @@ const PumpOwnerDashboard = () => {
                             </span>
                         </div>
                         <Link to="/config" className="text-xs font-medium hover:opacity-80 transition-opacity self-start sm:self-auto" style={{ color: themeColor }}>
-                            Update prices →
+                            {isOwner ? 'Update prices →' : 'View prices →'}
                         </Link>
                     </div>
                     {/* Dynamic grid: columns depend on how many fuel types the pump has */}
@@ -483,7 +483,7 @@ const PumpOwnerDashboard = () => {
                             {[
                                 { label: 'Add Transaction',  path: '/transactions', icon: Receipt,   color: '#10b981' },
                                 { label: 'Manage Customers', path: '/customers',    icon: Users,     color: '#6366f1' },
-                                { label: 'Fuel Prices',      path: '/config',       icon: Fuel,      color: themeColor },
+                                { label: isOwner ? 'Fuel Prices' : 'View Prices', path: '/config',       icon: Fuel,      color: themeColor },
                                 { label: 'Promotions',       path: '/promotions',   icon: Tag,       color: '#ec4899' },
                                 { label: 'Rewards',          path: '/rewards',      icon: Gift,      color: '#f59e0b' },
                                 { label: 'Analytics',        path: '/analytics',    icon: BarChart3, color: '#8b5cf6' },

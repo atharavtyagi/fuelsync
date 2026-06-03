@@ -10,7 +10,7 @@ router.use(protect, checkSubscription);
 
 router.post('/redeem', requestRedemption);
 router.get('/', requireRoles('owner', 'staff'), getRedemptions);
-router.put('/:id', requireRoles('owner', 'staff'), updateRedemptionStatus);
+router.put('/:id', requireRoles('owner'), updateRedemptionStatus);
 router.get('/user/:userId', getUserRedemptions);
 router.get('/available/:userId', getAvailableRedemptions);
 

@@ -7,10 +7,10 @@ router.use(protect, checkSubscription);
 
 router.route('/')
     .get(getPromotions)
-    .post(requireRoles('owner', 'staff'), createPromotion);
+    .post(requireRoles('owner'), createPromotion);
 
 router.route('/:id')
-    .put(requireRoles('owner', 'staff'), updatePromotion)
+    .put(requireRoles('owner'), updatePromotion)
     .delete(requireRoles('owner'), deletePromotion);
 
 module.exports = router;

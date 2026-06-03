@@ -84,6 +84,7 @@ const SaveBar = ({ dirty, saving, onSave, onReset, savedMsg }) => (
 
 // ── ① FUEL PRICES TAB ────────────────────────────────────────────
 function FuelPricesTab({ themeColor, pumpFuelTypes = ['Petrol', 'Diesel', 'CNG'] }) {
+    const { isOwner } = useAuth();
     const [prices, setPrices]     = useState([]);
     const [loading, setLoading]   = useState(true);
     const [editing, setEditing]   = useState(null);
@@ -132,7 +133,9 @@ function FuelPricesTab({ themeColor, pumpFuelTypes = ['Petrol', 'Diesel', 'CNG']
             <div className="flex items-center justify-between">
                 <div>
                     <h2 className="text-lg font-bold text-white">Fuel Price Management</h2>
-                    <p className="text-slate-400 text-sm mt-0.5">Set live prices for each fuel type at your pump</p>
+                    <p className="text-slate-400 text-sm mt-0.5">
+                        {isOwner ? 'Set live prices for each fuel type at your pump' : 'View live prices for each fuel type at your pump'}
+                    </p>
                 </div>
                 <button onClick={fetchPrices}
                     className="flex items-center gap-2 px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-sm border border-slate-700 transition-colors">
@@ -158,7 +161,7 @@ function FuelPricesTab({ themeColor, pumpFuelTypes = ['Petrol', 'Diesel', 'CNG']
                 <>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                         {displayFuels.map(fuel => {
-                            const cfg = FUEL_CFG[fuel.fuelType] || FUEL_CFG.Petrol;
+                            const cfg = FUEL_CONFIG[fuel.fuelType] || FUEL_CONFIG.Petrol;
                             const isEdit = editing?.fuelType === fuel.fuelType;
                             return (
                                 <motion.div key={fuel.fuelType} layout
@@ -177,7 +180,7 @@ function FuelPricesTab({ themeColor, pumpFuelTypes = ['Petrol', 'Diesel', 'CNG']
                                                 </div>
                                             </div>
                                         </div>
-                                        {!isEdit && (
+                                        {!isEdit && isOwner && (
                                             <button onClick={() => { setEditing(fuel); setNewPrice(fuel.price?.toString() || ''); setError(''); }}
                                                 className="p-1.5 rounded-xl hover:bg-slate-800 text-slate-500 hover:text-white transition-all">
                                                 <Edit3 className="w-4 h-4" />
@@ -197,11 +200,13 @@ function FuelPricesTab({ themeColor, pumpFuelTypes = ['Petrol', 'Diesel', 'CNG']
                                                     {new Date(fuel.updatedAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}
                                                 </div>
                                             )}
-                                            <button onClick={() => { setEditing(fuel); setNewPrice(fuel.price?.toString() || ''); setError(''); }}
-                                                className="mt-3 w-full py-2 rounded-xl border text-sm font-medium transition-all hover:opacity-90"
-                                                style={{ borderColor: cfg.color + '50', color: cfg.color, backgroundColor: cfg.color + '10' }}>
-                                                Update Price
-                                            </button>
+                                            {isOwner && (
+                                                <button onClick={() => { setEditing(fuel); setNewPrice(fuel.price?.toString() || ''); setError(''); }}
+                                                    className="mt-3 w-full py-2 rounded-xl border text-sm font-medium transition-all hover:opacity-90"
+                                                    style={{ borderColor: cfg.color + '50', color: cfg.color, backgroundColor: cfg.color + '10' }}>
+                                                    Update Price
+                                                </button>
+                                            )}
                                         </div>
                                     ) : (
                                         <div className="space-y-3">
@@ -245,13 +250,15 @@ function FuelPricesTab({ themeColor, pumpFuelTypes = ['Petrol', 'Diesel', 'CNG']
                         })}
                     </div>
 
-                    <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl flex items-start gap-3">
-                        <AlertTriangle className="w-4 h-4 text-yellow-400 flex-shrink-0 mt-0.5" />
-                        <div>
-                            <p className="text-white text-sm font-medium">Price changes take effect immediately</p>
-                            <p className="text-slate-400 text-xs mt-0.5">New transactions use the updated price. Existing transactions are not affected. All changes are logged for audit purposes.</p>
+                    {isOwner && (
+                        <div className="p-4 bg-slate-900 border border-slate-800 rounded-2xl flex items-start gap-3">
+                            <AlertTriangle className="w-4 h-4 text-yellow-400 flex-shrink-0 mt-0.5" />
+                            <div>
+                                <p className="text-white text-sm font-medium">Price changes take effect immediately</p>
+                                <p className="text-slate-400 text-xs mt-0.5">New transactions use the updated price. Existing transactions are not affected. All changes are logged for audit purposes.</p>
+                            </div>
                         </div>
-                    </div>
+                    )}
                 </>
             )}
         </div>
@@ -923,16 +930,18 @@ function NotificationsTab({ themeColor }) {
 
 // ── MAIN CONFIGURATION PAGE ───────────────────────────────────
 const Configuration = () => {
-    const { pump } = useAuth();
+    const { pump, isOwner } = useAuth();
     const [activeTab, setActiveTab] = useState('fuel');
     const themeColor = pump?.themeColor || '#15803d';
 
     // Fix SAAllUsers import error while we're here
     const tabs = [
         { id: 'fuel',          label: 'Fuel Prices',   icon: Fuel,      Component: FuelPricesTab },
-        { id: 'branding',      label: 'Pump Branding', icon: Palette,   Component: BrandingTab  },
-        { id: 'general',       label: 'General',       icon: Settings,  Component: GeneralTab   },
-        { id: 'notifications', label: 'Notifications', icon: Bell,      Component: NotificationsTab },
+        ...(isOwner ? [
+            { id: 'branding',      label: 'Pump Branding', icon: Palette,   Component: BrandingTab  },
+            { id: 'general',       label: 'General',       icon: Settings,  Component: GeneralTab   },
+            { id: 'notifications', label: 'Notifications', icon: Bell,      Component: NotificationsTab },
+        ] : []),
     ];
 
     const ActiveComponent = tabs.find(t => t.id === activeTab)?.Component;
@@ -942,20 +951,24 @@ const Configuration = () => {
             {/* Header */}
             <div>
                 <h1 className="text-2xl font-bold text-white">Configuration</h1>
-                <p className="text-slate-400 text-sm mt-1">Manage fuel prices, pump branding, loyalty settings, and notifications</p>
+                <p className="text-slate-400 text-sm mt-1">
+                    {isOwner ? 'Manage fuel prices, pump branding, loyalty settings, and notifications' : 'View fuel prices'}
+                </p>
             </div>
 
             {/* Tab bar */}
-            <div className="flex gap-1 bg-slate-900 border border-slate-800 rounded-2xl p-1.5 w-fit flex-wrap">
-                {tabs.map(tab => (
-                    <button key={tab.id} onClick={() => setActiveTab(tab.id)}
-                        className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all ${activeTab === tab.id ? 'text-white shadow-lg' : 'text-slate-400 hover:text-white hover:bg-slate-800'}`}
-                        style={activeTab === tab.id ? { backgroundColor: themeColor, boxShadow: `0 4px 15px ${themeColor}35` } : {}}>
-                        <tab.icon className="w-4 h-4" />
-                        {tab.label}
-                    </button>
-                ))}
-            </div>
+            {isOwner && (
+                <div className="flex gap-1 bg-slate-900 border border-slate-800 rounded-2xl p-1.5 w-fit flex-wrap">
+                    {tabs.map(tab => (
+                        <button key={tab.id} onClick={() => setActiveTab(tab.id)}
+                            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all ${activeTab === tab.id ? 'text-white shadow-lg' : 'text-slate-400 hover:text-white hover:bg-slate-800'}`}
+                            style={activeTab === tab.id ? { backgroundColor: themeColor, boxShadow: `0 4px 15px ${themeColor}35` } : {}}>
+                            <tab.icon className="w-4 h-4" />
+                            {tab.label}
+                        </button>
+                    ))}
+                </div>
+            )}
 
             {/* Tab content */}
             <AnimatePresence mode="wait">
