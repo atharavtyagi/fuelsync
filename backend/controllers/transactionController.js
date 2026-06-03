@@ -283,7 +283,7 @@ const addTransaction = async (req, res) => {
                 fuelType,
                 liters,
                 amount,
-                pricePerLiter: Math.round((Number(amount) / Number(liters)) * 100) / 100,
+                pricePerLiter: liters > 0 ? Math.round((Number(amount) / Number(liters)) * 100) / 100 : 0,
                 pointsEarned,
                 redeemedPoints: redeemedPoints || 0,
                 paymentMethod: (redeemedPoints > 0 && Number(amount) <= 0) ? 'Points' : 'Cash',
@@ -589,7 +589,7 @@ const updateTransaction = async (req, res) => {
                 invoice.fuelType = updatedTransaction.fuelType;
                 invoice.liters = updatedTransaction.liters;
                 invoice.amount = updatedTransaction.amount;
-                invoice.pricePerLiter = Math.round((Number(updatedTransaction.amount) / Number(updatedTransaction.liters)) * 100) / 100;
+                invoice.pricePerLiter = updatedTransaction.liters > 0 ? Math.round((Number(updatedTransaction.amount) / Number(updatedTransaction.liters)) * 100) / 100 : 0;
                 invoice.pointsEarned = updatedTransaction.pointsEarned;
                 invoice.redeemedPoints = updatedTransaction.redeemedPoints;
                 await invoice.save();
@@ -692,7 +692,7 @@ const getInvoiceByTransactionId = async (req, res) => {
                 fuelType: transaction.fuelType,
                 liters: transaction.liters,
                 amount: transaction.amount,
-                pricePerLiter: Math.round((Number(transaction.amount) / Number(transaction.liters)) * 100) / 100,
+                pricePerLiter: transaction.liters > 0 ? Math.round((Number(transaction.amount) / Number(transaction.liters)) * 100) / 100 : 0,
                 pointsEarned: transaction.pointsEarned,
                 redeemedPoints: transaction.redeemedPoints,
                 paymentMethod: transaction.redeemedPoints > 0 ? 'Points' : 'Cash',
