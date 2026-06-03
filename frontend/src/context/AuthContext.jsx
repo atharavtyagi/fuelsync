@@ -1,5 +1,5 @@
 import { createContext, useState, useEffect, useContext, useCallback } from 'react';
-import { loginUser as apiLogin, registerPump as apiRegisterPump, registerCustomer as apiRegisterCustomer, registerStaff as apiRegisterStaff } from '../api/auth';
+import { loginUser as apiLogin, registerPump as apiRegisterPump, registerCustomer as apiRegisterCustomer, registerStaff as apiRegisterStaff, logoutUser as apiLogout } from '../api/auth';
 import { getMyPump } from '../api/pump';
 
 const AuthContext = createContext();
@@ -95,7 +95,15 @@ export const AuthProvider = ({ children }) => {
         setLoading(false);
     }, [refreshUser]);
 
-    const logout = () => {
+    const logout = async () => {
+        try {
+            const userInfo = JSON.parse(localStorage.getItem('userInfo') || 'null');
+            if (userInfo?.token) {
+                await apiLogout();
+            }
+        } catch (error) {
+            console.error('Server logout failed:', error);
+        }
         localStorage.removeItem('userInfo');
         localStorage.removeItem('pumpInfo');
         setUser(null);

@@ -4,6 +4,7 @@ const Notification = require('../models/Notification');
 const Redemption = require('../models/Redemption');
 const Settings = require('../models/Settings');
 const notify = require('../utils/notifyUser');
+const Shift = require('../models/Shift');
 
 // ─── ADD TRANSACTION ──────────────────────────────────────────────────────────
 // @route   POST /api/transactions
@@ -104,6 +105,23 @@ const addTransaction = async (req, res) => {
         });
 
         user.points += pointsEarned;
+
+        // Update Shift metrics if created by a staff member
+        if (req.user.role === 'staff') {
+            try {
+                const activeShift = await Shift.findOne({ userId: req.user._id, isActive: true });
+                if (activeShift) {
+                    activeShift.transactionsCount += 1;
+                    activeShift.revenueGenerated += Number(amount) || 0;
+                    if (redeemedPoints > 0) {
+                        activeShift.rewardsProcessed += 1;
+                    }
+                    await activeShift.save();
+                }
+            } catch (shiftErr) {
+                console.error('Failed to update shift stats:', shiftErr);
+            }
+        }
 
         // Check and update pending referrals where this user is the referred customer
         try {
@@ -473,17 +491,48 @@ const updateTransaction = async (req, res) => {
             return res.status(404).json({ message: 'Transaction not found' });
         }
 
+        // Restrict edits for staff members
+        if (req.user.role === 'staff') {
+            // Check 1: 15-minute window
+            const timeDiff = Date.now() - new Date(transaction.date).getTime();
+            if (timeDiff > 15 * 60 * 1000) {
+                return res.status(403).json({ message: 'Editing is allowed only within 15 minutes of creation' });
+            }
+
+            // Check 2: Active shift check
+            const activeShift = await Shift.findOne({ userId: req.user._id, isActive: true });
+            if (!activeShift || new Date(transaction.date) < new Date(activeShift.loginTime)) {
+                return res.status(403).json({ message: 'Editing is allowed only until the end of the shift the transaction was created in' });
+            }
+        }
+
         const user = await User.findById(transaction.userId);
         if (user) {
             user.points -= transaction.pointsEarned;
             if (transaction.redeemedPoints) user.points += transaction.redeemedPoints;
         }
 
+        const oldAmount = transaction.amount;
+
         transaction.fuelType = req.body.fuelType || transaction.fuelType;
         transaction.liters = req.body.liters || transaction.liters;
         transaction.amount = req.body.amount || transaction.amount;
 
         if (req.body.isDoublePoints !== undefined) transaction.isDoublePoints = req.body.isDoublePoints;
+
+        // Apply difference to Shift metrics if edited by staff
+        if (req.user.role === 'staff') {
+            try {
+                const activeShift = await Shift.findOne({ userId: req.user._id, isActive: true });
+                if (activeShift) {
+                    const diffAmount = (Number(req.body.amount) || transaction.amount) - oldAmount;
+                    activeShift.revenueGenerated += diffAmount;
+                    await activeShift.save();
+                }
+            } catch (err) {
+                console.error('Failed to update shift stats on edit:', err);
+            }
+        }
 
         let newPoints = Math.floor(transaction.amount / 100);
         if (transaction.isDoublePoints) newPoints *= 2;

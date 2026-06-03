@@ -1,12 +1,12 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../context/AuthContext';
-import { getStaff, deleteUser, toggleUserActive } from '../api/transactions';
+import { getStaff, deleteUser, toggleUserActive, getShifts } from '../api/transactions';
 import { registerStaff } from '../api/auth';
 import {
     Users, UserCheck, Trash2, ToggleLeft, ToggleRight,
     Loader2, CheckCircle, AlertTriangle, Plus, X,
-    Mail, User, Lock, RefreshCw, KeyRound
+    Mail, User, Lock, RefreshCw, KeyRound, Clock, Activity, TrendingUp, Award
 } from 'lucide-react';
 
 const initials = (name = '') => name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase() || '?';
@@ -167,6 +167,9 @@ const Staff = () => {
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
     const [deleteTarget, setDeleteTarget] = useState(null);
     const [success, setSuccess] = useState('');
+    const [activeTab, setActiveTab] = useState('accounts'); // 'accounts' or 'shifts'
+    const [shifts, setShifts] = useState([]);
+    const [shiftsLoading, setShiftsLoading] = useState(true);
 
     const fetchStaff = useCallback(async () => {
         try {
@@ -179,11 +182,37 @@ const Staff = () => {
         }
     }, []);
 
+    const fetchShifts = useCallback(async () => {
+        try {
+            const { data } = await getShifts();
+            setShifts(Array.isArray(data) ? data : []);
+        } catch (err) {
+            console.error('Error fetching shifts:', err);
+        } finally {
+            setShiftsLoading(false);
+        }
+    }, []);
+
     useEffect(() => {
         fetchStaff();
-        const interval = setInterval(fetchStaff, 10000); // 10s background polling
+        fetchShifts();
+        const interval = setInterval(() => {
+            fetchStaff();
+            fetchShifts();
+        }, 10000); // 10s background polling
         return () => clearInterval(interval);
-    }, [fetchStaff]);
+    }, [fetchStaff, fetchShifts]);
+
+    const shiftStats = useMemo(() => {
+        const activeCount = shifts.filter(s => s.isActive).length;
+        const totalRevenue = shifts.reduce((sum, s) => sum + (s.revenueGenerated || 0), 0);
+        const totalTx = shifts.reduce((sum, s) => sum + (s.transactionsCount || 0), 0);
+        return {
+            activeCount,
+            totalRevenue,
+            totalTx
+        };
+    }, [shifts]);
 
     const flash = (msg) => {
         setSuccess(msg);
@@ -256,17 +285,19 @@ const Staff = () => {
                     <p className="text-slate-400 text-sm mt-1">Manage employee accounts and pump operator access</p>
                 </div>
                 <div className="flex items-center gap-2 self-start">
-                    <button onClick={fetchStaff}
+                    <button onClick={() => { fetchStaff(); fetchShifts(); }}
                         className="flex items-center justify-center w-10 h-10 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl border border-slate-700 transition-colors">
-                        <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+                        <RefreshCw className={`w-4 h-4 ${(loading || shiftsLoading) ? 'animate-spin' : ''}`} />
                     </button>
-                    <button
-                        onClick={() => setIsAddModalOpen(true)}
-                        disabled={limitReached}
-                        className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-white text-sm font-semibold transition-all disabled:opacity-50 hover:opacity-90"
-                        style={{ backgroundColor: themeColor }}>
-                        <Plus className="w-4 h-4" /> Add Staff
-                    </button>
+                    {activeTab === 'accounts' && (
+                        <button
+                            onClick={() => setIsAddModalOpen(true)}
+                            disabled={limitReached}
+                            className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-white text-sm font-semibold transition-all disabled:opacity-50 hover:opacity-90 animate-fade-in"
+                            style={{ backgroundColor: themeColor }}>
+                            <Plus className="w-4 h-4" /> Add Staff
+                        </button>
+                    )}
                 </div>
             </div>
 
@@ -281,125 +312,259 @@ const Staff = () => {
                 )}
             </AnimatePresence>
 
-            {/* Plan Usage Indicator Card */}
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5">
-                <div className="flex items-center justify-between mb-2">
-                    <div>
-                        <h3 className="text-white font-semibold text-sm">Staff Slots Usage</h3>
-                        <p className="text-slate-400 text-xs mt-0.5">Limits based on your <span className="font-semibold" style={{ color: themeColor }}>{planLimits.plan}</span> plan</p>
-                    </div>
-                    <span className="text-white font-bold text-sm">
-                        {planLimits.used} / {planLimits.limit === -1 ? 'Unlimited' : planLimits.limit}
-                    </span>
-                </div>
-                <div className="w-full bg-slate-800 rounded-full h-2">
-                    <div className="h-2 rounded-full transition-all duration-700"
-                        style={{
-                            width: `${planLimits.limit === -1 ? 20 : Math.min(100, (planLimits.used / planLimits.limit) * 100)}%`,
-                            backgroundColor: limitReached ? '#ef4444' : themeColor
-                        }}
-                    />
-                </div>
-                {limitReached && (
-                    <div className="flex items-center gap-2 mt-3 text-red-400 text-xs">
-                        <AlertTriangle className="w-4 h-4 flex-shrink-0" />
-                        <span>You have used all staff slots under the {planLimits.plan} plan. Upgrade your subscription to add more staff.</span>
-                    </div>
-                )}
+            {/* Tabs */}
+            <div className="flex border-b border-slate-800 gap-6">
+                <button
+                    onClick={() => setActiveTab('accounts')}
+                    className={`pb-3 text-sm font-semibold border-b-2 transition-colors relative ${activeTab === 'accounts' ? 'text-white' : 'text-slate-400 border-transparent hover:text-slate-200'}`}
+                    style={activeTab === 'accounts' ? { borderBottomColor: themeColor } : {}}
+                >
+                    Staff Accounts
+                </button>
+                <button
+                    onClick={() => setActiveTab('shifts')}
+                    className={`pb-3 text-sm font-semibold border-b-2 transition-colors relative ${activeTab === 'shifts' ? 'text-white' : 'text-slate-400 border-transparent hover:text-slate-200'}`}
+                    style={activeTab === 'shifts' ? { borderBottomColor: themeColor } : {}}
+                >
+                    Shift Activity Tracking
+                </button>
             </div>
 
-            {/* Staff Table */}
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
-                {loading && staffList.length === 0 ? (
-                    <div className="flex items-center justify-center h-48">
-                        <Loader2 className="w-8 h-8 animate-spin" style={{ color: themeColor }} />
+            {activeTab === 'accounts' ? (
+                <>
+                    {/* Plan Usage Indicator Card */}
+                    <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5">
+                        <div className="flex items-center justify-between mb-2">
+                            <div>
+                                <h3 className="text-white font-semibold text-sm">Staff Slots Usage</h3>
+                                <p className="text-slate-400 text-xs mt-0.5">Limits based on your <span className="font-semibold" style={{ color: themeColor }}>{planLimits.plan}</span> plan</p>
+                            </div>
+                            <span className="text-white font-bold text-sm">
+                                {planLimits.used} / {planLimits.limit === -1 ? 'Unlimited' : planLimits.limit}
+                            </span>
+                        </div>
+                        <div className="w-full bg-slate-800 rounded-full h-2">
+                            <div className="h-2 rounded-full transition-all duration-700"
+                                style={{
+                                    width: `${planLimits.limit === -1 ? 20 : Math.min(100, (planLimits.used / planLimits.limit) * 100)}%`,
+                                    backgroundColor: limitReached ? '#ef4444' : themeColor
+                                }}
+                            />
+                        </div>
+                        {limitReached && (
+                            <div className="flex items-center gap-2 mt-3 text-red-400 text-xs">
+                                <AlertTriangle className="w-4 h-4 flex-shrink-0" />
+                                <span>You have used all staff slots under the {planLimits.plan} plan. Upgrade your subscription to add more staff.</span>
+                            </div>
+                        )}
                     </div>
-                ) : staffList.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center h-48 text-slate-600">
-                        <UserCheck className="w-12 h-12 mb-3 text-slate-700" />
-                        <p className="text-white font-medium">No staff accounts created</p>
-                        <p className="text-sm mt-1">Add staff members to let operators record transactions.</p>
+
+                    {/* Staff Table */}
+                    <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden animate-fade-in">
+                        {loading && staffList.length === 0 ? (
+                            <div className="flex items-center justify-center h-48">
+                                <Loader2 className="w-8 h-8 animate-spin" style={{ color: themeColor }} />
+                            </div>
+                        ) : staffList.length === 0 ? (
+                            <div className="flex flex-col items-center justify-center h-48 text-slate-600">
+                                <UserCheck className="w-12 h-12 mb-3 text-slate-700" />
+                                <p className="text-white font-medium">No staff accounts created</p>
+                                <p className="text-sm mt-1">Add staff members to let operators record transactions.</p>
+                            </div>
+                        ) : (
+                            <div className="overflow-x-auto">
+                                <table className="w-full">
+                                    <thead>
+                                        <tr className="border-b border-slate-800 text-slate-400 text-xs font-semibold uppercase tracking-wider text-left">
+                                            <th className="px-5 py-3.5 whitespace-nowrap">Employee</th>
+                                            <th className="px-5 py-3.5 whitespace-nowrap">Email Address</th>
+                                            <th className="px-5 py-3.5 whitespace-nowrap">Access Role</th>
+                                            <th className="px-5 py-3.5 whitespace-nowrap">Status</th>
+                                            <th className="px-5 py-3.5 whitespace-nowrap">Joined Date</th>
+                                            <th className="px-5 py-3.5 whitespace-nowrap text-right">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-slate-800 text-slate-300 text-sm">
+                                        {staffList.map((staff, idx) => {
+                                            const ini = initials(staff.name);
+                                            return (
+                                                <motion.tr key={staff._id} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }}
+                                                    transition={{ delay: idx * 0.03 }}
+                                                    className="hover:bg-slate-800/40 transition-colors">
+                                                    {/* Avatar + Name */}
+                                                    <td className="px-5 py-4 whitespace-nowrap">
+                                                        <div className="flex items-center gap-3">
+                                                            <div className="w-9 h-9 rounded-xl flex items-center justify-center text-white text-xs font-bold flex-shrink-0"
+                                                                style={{ backgroundColor: themeColor + '30', color: themeColor }}>
+                                                                {ini}
+                                                            </div>
+                                                            <span className="text-white font-semibold">{staff.name}</span>
+                                                        </div>
+                                                    </td>
+                                                    {/* Email */}
+                                                    <td className="px-5 py-4 whitespace-nowrap">{staff.email}</td>
+                                                    {/* Role */}
+                                                    <td className="px-5 py-4 whitespace-nowrap">
+                                                        <span className="text-xs px-2 py-0.5 rounded bg-blue-500/20 text-blue-400 border border-blue-500/30 font-medium capitalize">
+                                                            {staff.role}
+                                                        </span>
+                                                    </td>
+                                                    {/* Status Badge */}
+                                                    <td className="px-5 py-4 whitespace-nowrap">
+                                                        <span className={`inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-lg border font-medium ${staff.isActive !== false ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' : 'bg-red-500/10 text-red-400 border-red-500/20'}`}>
+                                                            <span className={`w-1.5 h-1.5 rounded-full ${staff.isActive !== false ? 'bg-emerald-400' : 'bg-red-400'}`} />
+                                                            {staff.isActive !== false ? 'Active' : 'Inactive'}
+                                                        </span>
+                                                    </td>
+                                                    {/* Joined */}
+                                                    <td className="px-5 py-4 whitespace-nowrap text-slate-400 text-xs">
+                                                        {new Date(staff.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+                                                    </td>
+                                                    {/* Actions */}
+                                                    <td className="px-5 py-4 whitespace-nowrap text-right" onClick={e => e.stopPropagation()}>
+                                                        <div className="flex items-center justify-end gap-2">
+                                                            <button onClick={() => handleToggleActive(staff)}
+                                                                disabled={actionLoading === staff._id + '-toggle'}
+                                                                className={`p-1.5 rounded-lg text-xs transition-all disabled:opacity-40 ${staff.isActive !== false ? 'text-yellow-400 hover:bg-yellow-400/10' : 'text-emerald-400 hover:bg-emerald-400/10'}`}
+                                                                title={staff.isActive !== false ? 'Deactivate' : 'Activate'}>
+                                                                {actionLoading === staff._id + '-toggle' ? (
+                                                                    <Loader2 className="w-4 h-4 animate-spin" />
+                                                                ) : staff.isActive !== false ? (
+                                                                    <ToggleLeft className="w-4 h-4" />
+                                                                ) : (
+                                                                    <ToggleRight className="w-4 h-4" />
+                                                                )}
+                                                            </button>
+                                                            <button onClick={() => setDeleteTarget(staff)}
+                                                                disabled={actionLoading === staff._id + '-delete'}
+                                                                className="p-1.5 text-slate-500 hover:text-red-400 hover:bg-red-400/10 rounded-lg transition-all disabled:opacity-40"
+                                                                title="Delete Account">
+                                                                <Trash2 className="w-4 h-4" />
+                                                            </button>
+                                                        </div>
+                                                    </td>
+                                                </motion.tr>
+                                            );
+                                        })}
+                                    </tbody>
+                                </table>
+                            </div>
+                        )}
                     </div>
-                ) : (
-                    <div className="overflow-x-auto">
-                        <table className="w-full">
-                            <thead>
-                                <tr className="border-b border-slate-800 text-slate-400 text-xs font-semibold uppercase tracking-wider text-left">
-                                    <th className="px-5 py-3.5 whitespace-nowrap">Employee</th>
-                                    <th className="px-5 py-3.5 whitespace-nowrap">Email Address</th>
-                                    <th className="px-5 py-3.5 whitespace-nowrap">Access Role</th>
-                                    <th className="px-5 py-3.5 whitespace-nowrap">Status</th>
-                                    <th className="px-5 py-3.5 whitespace-nowrap">Joined Date</th>
-                                    <th className="px-5 py-3.5 whitespace-nowrap text-right">Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-slate-800 text-slate-300 text-sm">
-                                {staffList.map((staff, idx) => {
-                                    const ini = initials(staff.name);
-                                    return (
-                                        <motion.tr key={staff._id} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }}
-                                            transition={{ delay: idx * 0.03 }}
-                                            className="hover:bg-slate-800/40 transition-colors">
-                                            {/* Avatar + Name */}
-                                            <td className="px-5 py-4 whitespace-nowrap">
-                                                <div className="flex items-center gap-3">
-                                                    <div className="w-9 h-9 rounded-xl flex items-center justify-center text-white text-xs font-bold flex-shrink-0"
-                                                        style={{ backgroundColor: themeColor + '30', color: themeColor }}>
-                                                        {ini}
-                                                    </div>
-                                                    <span className="text-white font-semibold">{staff.name}</span>
-                                                </div>
-                                            </td>
-                                            {/* Email */}
-                                            <td className="px-5 py-4 whitespace-nowrap">{staff.email}</td>
-                                            {/* Role */}
-                                            <td className="px-5 py-4 whitespace-nowrap">
-                                                <span className="text-xs px-2 py-0.5 rounded bg-blue-500/20 text-blue-400 border border-blue-500/30 font-medium capitalize">
-                                                    {staff.role}
-                                                </span>
-                                            </td>
-                                            {/* Status Badge */}
-                                            <td className="px-5 py-4 whitespace-nowrap">
-                                                <span className={`inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-lg border font-medium ${staff.isActive !== false ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' : 'bg-red-500/10 text-red-400 border-red-500/20'}`}>
-                                                    <span className={`w-1.5 h-1.5 rounded-full ${staff.isActive !== false ? 'bg-emerald-400' : 'bg-red-400'}`} />
-                                                    {staff.isActive !== false ? 'Active' : 'Inactive'}
-                                                </span>
-                                            </td>
-                                            {/* Joined */}
-                                            <td className="px-5 py-4 whitespace-nowrap text-slate-400 text-xs">
-                                                {new Date(staff.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
-                                            </td>
-                                            {/* Actions */}
-                                            <td className="px-5 py-4 whitespace-nowrap text-right" onClick={e => e.stopPropagation()}>
-                                                <div className="flex items-center justify-end gap-2">
-                                                    <button onClick={() => handleToggleActive(staff)}
-                                                        disabled={actionLoading === staff._id + '-toggle'}
-                                                        className={`p-1.5 rounded-lg text-xs transition-all disabled:opacity-40 ${staff.isActive !== false ? 'text-yellow-400 hover:bg-yellow-400/10' : 'text-emerald-400 hover:bg-emerald-400/10'}`}
-                                                        title={staff.isActive !== false ? 'Deactivate' : 'Activate'}>
-                                                        {actionLoading === staff._id + '-toggle' ? (
-                                                            <Loader2 className="w-4 h-4 animate-spin" />
-                                                        ) : staff.isActive !== false ? (
-                                                            <ToggleLeft className="w-4 h-4" />
+                </>
+            ) : (
+                <>
+                    {/* Summary Cards */}
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6 animate-fade-in">
+                        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex items-center gap-4">
+                            <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ backgroundColor: themeColor + '20' }}>
+                                <Clock className="w-5 h-5" style={{ color: themeColor }} />
+                            </div>
+                            <div>
+                                <p className="text-slate-500 text-xs font-semibold uppercase tracking-wider">Active Shifts</p>
+                                <p className="text-white font-extrabold text-xl mt-0.5">{shiftStats.activeCount}</p>
+                            </div>
+                        </div>
+                        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex items-center gap-4">
+                            <div className="w-10 h-10 rounded-xl bg-blue-500/10 flex items-center justify-center">
+                                <TrendingUp className="w-5 h-5 text-blue-400" />
+                            </div>
+                            <div>
+                                <p className="text-slate-500 text-xs font-semibold uppercase tracking-wider">Total Shift Revenue</p>
+                                <p className="text-white font-extrabold text-xl mt-0.5">₹{shiftStats.totalRevenue.toLocaleString('en-IN')}</p>
+                            </div>
+                        </div>
+                        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex items-center gap-4">
+                            <div className="w-10 h-10 rounded-xl bg-purple-500/10 flex items-center justify-center">
+                                <Activity className="w-5 h-5 text-purple-400" />
+                            </div>
+                            <div>
+                                <p className="text-slate-500 text-xs font-semibold uppercase tracking-wider">Shift Transactions</p>
+                                <p className="text-white font-extrabold text-xl mt-0.5">{shiftStats.totalTx.toLocaleString('en-IN')}</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Shifts Table */}
+                    <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden animate-fade-in">
+                        {shiftsLoading && shifts.length === 0 ? (
+                            <div className="flex items-center justify-center h-48">
+                                <Loader2 className="w-8 h-8 animate-spin" style={{ color: themeColor }} />
+                            </div>
+                        ) : shifts.length === 0 ? (
+                            <div className="flex flex-col items-center justify-center h-48 text-slate-600">
+                                <Clock className="w-12 h-12 mb-3 text-slate-700" />
+                                <p className="text-white font-medium">No shift activity logged yet</p>
+                                <p className="text-sm mt-1">Shifts metrics will appear once staff members log in and out.</p>
+                            </div>
+                        ) : (
+                            <div className="overflow-x-auto">
+                                <table className="w-full">
+                                    <thead>
+                                        <tr className="border-b border-slate-800 text-slate-400 text-xs font-semibold uppercase tracking-wider text-left">
+                                            <th className="px-5 py-3.5 whitespace-nowrap">Staff Member</th>
+                                            <th className="px-5 py-3.5 whitespace-nowrap">Login Time</th>
+                                            <th className="px-5 py-3.5 whitespace-nowrap">Logout Time</th>
+                                            <th className="px-5 py-3.5 whitespace-nowrap text-center">Transactions</th>
+                                            <th className="px-5 py-3.5 whitespace-nowrap">Revenue Generated</th>
+                                            <th className="px-5 py-3.5 whitespace-nowrap text-center">Rewards Processed</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-slate-800 text-slate-300 text-sm">
+                                        {shifts.map((shift, idx) => {
+                                            const ini = initials(shift.userId?.name);
+                                            return (
+                                                <motion.tr key={shift._id} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }}
+                                                    transition={{ delay: idx * 0.02 }}
+                                                    className="hover:bg-slate-800/40 transition-colors">
+                                                    <td className="px-5 py-4 whitespace-nowrap">
+                                                        <div className="flex items-center gap-3">
+                                                            <div className="w-9 h-9 rounded-xl flex items-center justify-center text-white text-xs font-bold flex-shrink-0"
+                                                                style={{ backgroundColor: themeColor + '30', color: themeColor }}>
+                                                                {ini}
+                                                            </div>
+                                                            <div>
+                                                                <p className="text-white font-semibold">{shift.userId?.name || 'Unknown Staff'}</p>
+                                                                <p className="text-slate-550 text-xs mt-0.5">{shift.userId?.email || ''}</p>
+                                                            </div>
+                                                        </div>
+                                                    </td>
+                                                    <td className="px-5 py-4 whitespace-nowrap text-slate-300">
+                                                        <p className="text-sm font-semibold">{new Date(shift.loginTime).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</p>
+                                                        <p className="text-slate-500 text-xs mt-0.5 font-medium">{new Date(shift.loginTime).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}</p>
+                                                    </td>
+                                                    <td className="px-5 py-4 whitespace-nowrap text-slate-300">
+                                                        {shift.isActive ? (
+                                                            <span className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-medium">
+                                                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                                                                Active Now
+                                                            </span>
                                                         ) : (
-                                                            <ToggleRight className="w-4 h-4" />
+                                                            <>
+                                                                <p className="text-sm font-semibold">{new Date(shift.logoutTime).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</p>
+                                                                <p className="text-slate-500 text-xs mt-0.5 font-medium">{new Date(shift.logoutTime).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}</p>
+                                                            </>
                                                         )}
-                                                    </button>
-                                                    <button onClick={() => setDeleteTarget(staff)}
-                                                        disabled={actionLoading === staff._id + '-delete'}
-                                                        className="p-1.5 text-slate-500 hover:text-red-400 hover:bg-red-400/10 rounded-lg transition-all disabled:opacity-40"
-                                                        title="Delete Account">
-                                                        <Trash2 className="w-4 h-4" />
-                                                    </button>
-                                                </div>
-                                            </td>
-                                        </motion.tr>
-                                    );
-                                })}
-                            </tbody>
-                        </table>
+                                                    </td>
+                                                    <td className="px-5 py-4 whitespace-nowrap text-center text-white font-bold">{shift.transactionsCount}</td>
+                                                    <td className="px-5 py-4 whitespace-nowrap text-white font-bold">₹{(shift.revenueGenerated || 0).toLocaleString('en-IN')}</td>
+                                                    <td className="px-5 py-4 whitespace-nowrap text-center">
+                                                        <span className="inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-lg bg-yellow-500/10 text-yellow-500 font-semibold border border-yellow-500/20">
+                                                            <Award className="w-3.5 h-3.5" />
+                                                            {shift.rewardsProcessed}
+                                                        </span>
+                                                    </td>
+                                                </motion.tr>
+                                            );
+                                        })}
+                                    </tbody>
+                                </table>
+                            </div>
+                        )}
                     </div>
-                )}
-            </div>
+                </>
+            )}
+
 
             {/* Modals */}
             <AnimatePresence>

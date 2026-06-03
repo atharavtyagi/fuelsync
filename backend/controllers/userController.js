@@ -1,6 +1,7 @@
 const User = require('../models/User');
 const Pump = require('../models/Pump');
 const generateToken = require('../utils/generateToken');
+const Shift = require('../models/Shift');
 
 // ─── GET USER PROFILE ──────────────────────────────────────────────────────────
 // @route   GET /api/users/profile
@@ -228,6 +229,20 @@ const getMyReferrals = async (req, res) => {
     }
 };
 
+// ─── GET PUMP SHIFTS (Owner) ──────────────────────────────────────────────────
+// @route   GET /api/users/staff/shifts
+const getPumpShifts = async (req, res) => {
+    const pumpId = req.user.pumpId;
+    try {
+        const shifts = await Shift.find({ pumpId })
+            .populate('userId', 'name email')
+            .sort({ loginTime: -1 });
+        res.json(shifts);
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};
+
 module.exports = { 
     getUserProfile, 
     updateUserProfile, 
@@ -235,5 +250,6 @@ module.exports = {
     getPumpStaff, 
     deleteUser, 
     toggleUserActive,
-    getMyReferrals
+    getMyReferrals,
+    getPumpShifts
 };

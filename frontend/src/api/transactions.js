@@ -62,3 +62,5 @@ export const rejectProfileRequest       = (id, reason) => api.put(`/profile-requ
 
 // ── Referrals ──────────────────────────────────────────────────
 export const getUserReferrals           = ()     => api.get('/users/referrals');
+
+export const getShifts = () => api.get('/users/staff/shifts');

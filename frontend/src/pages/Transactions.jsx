@@ -655,6 +655,7 @@ const Transactions = () => {
                             transactions={filtered}
                             showUser={isAdmin}
                             themeColor={themeColor}
+                            user={user}
                             onEdit={(t) => { setEditingTx(t); setModalOpen(true); }}
                             onDelete={(id) => setDeleteTarget(id)}
                         />

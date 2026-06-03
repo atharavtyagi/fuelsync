@@ -7,7 +7,8 @@ const {
     getPumpStaff, 
     deleteUser, 
     toggleUserActive,
-    getMyReferrals
+    getMyReferrals,
+    getPumpShifts
 } = require('../controllers/userController');
 const { protect, requireRoles, checkSubscription } = require('../middleware/authMiddleware');
 
@@ -21,6 +22,7 @@ router.route('/profile')
 
 router.get('/customers', requireRoles('owner', 'staff'), checkSubscription, getPumpCustomers);
 router.get('/staff', requireRoles('owner'), checkSubscription, getPumpStaff);
+router.get('/staff/shifts', requireRoles('owner'), checkSubscription, getPumpShifts);
 
 router.route('/:id')
     .delete(requireRoles('owner'), deleteUser);

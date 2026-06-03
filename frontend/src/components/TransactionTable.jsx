@@ -17,7 +17,7 @@ const FUEL_COLORS = {
     'Referral Bonus':  { bg: 'bg-purple-500/10',  text: 'text-purple-400',  border: 'border-purple-500/20',  dot: '#a855f7' },
 };
 
-const TransactionTable = ({ transactions, showUser = false, onEdit, onDelete, themeColor = '#f97316' }) => {
+const TransactionTable = ({ transactions, showUser = false, onEdit, onDelete, themeColor = '#f97316', user }) => {
     if (!transactions || transactions.length === 0) {
         return (
             <div className="flex flex-col items-center justify-center py-16 text-slate-600">
@@ -55,6 +55,23 @@ const TransactionTable = ({ transactions, showUser = false, onEdit, onDelete, th
                         {transactions.map((t, idx) => {
                             const fuel = FUEL_COLORS[t.fuelType] || FUEL_COLORS.Petrol;
                             const initials = t.userId?.name?.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase() || '?';
+
+                            const isEditable = (() => {
+                                if (!user) return false;
+                                if (user.role === 'owner') return true;
+                                if (user.role === 'staff') {
+                                    const creatorId = t.createdBy?._id || t.createdBy;
+                                    if (creatorId !== user._id) return false;
+                                    
+                                    const timeDiff = Date.now() - new Date(t.date).getTime();
+                                    if (timeDiff > 15 * 60 * 1000) return false;
+
+                                    if (!user.shiftLoginTime) return false;
+                                    if (new Date(t.date) < new Date(user.shiftLoginTime)) return false;
+                                    return true;
+                                }
+                                return false;
+                            })();
 
                             return (
                                 <motion.tr key={t._id}
@@ -166,14 +183,18 @@ const TransactionTable = ({ transactions, showUser = false, onEdit, onDelete, th
                                     {showUser && (
                                         <td className="px-5 py-4 whitespace-nowrap text-right">
                                             <div className="flex items-center justify-end gap-2">
-                                                <button onClick={() => onEdit(t)}
-                                                    className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-400 hover:text-white hover:bg-slate-700 rounded-lg transition-all">
-                                                    <Edit3 className="w-3.5 h-3.5" /> Edit
-                                                </button>
-                                                <button onClick={() => onDelete(t._id)}
-                                                    className="p-1.5 text-slate-600 hover:text-red-400 hover:bg-red-400/10 rounded-lg transition-all">
-                                                    <Trash2 className="w-3.5 h-3.5" />
-                                                </button>
+                                                {isEditable && (
+                                                    <button onClick={() => onEdit(t)}
+                                                        className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-400 hover:text-white hover:bg-slate-700 rounded-lg transition-all">
+                                                        <Edit3 className="w-3.5 h-3.5" /> Edit
+                                                    </button>
+                                                )}
+                                                {user?.role === 'owner' && (
+                                                    <button onClick={() => onDelete(t._id)}
+                                                        className="p-1.5 text-slate-600 hover:text-red-400 hover:bg-red-400/10 rounded-lg transition-all">
+                                                        <Trash2 className="w-3.5 h-3.5" />
+                                                    </button>
+                                                )}
                                             </div>
                                         </td>
                                     )}

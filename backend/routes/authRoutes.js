@@ -5,6 +5,7 @@ const {
     registerCustomer,
     registerStaff,
     loginUser,
+    logoutUser,
     getPumpBySlug,
     forgotPassword,
     resetPassword
@@ -21,5 +22,6 @@ router.put('/resetpassword/:resettoken', resetPassword);
 
 // Protected routes (owner/superadmin registers staff)
 router.post('/register-staff', protect, requireRoles('owner', 'superadmin'), registerStaff);
+router.post('/logout', protect, logoutUser);
 
 module.exports = router;

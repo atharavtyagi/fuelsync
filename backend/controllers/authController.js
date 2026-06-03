@@ -4,6 +4,7 @@ const generateToken = require('../utils/generateToken');
 const crypto = require('crypto');
 const sendEmail = require('../utils/sendEmail');
 const notify = require('../utils/notifyUser');
+const Shift = require('../models/Shift');
 
 // ─── HELPERS ─────────────────────────────────────────────────────────────────
 
@@ -392,6 +393,28 @@ const loginUser = async (req, res) => {
             pumpData = await Pump.findById(user.pumpId).select('name slug themeColor logo subscriptionPlan subscriptionStatus billingCycle isActive ownerName businessEmail phone');
         }
 
+        let shiftLoginTime = null;
+        if (user.role === 'staff') {
+            try {
+                // End any existing active shifts for this staff user
+                await Shift.updateMany(
+                    { userId: user._id, isActive: true },
+                    { $set: { isActive: false, logoutTime: new Date() } }
+                );
+
+                // Create a new shift
+                const newShift = await Shift.create({
+                    pumpId: user.pumpId,
+                    userId: user._id,
+                    loginTime: new Date(),
+                    isActive: true
+                });
+                shiftLoginTime = newShift.loginTime;
+            } catch (err) {
+                console.error('Failed to log shift clock-in:', err);
+            }
+        }
+
         res.json({
             _id: user._id,
             name: user.name,
@@ -411,6 +434,7 @@ const loginUser = async (req, res) => {
             points: user.points,
             referralCode: user.referralCode,
             token: generateToken(user._id, user.role, user.pumpId),
+            shiftLoginTime: shiftLoginTime || null,
         });
     } catch (error) {
         console.error('Login error:', error);
@@ -508,11 +532,27 @@ const resetPassword = async (req, res) => {
     }
 };
 
+// @route   POST /api/auth/logout
+const logoutUser = async (req, res) => {
+    try {
+        if (req.user && req.user.role === 'staff') {
+            await Shift.updateMany(
+                { userId: req.user._id, isActive: true },
+                { $set: { isActive: false, logoutTime: new Date() } }
+            );
+        }
+        res.json({ success: true, message: 'Logged out successfully' });
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};
+
 module.exports = {
     registerPump,
     registerCustomer,
     registerStaff,
     loginUser,
+    logoutUser,
     getPumpBySlug,
     forgotPassword,
     resetPassword
