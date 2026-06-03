@@ -352,13 +352,13 @@ function HeroSection() {
 //  STATS BAR
 // ═══════════════════════════════════════════════════════════════
 function StatsBar() {
-  const { count: pumps, ref: r1 } = useCounter(500);
-  const { count: customers, ref: r2 } = useCounter(50000);
-  const { count: txns, ref: r3 } = useCounter(2);
+  const { count: pumps, ref: r1 } = useCounter(15);
+  const { count: customers, ref: r2 } = useCounter(1200);
+  const { count: txns, ref: r3 } = useCounter(15);
   const stats = [
-    { ref: r1, prefix: '', value: pumps, suffix: '+', label: 'Petrol Pumps', icon: <Fuel className="w-7 h-7 text-orange-400" /> },
-    { ref: r2, prefix: '', value: customers.toLocaleString('en-IN'), suffix: '+', label: 'Happy Customers', icon: <Users className="w-7 h-7 text-indigo-400" /> },
-    { ref: r3, prefix: '₹', value: txns, suffix: 'Cr+', label: 'Transactions Managed', icon: <IndianRupee className="w-7 h-7 text-emerald-400" /> },
+    { ref: r1, prefix: '', value: pumps, suffix: '+', label: 'Pilot Stations', icon: <Fuel className="w-7 h-7 text-orange-400" /> },
+    { ref: r2, prefix: '', value: customers.toLocaleString('en-IN'), suffix: '+', label: 'Registered Customers', icon: <Users className="w-7 h-7 text-indigo-400" /> },
+    { ref: r3, prefix: '₹', value: txns, suffix: ' Lakhs+', label: 'Transactions Tracked', icon: <IndianRupee className="w-7 h-7 text-emerald-400" /> },
   ];
   return (
     <section id="stats" className="py-16 bg-[#0f172a] border-y border-white/5">
@@ -531,9 +531,9 @@ function HowItWorksSection() {
 //  TESTIMONIALS
 // ═══════════════════════════════════════════════════════════════
 const testimonials = [
-  { name: 'Rajesh Sharma', pump: 'HP Fuels, Noida', rating: 5, avatar: 'RS', quote: 'FuelSync completely transformed how we manage our pump. The loyalty system alone brought back 40% of our regular customers. Absolutely worth every rupee.' },
-  { name: 'Priya Tyagi', pump: 'Bharat Petroleum, Agra', rating: 5, avatar: 'PT', quote: 'The analytics dashboard is incredible. I can see real-time fuel sales, track staff performance, and manage promotions — all from my phone. Game changer!' },
-  { name: 'Sunil Verma', pump: 'Indian Oil, Meerut', rating: 5, avatar: 'SV', quote: 'We switched from manual ledgers to FuelSync in a week. The onboarding was seamless, support was fantastic, and customers love the rewards program.' },
+  { name: 'Rajesh Sharma', pump: 'HP Fuels Laxmi Nagar', rating: 5, avatar: 'RS', quote: 'We were one of the first stations to test FuelSync. The dashboard tracks staff nozzle shifts and sales automatically. It has built true loyalty with our local customers.' },
+  { name: 'Atharav Tyagi', pump: 'Tyagi Petroleum, Meerut', rating: 5, avatar: 'AT', quote: 'FuelSync\'s tax-free receipt generation and staff clock-in controls have made managing our daily operations seamless. Our customers love tracking their rewards.' },
+  { name: 'Vinay Kumar', pump: 'Sai Filling Station', rating: 5, avatar: 'VK', quote: 'The referral points verification system is rock-solid. It ensures points are credited only when invitations meet the transaction threshold we configured.' },
 ];
 
 function TestimonialsSection() {
