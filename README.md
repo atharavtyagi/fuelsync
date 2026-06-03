@@ -1,84 +1,71 @@
 <div align="center">
-  <img src="https://img.shields.io/badge/Status-Active-success.svg" alt="Status Active">
-  <img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License MIT">
-  <img src="https://img.shields.io/badge/Version-1.0.0-orange.svg" alt="Version 1.0.0">
+  <img src="https://img.shields.io/badge/Status-Active-success.svg?style=for-the-badge" alt="Status Active">
+  <img src="https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge" alt="License MIT">
+  <img src="https://img.shields.io/badge/Version-1.1.0-orange.svg?style=for-the-badge" alt="Version 1.1.0">
 
   <h1>⛽ FuelSync</h1>
-  <p><strong>A Modern, Comprehensive Fuel Station & Customer Loyalty Management Platform</strong></p>
+  <p><strong>A Premium SaaS Fuel Station Analytics, Accountability, & Customer Loyalty Management Platform</strong></p>
 </div>
 
 ---
 
 ## 📖 About The Project
 
-**FuelSync** is a full-stack MERN application engineered to bridge the gap between fuel station administrators and their customers. By integrating a sophisticated analytics dashboard with a rewarding customer loyalty system, FuelSync empowers station owners to make data-driven decisions while keeping customers engaged and returning.
-
-This platform offers dedicated, role-based dashboards to ensure both administrators and end-users have access to exactly what they need, wrapped in a beautiful, responsive, and intuitive interface.
+**FuelSync** is an enterprise-grade, full-stack application built using the MERN stack. Designed specifically for modern fuel retail networks, it connects station owners, operators, and customers. The platform couples real-time financial tracking and operator shift statistics with a rewarding customer loyalty system, allowing retail dealers to incentivize customer retention while monitoring nozzle activity and staff accountability.
 
 ---
 
 ## ✨ Key Features
 
-### 👨‍💼 For Administrators
-*   **Comprehensive Analytics Dashboard**: Visualize station performance, transaction volume, and user growth using interactive Recharts-powered graphs.
-*   **Dynamic Price Management**: Real-time updates to fuel prices (`Configuration` page).
-*   **Promotion & Loyalty Management**: Create targeted promotional campaigns, adjust tier multipliers, and oversee point redemptions.
-*   **Customer Insights**: View the entire customer base, monitor user feedback, and manage station operations seamlessly.
-*   **Secure Role-Based Access**: Specialized routing and data access exclusive to administrators.
+### 👨‍💼 For Pump Owners & Super Admins
+*   **Comprehensive Business Reports & Logs**: A multi-tab dashboard tracking Transactions, operator shifts, customer tiers, and system activity logs. Supports clean client-side CSV downloads and prints isolated sheet reports.
+*   **Station Analytics Dashboard**: Comparative trends (Today vs. Yesterday) tracking revenue performance, fuel volumes sold, registered users, and fuel category breakdowns.
+*   **Accountability Audit Logs**: Comprehensive logging of user registrations, price alterations, point redemptions, settings updates, and transaction edits, stamped with the client's IP address.
+*   **Loyalty Parameters Engine**: Complete control over eligible loyalty fuels, points-per-liter or currency ratio multipliers, double points campaigns, and referral reward thresholds.
+*   **Profile Change Request Pipeline**: Secure moderation panel to review and approve customer requests to change contact information before database updates.
+
+### 🧑‍💼 For Staff Operators
+*   **Operator Session Shifts**: Automated clock-in/out logs on login/logout, generating records tracking nozzle revenues, logged transactions, and points processed.
+*   **High-Security Point-of-Sale Logging**: Direct nozzle sales logging terminal with immediate validation checking.
+    *   *15-Minute Edit Restriction*: Corrections allowed only within 15 minutes of logging.
+    *   *Active Shift Lock*: Staff cannot edit logs from previous shifts.
+    *   *Deletion Block*: Delete privileges are reserved strictly for owners.
 
 ### 🧑‍🤝‍🧑 For Customers
-*   **Personalized Dashboard**: Track current points, membership tier, and recent fueling activities.
-*   **Loyalty & Rewards**: Earn points with every transaction and redeem them for attractive rewards seamlessly.
-*   **Transaction History**: Maintain complete transparency with an easily accessible, filterable transaction ledger.
-*   **Station Feedback**: Provide direct feedback regarding station services, ensuring owners hear their customers.
+*   **Personalized Loyalty Portal**: Membership status tracking (Bronze, Silver, Gold, Platinum status matching points levels).
+*   **Tax-Free Monospace Invoices**: Automated Indian-style fuel receipts mapping transactions directly without separate tax/GST/VAT calculations, featuring styled modal visualizers and monospace print popups.
+*   **Refer & Earn Pipeline**: Shareable customer invite links. Points are credited automatically only when the referred friend refuels past the station owner's threshold limits (e.g. ₹5,000 spent or 50L filled).
 
 ---
 
 ## 🛠️ Technology Stack
 
-FuelSync leverages the **MERN** stack alongside modern tooling to ensure high performance, security, and a beautiful UI.
-
-**Frontend (Client)**
-*   **Core**: React 18
-*   **Build Tool**: Vite (Lightning fast HMR & optimized builds)
-*   **Styling**: Tailwind CSS, `clsx`, `tailwind-merge`
-*   **Routing**: React Router DOM (v6)
-*   **State Management**: React Context API
-*   **Visuals & Animations**: Framer Motion, Recharts, Lucide React
-*   **HTTP Client**: Axios
-*   **PWA**: Vite PWA Plugin for progressive web app capabilities
-
-**Backend (Server)**
-*   **Runtime**: Node.js
-*   **Framework**: Express.js
-*   **Database**: MongoDB & Mongoose ODM
-*   **Authentication**: JSON Web Tokens (JWT) & bcrypt.js
-*   **Communications**: Nodemailer
-*   **Middleware**: CORS, dotenv
+*   **Frontend**: React 18, Vite, Tailwind CSS, React Router DOM v6, Framer Motion (micro-animations), Recharts (data visualizations), Axios (HTTP requests), Vite PWA (progressive web app capacity).
+*   **Backend**: Node.js, Express.js, MongoDB, Mongoose ODM (indexing, validation), Nodemailer, JWT (JSON Web Tokens), bcrypt.js (password hashing).
 
 ---
 
 ## 📂 Project Structure
 
 ```text
-FuelSync/
-├── backend/                  # Server-side code (Node.js/Express)
-│   ├── controllers/          # Business logic for all routes
-│   ├── middleware/           # Auth and error handling middleware
-│   ├── models/               # Mongoose schemas (User, Transaction, etc.)
-│   ├── routes/               # API route definitions
-│   ├── utils/                # Helper functions (Emails, tokens)
-│   └── server.js             # Main server entry point
+fuelsync/
+├── backend/
+│   ├── config/                 # DB connections & JWT configurations
+│   ├── controllers/            # Core logical controllers
+│   ├── middleware/             # Role authorization wrappers
+│   ├── models/                 # Schemas (User, Pump, Transaction, AuditLog, Invoice, etc.)
+│   ├── routes/                 # Express API routing tables
+│   ├── utils/                  # Helper utilities (Nodemailer, IP loggers)
+│   └── server.js               # Entry point of the Express API server
 │
-└── frontend/                 # Client-side code (React/Vite)
+└── frontend/
     ├── src/
-    │   ├── components/       # Reusable UI widgets and layout elements
-    │   ├── context/          # Global state (AuthContext, SearchContext)
-    │   ├── pages/            # Page-level components (Dashboards, Auth)
-    │   ├── App.jsx           # Core application router
-    │   └── main.jsx          # React DOM mounting
-    ├── package.json          # Frontend dependencies
-    └── vite.config.js        # Vite configuration
+    │   ├── api/                # Client API requests connecting to Express
+    │   ├── components/         # Reusable widgets (Sidebar, TransactionTable modal, Navbar)
+    │   ├── context/            # AuthContext (state for current user & active pump)
+    │   ├── pages/              # Dashboards, Configuration, Reports, Profile
+    │   ├── App.jsx             # React routing setup and layout assignments
+    │   └── index.css           # Premium dark-mode styling and print overrides
 ```
 
 ---
@@ -91,17 +78,16 @@ Follow these instructions to set up the project locally on your machine.
 
 *   **Node.js** (v18+ recommended)
 *   **MongoDB** (Local instance or MongoDB Atlas cluster)
-*   **Git**
 
-### Installation
+### Installation & Run
 
 1. **Clone the repository:**
    ```bash
-   git clone https://github.com/your-username/fuelsync.git
+   git clone https://github.com/atharavtyagi/fuelsync.git
    cd fuelsync
    ```
 
-2. **Setup the Backend:**
+2. **Setup and Start the Backend Server:**
    ```bash
    cd backend
    npm install
@@ -111,53 +97,30 @@ Follow these instructions to set up the project locally on your machine.
    PORT=5000
    MONGO_URI=your_mongodb_connection_string
    JWT_SECRET=your_super_secret_jwt_key
-   # Add your email configuration for Nodemailer if required
    EMAIL_USER=your_email@example.com
    EMAIL_PASS=your_email_password
    ```
+   *Start development server:*
+   ```bash
+   npm run dev
+   ```
 
-3. **Setup the Frontend:**
+3. **Setup and Start the Frontend Client:**
    ```bash
    cd ../frontend
    npm install
-   ```
-
-### Running the Application
-
-1. **Start the Backend Server:**
-   ```bash
-   # From the backend directory
    npm run dev
    ```
-   *The server will typically start on `http://localhost:5000`*
-
-2. **Start the Frontend Development Server:**
-   ```bash
-   # From the frontend directory
-   npm run dev
-   ```
-   *The client will be available at `http://localhost:5173` (or port specified by Vite)*
+   *The client will be available at `http://localhost:5173`.*
 
 ---
 
 ## 🔒 Security & Architecture
 
-*   **Authentication**: Implemented via secure HTTP headers carrying JWTs. Passwords are salted and hashed using `bcryptjs` before database insertion.
-*   **Authorization**: `ProtectedRoute.jsx` wraps sensitive frontend routes, validating both the presence of a token and the user's role (`admin` vs `customer`).
-*   **RESTful API**: Clean, standard-compliant API routes grouped rationally (`/api/auth`, `/api/transactions`, `/api/admin`, etc.).
-
----
-
-## 🤝 Contributing
-
-Contributions, issues, and feature requests are welcome! 
-Feel free to check the [issues page](https://github.com/your-username/fuelsync/issues) if you want to contribute.
-
-1. Fork the Project
-2. Create your Feature Branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your Changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to the Branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
+*   **Audit Logging**: The custom IP utility logs actions to a persistent `AuditLog` collection, ensuring owner oversight.
+*   **Token-Based Auth**: Security is maintained via JWT HTTP authorization tokens. Password inputs are encrypted using `bcrypt.js`.
+*   **Safeguarded Divisions**: Financial math formulas default safely to prevent `NaN` or `Infinity` divisions when liters generated are zero.
+*   **Print Media Styles**: Layout sheets hide sidebars and navigation menus when standard browser printing is invoked, isolating data sheets to fit on page bounds.
 
 ---
 
@@ -168,5 +131,5 @@ Distributed under the MIT License. See `LICENSE` for more information.
 ---
 
 <div align="center">
-  <p>Crafted with ❤️ for modern fuel station management.</p>
+  <p>Crafted with ❤️ for modern fuel station networks.</p>
 </div>
