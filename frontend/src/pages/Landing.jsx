@@ -102,10 +102,15 @@ function Navbar() {
             </Link>
           </div>
 
-          {/* Mobile toggle */}
-          <button className="md:hidden p-2 rounded-lg text-slate-400 hover:text-white hover:bg-white/10" onClick={() => setMobileOpen(v => !v)}>
-            {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-          </button>
+          {/* Mobile elements (Login + Toggle) */}
+          <div className="flex md:hidden items-center gap-2">
+            <Link to="/login" className="px-3 py-1.5 text-xs font-semibold text-white border border-white/20 rounded-lg hover:border-orange-400/60 hover:text-orange-300 transition-all duration-200">
+              Login
+            </Link>
+            <button className="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-white/10" onClick={() => setMobileOpen(v => !v)}>
+              {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            </button>
+          </div>
         </div>
       </div>
 
