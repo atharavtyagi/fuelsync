@@ -116,6 +116,7 @@ const getPumpCustomers = async (req, res) => {
         const total = await User.countDocuments(query);
         const customers = await User.find(query)
             .select('-password')
+            .populate('referredBy', 'name email')
             .sort({ createdAt: -1 })
             .skip(skip)
             .limit(limit);
