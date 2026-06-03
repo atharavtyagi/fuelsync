@@ -203,7 +203,7 @@ const registerCustomer = async (req, res) => {
             vehicleType: vehicleType || '4-Wheeler',
             referralCode,
             referredBy,
-            isReferralRewardClaimed: referredBy ? true : false
+            isReferralRewardClaimed: false
         });
 
         // Track and process referral reward
@@ -230,6 +230,10 @@ const registerCustomer = async (req, res) => {
                     if (referrer) {
                         referrer.points += bonusPoints;
                         await referrer.save();
+
+                        // Mark referral reward as claimed immediately on user
+                        user.isReferralRewardClaimed = true;
+                        await user.save();
 
                         // Create transaction history entry for referrer
                         const Transaction = require('../models/Transaction');

@@ -126,6 +126,40 @@ const addTransaction = async (req, res) => {
         // Check and update pending referrals where this user is the referred customer
         try {
             const Referral = require('../models/Referral');
+            
+            // Check if a Referral record exists for this referred customer. If not, and they have a referrer, create a pending Referral record.
+            const refExists = await Referral.exists({ pumpId, referredId: userId });
+            if (!refExists && user.referredBy && !user.isReferralRewardClaimed) {
+                let bonusPoints = 500;
+                let referralMinLiters = 0;
+                let referralMinAmount = 0;
+                if (settings && settings.loyalty) {
+                    if (settings.loyalty.referralBonusPoints !== undefined) {
+                        bonusPoints = settings.loyalty.referralBonusPoints;
+                    }
+                    if (settings.loyalty.referralMinLiters !== undefined) {
+                        referralMinLiters = settings.loyalty.referralMinLiters;
+                    }
+                    if (settings.loyalty.referralMinAmount !== undefined) {
+                        referralMinAmount = settings.loyalty.referralMinAmount;
+                    }
+                }
+                
+                await Referral.create({
+                    pumpId,
+                    referrerId: user.referredBy,
+                    referredId: userId,
+                    points: bonusPoints,
+                    requiredLiters: referralMinLiters,
+                    accumulatedLiters: 0,
+                    requiredAmount: referralMinAmount,
+                    accumulatedAmount: 0,
+                    status: 'pending'
+                });
+
+                user.isReferralRewardClaimed = true;
+            }
+
             const pendingReferrals = await Referral.find({
                 pumpId,
                 referredId: userId,
@@ -193,47 +227,7 @@ const addTransaction = async (req, res) => {
             console.error('Failed to process pending referrals on transaction:', err);
         }
 
-        // Referral Reward Fallback (First Transaction Only - for legacy referrals without a Referral record)
-        try {
-            const Referral = require('../models/Referral');
-            const refExists = await Referral.exists({ pumpId, referredId: userId });
-            if (!refExists && user.referredBy && !user.isReferralRewardClaimed) {
-                const referrer = await User.findById(user.referredBy);
-                if (referrer) {
-                    let bonusPoints = 500;
-                    if (settings?.loyalty?.referralBonusPoints !== undefined) {
-                        bonusPoints = settings.loyalty.referralBonusPoints;
-                    }
-                    referrer.points += bonusPoints;
-                    await referrer.save();
-
-                    // Create transaction history entry for referrer
-                    await Transaction.create({
-                        pumpId,
-                        userId: referrer._id,
-                        fuelType: 'Referral Bonus',
-                        liters: 0,
-                        amount: 0,
-                        pointsEarned: bonusPoints,
-                        date: new Date()
-                    });
-
-                    await notify({
-                        pumpId,
-                        userId: referrer._id,
-                        title: '🎉 Referral Bonus Earned!',
-                        message: `You earned ${bonusPoints} bonus points for referring ${user.name}!`,
-                        type: 'success',
-                        category: 'points',
-                        link: '/customer/transactions'
-                    });
-
-                    user.isReferralRewardClaimed = true;
-                }
-            }
-        } catch (err) {
-            console.error('Failed to process fallback referral reward:', err);
-        }
+        // Fallback handled above by pre-creating pending Referral records
 
         await user.save();
 
