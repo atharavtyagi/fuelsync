@@ -563,12 +563,12 @@ const Staff = () => {
                             </div>
                         </div>
 
-                        <div className="flex flex-wrap gap-4 items-center border-t border-slate-800/40 pt-3">
+                        <div className="flex flex-col sm:flex-row sm:flex-wrap gap-4 items-start sm:items-center border-t border-slate-800/40 pt-3">
                             {/* Operator select */}
-                            <div className="flex items-center gap-2">
+                            <div className="flex items-center gap-2 w-full sm:w-auto">
                                 <span className="text-xs text-slate-400 font-medium whitespace-nowrap">Operator:</span>
                                 <select value={shiftFilterOperator} onChange={e => setShiftFilterOperator(e.target.value)}
-                                    className="bg-slate-900 border border-slate-800 text-slate-300 rounded-xl px-3 py-2 text-xs font-medium focus:outline-none focus:border-orange-500 transition-all cursor-pointer hover:border-slate-750 min-w-[150px] max-w-[240px] truncate">
+                                    className="bg-slate-900 border border-slate-800 text-slate-300 rounded-xl px-3 py-2 text-xs font-medium focus:outline-none focus:border-orange-500 transition-all cursor-pointer hover:border-slate-750 w-full sm:w-auto flex-1 sm:flex-initial min-w-[150px] max-w-full sm:max-w-[240px] truncate">
                                     <option value="all">All Operators</option>
                                     {uniqueOperators.map(op => (
                                         <option key={op.id} value={op.id}>{op.name}</option>
@@ -577,10 +577,10 @@ const Staff = () => {
                             </div>
 
                             {/* Status select */}
-                            <div className="flex items-center gap-2">
+                            <div className="flex items-center gap-2 w-full sm:w-auto">
                                 <span className="text-xs text-slate-400 font-medium whitespace-nowrap">Status:</span>
                                 <select value={shiftFilterStatus} onChange={e => setShiftFilterStatus(e.target.value)}
-                                    className="bg-slate-900 border border-slate-800 text-slate-300 rounded-xl px-3 py-2 text-xs font-medium focus:outline-none focus:border-orange-500 transition-all cursor-pointer hover:border-slate-750 min-w-[120px]">
+                                    className="bg-slate-900 border border-slate-800 text-slate-300 rounded-xl px-3 py-2 text-xs font-medium focus:outline-none focus:border-orange-500 transition-all cursor-pointer hover:border-slate-750 w-full sm:w-auto flex-1 sm:flex-initial min-w-[120px] max-w-full sm:max-w-[240px]">
                                     <option value="all">All Shifts</option>
                                     <option value="active">Active Now</option>
                                     <option value="closed">Closed / Logged Out</option>
@@ -588,10 +588,10 @@ const Staff = () => {
                             </div>
 
                             {/* Date select */}
-                            <div className="flex items-center gap-2">
+                            <div className="flex items-center gap-2 w-full sm:w-auto">
                                 <span className="text-xs text-slate-400 font-medium whitespace-nowrap">Date Range:</span>
                                 <select value={shiftFilterDate} onChange={e => setShiftFilterDate(e.target.value)}
-                                    className="bg-slate-900 border border-slate-800 text-slate-300 rounded-xl px-3 py-2 text-xs font-medium focus:outline-none focus:border-orange-500 transition-all cursor-pointer hover:border-slate-750 min-w-[130px]">
+                                    className="bg-slate-900 border border-slate-800 text-slate-300 rounded-xl px-3 py-2 text-xs font-medium focus:outline-none focus:border-orange-500 transition-all cursor-pointer hover:border-slate-750 w-full sm:w-auto flex-1 sm:flex-initial min-w-[130px] max-w-full sm:max-w-[240px]">
                                     <option value="all">All Dates</option>
                                     <option value="today">Today</option>
                                     <option value="yesterday">Yesterday</option>

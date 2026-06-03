@@ -524,12 +524,6 @@ const Transactions = () => {
         finally { setDeleteTarget(null); }
     };
 
-    // ── Quick stats from current page ─────────────────────────
-    const pageStats = useMemo(() => ({
-        revenue: transactions.reduce((s, t) => s + (t.amount || 0), 0),
-        liters:  transactions.reduce((s, t) => s + (t.liters  || 0), 0),
-        points:  transactions.reduce((s, t) => s + (t.pointsEarned || 0), 0),
-    }), [transactions]);
 
     // ── Client-side filter ────────────────────────────────────
     const filtered = useMemo(() => {
@@ -583,6 +577,26 @@ const Transactions = () => {
         });
     }, [transactions, search, searchQuery, filterFuel, filterDate, customStartDate, customEndDate]);
 
+    // ── Quick stats from filtered list ────────────────────────
+    const pageStats = useMemo(() => {
+        const stats = {
+            revenue: 0,
+            liters: 0,
+            points: 0,
+            fuelBreakdown: {}
+        };
+        filtered.forEach(t => {
+            stats.revenue += (t.amount || 0);
+            stats.liters += (t.liters || 0);
+            stats.points += (t.pointsEarned || 0);
+            if (t.fuelType && t.liters > 0) {
+                const fType = t.fuelType;
+                stats.fuelBreakdown[fType] = (stats.fuelBreakdown[fType] || 0) + t.liters;
+            }
+        });
+        return stats;
+    }, [filtered]);
+
     const totalPages = Math.ceil(total / LIMIT);
 
     return (
@@ -627,8 +641,17 @@ const Transactions = () => {
             {isAdmin && (
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     {[
-                        { label: 'Revenue (page)', value: `₹${pageStats.revenue.toLocaleString('en-IN')}`, icon: IndianRupee, color: themeColor },
-                        { label: 'Fuel Dispensed',  value: `${pageStats.liters.toFixed(1)} L`,              icon: Droplet,      color: '#3b82f6' },
+                        { label: 'Revenue (filtered)', value: `₹${pageStats.revenue.toLocaleString('en-IN')}`, icon: IndianRupee, color: themeColor },
+                        { 
+                            label: 'Fuel Dispensed',  
+                            value: `${pageStats.liters.toFixed(1)} L`,              
+                            icon: Droplet,      
+                            color: '#3b82f6',
+                            subtext: Object.entries(pageStats.fuelBreakdown)
+                                .filter(([_, l]) => l > 0)
+                                .map(([f, l]) => `${f}: ${l.toFixed(1)}L`)
+                                .join(' · ')
+                        },
                         { label: 'Points Awarded',  value: `+${pageStats.points.toLocaleString('en-IN')}`,  icon: Star,         color: '#f59e0b' },
                     ].map(s => (
                         <div key={s.label} className="bg-slate-900 border border-slate-800 rounded-2xl p-4 min-w-0" title={s.value}>
@@ -637,6 +660,11 @@ const Transactions = () => {
                                 <p className="text-slate-400 text-xs font-medium truncate">{s.label}</p>
                             </div>
                             <p className="text-white font-extrabold text-xl truncate">{s.value}</p>
+                            {s.subtext && (
+                                <p className="text-slate-500 text-xs mt-1.5 font-medium truncate" title={s.subtext}>
+                                    {s.subtext}
+                                </p>
+                            )}
                         </div>
                     ))}
                 </div>
@@ -645,7 +673,7 @@ const Transactions = () => {
             {/* Filters */}
             <div className="flex flex-col gap-4 bg-slate-900/40 border border-slate-800/60 p-4 rounded-2xl">
                 <div className="flex flex-wrap gap-4 items-center justify-between">
-                    <div className="flex flex-wrap gap-3 items-center flex-1 min-w-0">
+                    <div className="flex flex-wrap gap-3 items-center flex-1 min-w-0 bg-transparent">
                         {/* Local search */}
                         <div className="relative flex-1 max-w-md min-w-[200px]">
                             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
@@ -669,14 +697,14 @@ const Transactions = () => {
                     </div>
                 </div>
 
-                <div className="flex flex-wrap gap-4 items-center border-t border-slate-800/40 pt-3">
+                <div className="flex flex-col sm:flex-row sm:flex-wrap gap-4 items-start sm:items-center border-t border-slate-800/40 pt-3">
                     {/* Staff Filter dropdown */}
                     {isAdmin && staffList.length > 0 && (
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2 w-full sm:w-auto">
                             <Filter className="w-4 h-4 text-slate-500 flex-shrink-0" />
                             <span className="text-xs text-slate-400 font-medium whitespace-nowrap">Operator:</span>
                             <select value={filterStaff} onChange={e => setFilterStaff(e.target.value)}
-                                className="bg-slate-900 border border-slate-800 text-slate-300 rounded-xl px-3 py-2 text-xs font-medium focus:outline-none focus:border-orange-500 transition-all cursor-pointer hover:border-slate-750 min-w-[160px] max-w-[240px] truncate">
+                                className="bg-slate-900 border border-slate-800 text-slate-300 rounded-xl px-3 py-2 text-xs font-medium focus:outline-none focus:border-orange-500 transition-all cursor-pointer hover:border-slate-750 w-full sm:w-auto flex-1 sm:flex-initial min-w-[160px] max-w-full sm:max-w-[240px] truncate">
                                 <option value="all">All Operators / Staff</option>
                                 {staffList.map(s => (
                                     <option key={s._id} value={s._id}>{s.name} ({s.email})</option>
@@ -686,11 +714,11 @@ const Transactions = () => {
                     )}
 
                     {/* Date filter dropdown */}
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 w-full sm:w-auto">
                         <Filter className="w-4 h-4 text-slate-500 flex-shrink-0 sm:hidden" />
                         <span className="text-xs text-slate-400 font-medium whitespace-nowrap">Date Range:</span>
                         <select value={filterDate} onChange={e => setFilterDate(e.target.value)}
-                            className="bg-slate-900 border border-slate-800 text-slate-300 rounded-xl px-3 py-2 text-xs font-medium focus:outline-none focus:border-orange-500 transition-all cursor-pointer hover:border-slate-750 min-w-[130px]">
+                            className="bg-slate-900 border border-slate-800 text-slate-300 rounded-xl px-3 py-2 text-xs font-medium focus:outline-none focus:border-orange-500 transition-all cursor-pointer hover:border-slate-750 w-full sm:w-auto flex-1 sm:flex-initial min-w-[130px] max-w-full sm:max-w-[240px]">
                             <option value="all">All Dates</option>
                             <option value="today">Today</option>
                             <option value="yesterday">Yesterday</option>
@@ -702,13 +730,13 @@ const Transactions = () => {
 
                     {/* Custom range picker */}
                     {filterDate === 'custom' && (
-                        <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+                        <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap w-full sm:w-auto">
                             <input type="date" value={customStartDate} onChange={e => setCustomStartDate(e.target.value)}
-                                className="bg-slate-900 border border-slate-800 text-slate-300 rounded-xl px-3 py-1.5 text-xs font-medium focus:outline-none focus:border-orange-500 transition-all cursor-pointer"
+                                className="bg-slate-900 border border-slate-800 text-slate-300 rounded-xl px-3 py-1.5 text-xs font-medium focus:outline-none focus:border-orange-500 transition-all cursor-pointer w-full sm:w-auto flex-1"
                             />
                             <span className="text-xs text-slate-500 font-medium">to</span>
                             <input type="date" value={customEndDate} onChange={e => setCustomEndDate(e.target.value)}
-                                className="bg-slate-900 border border-slate-800 text-slate-300 rounded-xl px-3 py-1.5 text-xs font-medium focus:outline-none focus:border-orange-500 transition-all cursor-pointer"
+                                className="bg-slate-900 border border-slate-800 text-slate-300 rounded-xl px-3 py-1.5 text-xs font-medium focus:outline-none focus:border-orange-500 transition-all cursor-pointer w-full sm:w-auto flex-1"
                             />
                         </div>
                     )}
