@@ -108,11 +108,13 @@ const CustomerDrawer = ({ customer, onClose, onDelete, onToggle, themeColor }) =
                             { icon: Tag,      label: 'Vehicle Type', value: customer.vehicleType || 'Not provided' },
                             { icon: MapPin,   label: 'Address', value: customer.address || 'Not provided' },
                             { icon: Calendar, label: 'Joined',  value: new Date(customer.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' }) },
-                            ...(customer.referredBy ? [{
+                            {
                                 icon: Award,
                                 label: 'Referred By',
-                                value: typeof customer.referredBy === 'object' ? `${customer.referredBy.name} (${customer.referredBy.email})` : customer.referredBy
-                            }] : [])
+                                value: customer.referredBy && typeof customer.referredBy === 'object' && customer.referredBy.name
+                                    ? `${customer.referredBy.name} (${customer.referredBy.email})`
+                                    : 'Self'
+                            }
                         ].map(row => (
                             <div key={row.label} className="flex items-start gap-3 p-3 bg-slate-800/50 rounded-xl">
                                 <div className="w-7 h-7 rounded-lg bg-slate-700 flex items-center justify-center flex-shrink-0 mt-0.5">
@@ -427,11 +429,6 @@ const Customers = () => {
                                                             <p className="text-white text-sm font-semibold">{c.name}</p>
                                                             <div className="flex items-center gap-2 flex-wrap">
                                                                 <p className="text-slate-500 text-xs capitalize">{c.role}</p>
-                                                                {c.referredBy && (
-                                                                    <span className="text-[10px] bg-purple-500/10 text-purple-400 border border-purple-500/20 px-1.5 py-0.5 rounded font-medium flex items-center gap-1" title={`Referred by ${typeof c.referredBy === 'object' ? `${c.referredBy.name} (${c.referredBy.email})` : c.referredBy}`}>
-                                                                        <span>Ref: {typeof c.referredBy === 'object' ? c.referredBy.name : c.referredBy}</span>
-                                                                    </span>
-                                                                )}
                                                             </div>
                                                         </div>
                                                     </div>
